@@ -3853,7 +3853,7 @@ open class PamirActivity : AppCompatActivity() {
                 RowDivider()
                 val eaten = PamirAds.total()
                 ToggleRow(
-                    PamirIcons.Shield, "Без рекламы",
+                    PamirIcons.Block, "Без рекламы",
                     if (ads && eaten > 0) "Могну уже съел ${PamirAds.phrase(eaten)}" else "Убираем рекламу и трекеры в приложениях и браузере",
                     ads
                 ) { ads = it; setAds(it) }

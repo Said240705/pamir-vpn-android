@@ -1998,9 +1998,9 @@ open class PamirActivity : AppCompatActivity() {
 
     private val navTabs = listOf(Tab.HOME, Tab.CABINET, Tab.SETTINGS)
     private val navEntries = listOf(
-        NavEntry("VPN", PamirIcons.Shield),
-        NavEntry("Кабинет", PamirIcons.Person),
-        NavEntry("Настройки", PamirIcons.Settings),
+        NavEntry("VPN", PamirIcons.NavCrown),
+        NavEntry("Кабинет", PamirIcons.NavCabinet),
+        NavEntry("Настройки", PamirIcons.NavSettings),
     )
 
     @Composable
@@ -2567,10 +2567,11 @@ open class PamirActivity : AppCompatActivity() {
             Image(painterResource(R.drawable.pamir_logo), contentDescription = null, modifier = Modifier.size(30.dp))
             Spacer(Modifier.width(Gap.s))
             Text("Mognu VPN", style = PamirType.brand, color = c.text, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
-            val d = daysLeft
-            val tone = if (d != null && d <= 3) Tone.WARN else Tone.ACCENT
+            // the term is unknown (imported link) or the key has no servers (the stub screen says why): no chip
+            val d = daysLeft ?: return@Row
+            if (servers.all { it.isStub }) return@Row
+            val tone = if (d <= 3) Tone.WARN else Tone.ACCENT
             val left = when {
-                d == null -> "Подписка"
                 d <= 0 -> "Сегодня"
                 else -> "$d ${plural(d, "день", "дня", "дней")}"
             }
@@ -2714,21 +2715,64 @@ open class PamirActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * The subscription returned only stub «servers» (127.0.0.1 with a message as the name): one clear screen instead
+     * of the raw lines — sad Mognu, the reason in plain words and one main action for that reason.
+     */
     @Composable
     private fun StubCard() {
-        NoteCard(
-            PamirIcons.Warning, "Нет доступа к серверам",
-            servers.joinToString("\n") { "${it.flag} ${it.name}".trim() }, Tone.DANGER
-        ) {
-            if (canPay) {
-                PrimaryButton("Продлить подписку", icon = PamirIcons.Star) { openRenew() }
+        val c = Pamir.colors
+        val names = servers.joinToString(" ") { it.name }.lowercase()
+        val noSeats = "мест" in names && "занят" in names
+        val expired = !noSeats && ("истек" in names || "истёк" in names || "закончил" in names || "неактив" in names)
+        val tag = if (noSeats) "НЕТ МЕСТА" else "НЕТ ДОСТУПА"
+        val title = when {
+            noSeats -> "На ключе нет\nсвободных мест"
+            expired -> "Подписка\nне активна"
+            else -> "Нет доступа\nк серверам"
+        }
+        val text = when {
+            noSeats -> "Все места на этом ключе заняты другими устройствами. Отключите старое — и подключайтесь."
+            expired && canPay -> "Срок подписки закончился. Продлите её — серверы вернутся сами."
+            expired -> "Срок подписки закончился. Когда она снова станет активной, серверы вернутся сами."
+            else -> "Сервер не выдал список подключений. Проверьте ещё раз или напишите нам."
+        }
+        val support = {
+            if (loggedIn && !tv) supportOpen = true
+            else openUrl(BOT_URL, "Поддержка", "Отсканируйте код телефоном — ответим в Telegram")
+        }
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            SadMognu(Modifier.size(200.dp))
+            Text(
+                tag, style = PamirType.caption.copy(fontWeight = FontWeight.ExtraBold), color = c.danger,
+                modifier = Modifier.clip(CircleShape).background(c.dangerSoft).padding(horizontal = 12.dp, vertical = 5.dp)
+            )
+            Spacer(Modifier.height(Gap.m))
+            Text(title, style = PamirType.hero, color = c.text, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+            Spacer(Modifier.height(Gap.s))
+            Text(text, style = PamirType.bodyRegular, color = c.textDim, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = Gap.s))
+            Spacer(Modifier.height(Gap.xl))
+            var checkShown = false
+            when {
+                noSeats && loggedIn && !tv -> PrimaryButton("Освободить место", icon = PamirIcons.Phone) { tab = Tab.CABINET }
+                expired && canPay -> PrimaryButton("Продлить подписку", icon = PamirIcons.Star) { openRenew() }
+                else -> {
+                    checkShown = true
+                    PrimaryButton(if (updating) "Обновляем…" else "Проверить снова", icon = PamirIcons.Refresh, loading = updating) { updateSubscription() }
+                }
+            }
+            if (noSeats && canPay) {
                 Spacer(Modifier.height(Gap.s))
+                SecondaryButton("Добавить место", icon = PamirIcons.Add) {
+                    openUrl(BOT_URL, "Добавить место", "Отсканируйте код телефоном — место добавляется в боте")
+                }
             }
-            SecondaryButton(if (updating) "Обновляем…" else "Проверить снова", icon = PamirIcons.Refresh, loading = updating) { updateSubscription() }
-            if (loggedIn && !tv) TextAction("Устройства и ключи — в кабинете", Modifier.align(Alignment.CenterHorizontally)) { tab = Tab.CABINET }
-            TextAction("Поддержка", Modifier.align(Alignment.CenterHorizontally), icon = PamirIcons.Chat) {
-                openUrl(BOT_URL, "Поддержка", "Отсканируйте код телефоном — ответим в Telegram")
+            Spacer(Modifier.height(Gap.m))
+            Row(horizontalArrangement = Arrangement.spacedBy(Gap.l)) {
+                if (!checkShown) TextAction(if (updating) "Обновляем…" else "Проверить снова", icon = PamirIcons.Refresh) { updateSubscription() }
+                TextAction("Поддержка", icon = PamirIcons.Chat) { support() }
             }
+            Spacer(Modifier.height(Gap.l))
         }
     }
 

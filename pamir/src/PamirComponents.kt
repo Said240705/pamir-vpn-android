@@ -1,6 +1,7 @@
 package com.v2ray.ang.pamir
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -545,40 +546,47 @@ fun ProgressLine(fraction: Float, color: Color, modifier: Modifier = Modifier) {
 
 class NavEntry(val label: String, val icon: ImageVector)
 
-/** Floating bottom bar; the pill under the active icon grows and fades in. */
+/**
+ * Floating bottom bar: a translucent capsule hovering over the screen. The active tab is a solid accent pill with
+ * its label that grows in (spring); the others are icons only. Labels stay in the semantics of every tab.
+ */
 @Composable
 fun BottomNav(items: List<NavEntry>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = Pamir.colors
     Row(
         modifier
-            .padding(horizontal = Gap.l, vertical = Gap.s)
+            .padding(horizontal = Gap.xl, vertical = Gap.s)
             .fillMaxWidth()
-            .height(68.dp)
-            .shadow(if (c.isDark) 0.dp else 10.dp, Radius.l, ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.12f))
-            .clip(Radius.l)
-            .background(if (c.isDark) c.surfaceHigh else c.surface)
-            .border(1.dp, c.line, Radius.l)
+            .height(66.dp)
+            .shadow(18.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.35f))
+            .clip(CircleShape)
+            .background(if (c.isDark) c.surfaceHigh.copy(alpha = 0.92f) else c.surface.copy(alpha = 0.96f))
+            .border(1.dp, if (c.isDark) Color.White.copy(alpha = 0.12f) else c.line, CircleShape)
+            .padding(horizontal = 9.dp)
             .selectableGroup(),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         items.forEachIndexed { i, item ->
             val active = i == selected
-            val pillW by animateDpAsState(if (active) 60.dp else 32.dp, spring(dampingRatio = Spring.DampingRatioMediumBouncy), label = "pillW")
-            val pill by animateColorAsState(if (active) c.accentSoft else Color.Transparent, tween(250), label = "pill")
-            val tint by animateColorAsState(if (active) c.accentText else c.textDim, tween(250), label = "tint")
-            Column(
+            val bg by animateColorAsState(if (active) c.accent else Color.Transparent, tween(220), label = "navBg")
+            val tint by animateColorAsState(if (active) c.onAccent else c.textDim, tween(220), label = "navTint")
+            Row(
                 Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(i) }),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                    .height(48.dp)
+                    .clip(CircleShape)
+                    .background(bg)
+                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(i) })
+                    .semantics { contentDescription = item.label }
+                    .padding(horizontal = if (active) 18.dp else 16.dp)
+                    .animateContentSize(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow)),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(Modifier.width(pillW).height(32.dp).clip(CircleShape).background(pill), contentAlignment = Alignment.Center) {
-                    Icon(item.icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = tint)
+                Icon(item.icon, contentDescription = null, modifier = Modifier.size(24.dp), tint = tint)
+                if (active) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(item.label, style = PamirType.label.copy(fontWeight = FontWeight.ExtraBold), color = tint, maxLines = 1)
                 }
-                Spacer(Modifier.height(3.dp))
-                Text(item.label, style = PamirType.caption.copy(fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold), color = tint)
             }
         }
     }

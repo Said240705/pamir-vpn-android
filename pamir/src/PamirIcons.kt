@@ -1,6 +1,7 @@
 package com.v2ray.ang.pamir
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
@@ -167,7 +168,37 @@ object PamirIcons {
             "M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM4,12c0,-4.42 3.58,-8 8,-8 1.85,0 3.55,0.63 4.9,1.69L5.69,16.9C4.63,15.55 4,13.85 4,12zM12,20c-1.85,0 -3.55,-0.63 -4.9,-1.69L18.31,7.1C19.37,8.45 20,10.15 20,12c0,4.42 -3.58,8 -8,8z"
         )
     }
+
+    // ---- bottom bar: bold filled «candy» glyphs; the VPN tab is Mognu's crown ----
+    val NavCrown by lazy {
+        icon("nav_crown", "M3.6,19.5h16.8c0.5,0 0.9,-0.4 0.85,-0.9l-1.05,-9.6c-0.08,-0.7 -0.9,-1 -1.43,-0.56L15.1,11.4 12.85,5.2c-0.3,-0.8 -1.4,-0.8 -1.7,0L8.9,11.4 5.23,8.44C4.7,8 3.88,8.3 3.8,9L2.75,18.6c-0.05,0.5 0.35,0.9 0.85,0.9z")
+    }
+    val NavCabinet by lazy {
+        iconEvenOdd(
+            "nav_cabinet",
+            "M6.5,4.5H17.5A4,4 0 0 1 21.5,8.5V15.5A4,4 0 0 1 17.5,19.5H6.5A4,4 0 0 1 2.5,15.5V8.5A4,4 0 0 1 6.5,4.5Z" +
+                "M6.1,11A2.4,2.4 0 1 0 10.9,11A2.4,2.4 0 1 0 6.1,11Z" +
+                "M4.9,17.1C5.6,15.3 6.9,14.4 8.5,14.4C10.1,14.4 11.4,15.3 12.1,17.1Z" +
+                "M13.5,8.6H18.6V10.4H13.5Z" +
+                "M13.5,12.1H17.2V13.9H13.5Z"
+        )
+    }
+    val NavSettings by lazy {
+        iconEvenOdd(
+            "nav_settings",
+            "M6,4H18A3.5,3.5 0 0 1 18,11H6A3.5,3.5 0 0 1 6,4Z" +
+                "M15.3,7.5A2.2,2.2 0 1 0 19.7,7.5A2.2,2.2 0 1 0 15.3,7.5Z" +
+                "M6,13H18A3.5,3.5 0 0 1 18,20H6A3.5,3.5 0 0 1 6,13Z" +
+                "M4.3,16.5A2.2,2.2 0 1 0 8.7,16.5A2.2,2.2 0 1 0 4.3,16.5Z"
+        )
+    }
 }
+
+/** One path whose inner shapes are holes (even-odd fill): the bottom-bar glyphs keep the bar's colour inside. */
+private fun iconEvenOdd(name: String, path: String): ImageVector =
+    ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        .apply { addPath(pathData = addPathNodes(path), pathFillType = PathFillType.EvenOdd, fill = SolidColor(Color.Black)) }
+        .build()
 
 private fun icon(name: String, vararg paths: String): ImageVector =
     ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)

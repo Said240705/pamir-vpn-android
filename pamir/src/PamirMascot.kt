@@ -343,3 +343,53 @@ private fun DrawScope.drawZ(text: TextMeasurer, z: String, at: Offset, px: Float
     val layout = text.measure(z, style)
     drawText(layout, topLeft = Offset(at.x, at.y - layout.size.height * 0.8f))
 }
+
+/**
+ * Sad Mognu for «нет доступа» screens: the lime tile with a white rim, worried brows and a frown, the crown slipping
+ * off, on a soft danger-coloured glow. It bobs slowly; nothing is clickable.
+ */
+@Composable
+fun SadMognu(modifier: Modifier = Modifier) {
+    val c = Pamir.colors
+    val bob by rememberInfiniteTransition(label = "sad")
+        .animateFloat(-3f, 3f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "bob")
+    Canvas(modifier) {
+        val s = size.minDimension
+        val center = Offset(size.width / 2, size.height / 2)
+        drawCircle(Brush.radialGradient(listOf(c.danger.copy(alpha = 0.32f), Color.Transparent), center, s / 2), s / 2, center)
+        val t = s * 0.5f
+        val ink = Color(0xFF14102A)
+        translate(top = bob.dp.toPx()) {
+            rotate(-6f, center) {
+                val tl = Offset(center.x - t / 2, center.y - t / 2 + s * 0.05f)
+                drawRoundRect(Color.Black.copy(alpha = 0.3f), tl + Offset(0f, t * 0.08f), Size(t, t), CornerRadius(t * 0.28f))
+                drawRoundRect(Color.White, tl, Size(t, t), CornerRadius(t * 0.28f))
+                val b = t * 0.055f
+                drawRoundRect(Color(0xFFC8FF2E), tl + Offset(b, b), Size(t - 2 * b, t - 2 * b), CornerRadius(t * 0.23f))
+                fun p(x: Float, y: Float) = Offset(tl.x + t * x, tl.y + t * y)
+                val w = t * 0.06f
+                // worried brows (inner ends up), dot eyes, frown
+                drawLine(ink, p(0.24f, 0.36f), p(0.40f, 0.31f), w, StrokeCap.Round)
+                drawLine(ink, p(0.76f, 0.36f), p(0.60f, 0.31f), w, StrokeCap.Round)
+                drawCircle(ink, t * 0.055f, p(0.34f, 0.47f))
+                drawCircle(ink, t * 0.055f, p(0.66f, 0.47f))
+                drawArc(ink, 200f, 140f, false, p(0.35f, 0.66f), Size(t * 0.30f, t * 0.22f), style = Stroke(w, cap = StrokeCap.Round))
+                // crown slipping off to the left
+                rotate(-20f, p(0.36f, -0.02f)) {
+                    val crown = Path().apply {
+                        moveTo(p(0.18f, 0.05f).x, p(0.18f, 0.05f).y)
+                        lineTo(p(0.16f, -0.18f).x, p(0.16f, -0.18f).y)
+                        lineTo(p(0.27f, -0.08f).x, p(0.27f, -0.08f).y)
+                        lineTo(p(0.36f, -0.24f).x, p(0.36f, -0.24f).y)
+                        lineTo(p(0.45f, -0.08f).x, p(0.45f, -0.08f).y)
+                        lineTo(p(0.56f, -0.18f).x, p(0.56f, -0.18f).y)
+                        lineTo(p(0.54f, 0.05f).x, p(0.54f, 0.05f).y)
+                        close()
+                    }
+                    drawPath(crown, Color.White, style = Stroke(t * 0.07f, join = StrokeJoin.Round))
+                    drawPath(crown, Color(0xFFFFC93C))
+                }
+            }
+        }
+    }
+}

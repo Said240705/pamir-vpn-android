@@ -22,7 +22,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -2466,18 +2469,46 @@ open class PamirActivity : AppCompatActivity() {
         }
     }
 
-    /** «Без рекламы» on and connected: how many ads Mognu has blocked this week (PamirAds counts them in the core process). */
+    /**
+     * «Без рекламы» on and connected: a lime capsule with how many ads Mognu has eaten during this connection
+     * (PamirAds counts them in the core process every 10 s). The number rolls up and the capsule hops when it grows.
+     */
     @Composable
     private fun AdsLine() {
         if (!running || !PamirAds.enabled()) return
-        var week by remember { mutableStateOf(PamirAds.week()) }
-        LaunchedEffect(Unit) { while (true) { delay(30_000); week = PamirAds.week() } }
-        if (week <= 0) return
-        Text(
-            "👑 Могну съел ${PamirAds.phrase(week)} за неделю",
-            style = PamirType.support, color = Pamir.colors.textDim, textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = Gap.xs)
-        )
+        var eaten by remember { mutableLongStateOf(PamirAds.session()) }
+        LaunchedEffect(Unit) { while (true) { delay(5_000); eaten = PamirAds.session() } }
+        if (eaten <= 0) return
+        val c = Pamir.colors
+        val shown by animateIntAsState(eaten.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), tween(900), label = "ads")
+        val hop = remember { Animatable(1f) }
+        LaunchedEffect(eaten) {
+            hop.snapTo(1.08f)
+            hop.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 400f))
+        }
+        Row(
+            Modifier
+                .padding(top = Gap.m)
+                .graphicsLayer { scaleX = hop.value; scaleY = hop.value }
+                .clip(CircleShape)
+                .background(c.accent.copy(alpha = 0.10f))
+                .border(1.5.dp, c.accent.copy(alpha = 0.35f), CircleShape)
+                .padding(start = 6.dp, end = Gap.m, top = 6.dp, bottom = 6.dp)
+                .clearAndSetSemantics { contentDescription = "Могну съел ${PamirAds.phrase(eaten)} за это подключение" },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(26.dp).clip(CircleShape).background(c.accent), contentAlignment = Alignment.Center) {
+                Icon(PamirIcons.Block, null, tint = c.onAccent, modifier = Modifier.size(16.dp))
+            }
+            Spacer(Modifier.width(Gap.s))
+            Text(
+                PamirAds.num(shown.toLong()),
+                style = PamirType.subtitle.copy(fontWeight = FontWeight.Black, fontFeatureSettings = "tnum"),
+                color = c.accentText, maxLines = 1
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(PamirAds.eatenLabel(eaten), style = PamirType.bodyRegular, color = c.text, maxLines = 1)
+        }
     }
 
     private fun setAds(on: Boolean) {

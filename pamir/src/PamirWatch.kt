@@ -80,6 +80,7 @@ object PamirWatch {
     private const val TAG = "Pamir"
 
     private var job: Job? = null
+    private var adsJob: Job? = null
     /** Servers the watchdog already left during the current outage; forgotten after [SWITCH_WINDOW_MS]. */
     private val leftServers = mutableSetOf<String>()
     private var lastSwitchAt = 0L
@@ -156,6 +157,7 @@ object PamirWatch {
             MmkvManager.encodeSettings(K_BASE_TX, TrafficStats.getUidTxBytes(uid))
             cancelAlert(ctx)
             startWatchdog(ctx.applicationContext)
+            startAdsCounter(ctx.applicationContext)
         }.onFailure { Log.w(TAG, "onStarted: ${it.message}") }
     }
 
@@ -163,6 +165,8 @@ object PamirWatch {
         runCatching {
             job?.cancel()
             job = null
+            adsJob?.cancel()
+            adsJob = null
             PamirAds.collect(ctx)
             MmkvManager.encodeSettings(K_CONN_AT, 0L)
             val byUser = System.currentTimeMillis() - MmkvManager.decodeSettingsLong(K_USER_STOP, 0L) < 15_000
@@ -179,6 +183,18 @@ object PamirWatch {
 
     private fun alertsOn() = true // always on
 
+    /** «Без рекламы»: a fresh count per connection, refreshed every 10 s so the home counter feels alive. */
+    private fun startAdsCounter(ctx: Context) {
+        adsJob?.cancel()
+        PamirAds.startSession()
+        adsJob = CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            while (isActive) {
+                delay(10_000)
+                if (PamirAds.enabled()) PamirAds.collect(ctx)
+            }
+        }
+    }
+
     private fun startWatchdog(ctx: Context) {
         job?.cancel()
         job = CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
@@ -186,7 +202,6 @@ object PamirWatch {
             var alerted = false
             delay(25_000)
             while (isActive) {
-                PamirAds.collect(ctx)
                 if (screenOn(ctx) && hasUnderlyingNetwork(ctx)) {
                     val t = CoreServiceManager.pamirProbe()
                     when {

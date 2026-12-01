@@ -437,7 +437,7 @@ open class PamirActivity : AppCompatActivity() {
         }
         if (i.getBooleanExtra(PamirOffers.EXTRA_OFFER, false)) {
             i.removeExtra(PamirOffers.EXTRA_OFFER)
-            lifecycleScope.launch { loadLastChance(); if (lastChance != null) applyLastChance() else openRenew() }
+            if (canPay) lifecycleScope.launch { loadLastChance(); if (lastChance != null) applyLastChance() else openRenew() }
         }
         if (i.extras?.keySet()?.any { it.startsWith("pamir_") } == true) skipGreeting = true
         if (i.getBooleanExtra(PamirSupport.EXTRA_SUPPORT, false)) {
@@ -451,7 +451,7 @@ open class PamirActivity : AppCompatActivity() {
         }
         if (i.getBooleanExtra(PamirUpdater.EXTRA_INSTALL, false)) {
             i.removeExtra(PamirUpdater.EXTRA_INSTALL)
-            lifecycleScope.launch { openReadyUpdate() }
+            if (canPay) lifecycleScope.launch { openReadyUpdate() }
         }
         if (i.getBooleanExtra(PamirWatch.EXTRA_RENEW, false)) {
             i.removeExtra(PamirWatch.EXTRA_RENEW)
@@ -888,7 +888,7 @@ open class PamirActivity : AppCompatActivity() {
         renewKeys = list
         val active = activeKeys(list)
         if (active.isEmpty()) {
-            toast(if (list.isEmpty()) "Вы вошли. Подписки пока нет — выберите тариф" else "Вы вошли. Подписка закончилась — продлите её", true)
+            toast(if (!canPay) "Вы вошли. Активной подписки пока нет" else if (list.isEmpty()) "Вы вошли. Подписки пока нет — выберите тариф" else "Вы вошли. Подписка закончилась — продлите её", true)
             if (fromRenew || tv) openRenew()
             return
         }
@@ -1123,8 +1123,15 @@ open class PamirActivity : AppCompatActivity() {
 
     private fun mySubUrls(): Set<String> = deviceSubs().map { subKey(it.subscription.url) }.toSet()
 
-    /** Renewal inside the app (tariffs + payment); without login — offer to log in. */
+    /**
+     * Google Play build: no payment and no self-update inside the app (Play billing / Play delivers updates),
+     * so every «Выбрать тариф», «Продлить», top-up, offer and update UI is hidden there. Site build: all on.
+     */
+    private val canPay get() = !PamirBuild.PLAY
+
+    /** Renewal inside the app (tariffs + payment); without login — offer to log in. Never in the Play build. */
     private fun openRenew(forceKeyId: Int? = null) {
+        if (!canPay) return
         renewOpen = true
         if (payState == "paid" || payState == "failed") payState = null
         if (!loggedIn) return
@@ -1191,6 +1198,7 @@ open class PamirActivity : AppCompatActivity() {
 
     /** Payment page: inside the app on a phone, as a QR code on a TV. */
     private fun openPayment(url: String, title: String, text: String) {
+        if (!canPay) return
         if (tv) openUrl(url, title, text) else payWebUrl = url
     }
 
@@ -1797,6 +1805,7 @@ open class PamirActivity : AppCompatActivity() {
 
     /** Asks GitHub and the site in parallel; offers the newest version and every source that has it. */
     private fun checkAppUpdate(manual: Boolean = false) {
+        if (!canPay) return // Play delivers updates itself
         lifecycleScope.launch {
             val found = withContext(Dispatchers.IO) {
                 val port = PamirUpdater.livePort()
@@ -2228,7 +2237,10 @@ open class PamirActivity : AppCompatActivity() {
             )
             Spacer(Modifier.height(Gap.s))
             Text(
-                if (active.isEmpty()) "Выберите тариф — серверы появятся здесь сами, и подключение будет в одно касание."
+                if (active.isEmpty()) {
+                    if (canPay) "Выберите тариф — серверы появятся здесь сами, и подключение будет в одно касание."
+                    else "Когда в вашем аккаунте появится подписка, серверы загрузятся сюда сами."
+                }
                 else "Подключите ключ — серверы загрузятся сами.",
                 style = PamirType.bodyRegular, color = c.textDim, textAlign = TextAlign.Center
             )
@@ -2241,7 +2253,7 @@ open class PamirActivity : AppCompatActivity() {
                         TrialCard()
                         Spacer(Modifier.height(Gap.m))
                     }
-                    PrimaryButton("Выбрать тариф", icon = PamirIcons.Star) { openRenew() }
+                    if (canPay) PrimaryButton("Выбрать тариф", icon = PamirIcons.Star) { openRenew() }
                 }
             }
             Spacer(Modifier.height(Gap.s))
@@ -2279,7 +2291,7 @@ open class PamirActivity : AppCompatActivity() {
                 active.size == 1 -> PrimaryButton("Подключить ключ", icon = PamirIcons.Key, loading = updating) { lifecycleScope.launch { applyDeviceKey(active[0]) } }
                 else -> {
                     if (trialShown) { TrialCard(); Spacer(Modifier.height(Gap.m)) }
-                    PrimaryButton("Выбрать тариф", icon = PamirIcons.Star) { openRenew() }
+                    if (canPay) PrimaryButton("Выбрать тариф", icon = PamirIcons.Star) { openRenew() }
                 }
             }
             Spacer(Modifier.height(Gap.m))
@@ -2567,13 +2579,13 @@ open class PamirActivity : AppCompatActivity() {
                     .heightIn(min = 40.dp)
                     .clip(CircleShape)
                     .background(tone.soft())
-                    .clickable(role = Role.Button) { openRenew() }
+                    .clickable(enabled = canPay, role = Role.Button) { openRenew() }
                     .padding(horizontal = Gap.m),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(tone.color()))
                 Spacer(Modifier.width(Gap.s))
-                Text("$left · Продлить", style = PamirType.label, color = tone.color(), maxLines = 1)
+                Text(if (canPay) "$left · Продлить" else left, style = PamirType.label, color = tone.color(), maxLines = 1)
             }
         }
     }
@@ -2588,11 +2600,11 @@ open class PamirActivity : AppCompatActivity() {
                 if (updProgress >= 0) "Загрузка $updProgress%" else "Обновить", Tone.ACCENT, { installUpdate() },
                 Modifier.padding(top = Gap.xs)
             )
-            lastChance != null && activePromo == null -> Banner(
+            canPay && lastChance != null && activePromo == null -> Banner(
                 PamirIcons.Star, "Скидка ${lastChance?.optInt("discount_percent")}% на продление — только сейчас",
                 "Забрать", Tone.WARN, { applyLastChance() }, Modifier.padding(top = Gap.xs)
             )
-            d != null && d <= 3 -> Banner(
+            canPay && d != null && d <= 3 -> Banner(
                 PamirIcons.Clock,
                 when {
                     d <= 0 -> "Подписка заканчивается сегодня"
@@ -2708,8 +2720,10 @@ open class PamirActivity : AppCompatActivity() {
             PamirIcons.Warning, "Нет доступа к серверам",
             servers.joinToString("\n") { "${it.flag} ${it.name}".trim() }, Tone.DANGER
         ) {
-            PrimaryButton("Продлить подписку", icon = PamirIcons.Star) { openRenew() }
-            Spacer(Modifier.height(Gap.s))
+            if (canPay) {
+                PrimaryButton("Продлить подписку", icon = PamirIcons.Star) { openRenew() }
+                Spacer(Modifier.height(Gap.s))
+            }
             SecondaryButton(if (updating) "Обновляем…" else "Проверить снова", icon = PamirIcons.Refresh, loading = updating) { updateSubscription() }
             if (loggedIn && !tv) TextAction("Устройства и ключи — в кабинете", Modifier.align(Alignment.CenterHorizontally)) { tab = Tab.CABINET }
             TextAction("Поддержка", Modifier.align(Alignment.CenterHorizontally), icon = PamirIcons.Chat) {
@@ -3203,7 +3217,8 @@ open class PamirActivity : AppCompatActivity() {
             if (!loggedIn) {
                 NoteCard(
                     PamirIcons.Person, "Войдите в аккаунт",
-                    "Подписка, баланс, устройства, платежи и поддержка — всё здесь, без перехода на сайт.", Tone.ACCENT
+                    if (canPay) "Подписка, баланс, устройства, платежи и поддержка — всё здесь, без перехода на сайт."
+                    else "Подписка, устройства и поддержка — всё здесь.", Tone.ACCENT
                 ) { LoginButtons() }
                 return@Column
             }
@@ -3220,9 +3235,9 @@ open class PamirActivity : AppCompatActivity() {
             }
             SectionHeader("Подписка")
             if (renewKeys.isEmpty() && cabLoaded) {
-                NoteCard(PamirIcons.Key, "Подписки пока нет", "Выберите тариф — подключится за минуту.", Tone.ACCENT) {
+                if (canPay) NoteCard(PamirIcons.Key, "Подписки пока нет", "Выберите тариф — подключится за минуту.", Tone.ACCENT) {
                     PrimaryButton("Выбрать тариф") { openRenew() }
-                }
+                } else NoteCard(PamirIcons.Key, "Подписки пока нет", "Когда она появится в вашем аккаунте, ключ подключится сам.", Tone.ACCENT) {}
             }
             renewKeys.forEachIndexed { i, k ->
                 if (i > 0) Spacer(Modifier.height(Gap.m))
@@ -3232,7 +3247,7 @@ open class PamirActivity : AppCompatActivity() {
                 Spacer(Modifier.height(Gap.m))
                 HomeCard()
             }
-            if (cardInfo != null && renewKeys.isNotEmpty()) {
+            if (canPay && cardInfo != null && renewKeys.isNotEmpty()) {
                 SectionHeader("Автопродление")
                 AutopayCard()
             }
@@ -3248,10 +3263,12 @@ open class PamirActivity : AppCompatActivity() {
                 SectionHeader("Пригласить друзей")
                 ReferralCard(r)
             }
-            SectionHeader("Баланс и платежи")
-            BalanceCard()
-            Spacer(Modifier.height(Gap.m))
-            PaymentsCard()
+            if (canPay) {
+                SectionHeader("Баланс и платежи")
+                BalanceCard()
+                Spacer(Modifier.height(Gap.m))
+                PaymentsCard()
+            }
         }
     }
 
@@ -3366,7 +3383,7 @@ open class PamirActivity : AppCompatActivity() {
                     }
                 }
             }
-            if (hasCard()) {
+            if (canPay && hasCard()) {
                 Spacer(Modifier.height(Gap.s))
                 ToggleRow(
                     leading = null, title = "Автопродление",
@@ -3376,9 +3393,9 @@ open class PamirActivity : AppCompatActivity() {
                 )
             }
             Spacer(Modifier.height(Gap.l))
-            PrimaryButton(if (active) "Продлить" else "Возобновить") { openRenew(id) }
+            if (canPay) PrimaryButton(if (active) "Продлить" else "Возобновить") { openRenew(id) }
             if (active && k.optString("subscription_url").startsWith("http")) {
-                Spacer(Modifier.height(Gap.s))
+                if (canPay) Spacer(Modifier.height(Gap.s))
                 SecondaryButton("Отправить на другой телефон", icon = PamirIcons.Share) { shareKey(k) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -3724,7 +3741,7 @@ open class PamirActivity : AppCompatActivity() {
                                 .padding(horizontal = Gap.m, vertical = Gap.s)
                         )
                         // buttons Mognu chose for this reply («Скачать приложение» makes no sense inside the app)
-                        val acts = if (bot) PamirSupport.actions(m).filter { it != "app" } else emptyList()
+                        val acts = if (bot) PamirSupport.actions(m).filter { it != "app" && (canPay || it != "renew") } else emptyList()
                         if (acts.isNotEmpty()) {
                             Spacer(Modifier.height(Gap.s))
                             Row(horizontalArrangement = Arrangement.spacedBy(Gap.s)) {
@@ -3796,7 +3813,7 @@ open class PamirActivity : AppCompatActivity() {
                     "🔁 Как продлить?" to "Как продлить подписку?",
                     "🎟️ Промокод" to "Как ввести промокод?",
                     "🙋 Позвать человека" to "Позови, пожалуйста, живого админа"
-                )
+                ).filter { canPay || (!it.second.contains("продлить") && !it.second.contains("промокод")) }
                 quick.chunked(2).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(Gap.s), modifier = Modifier.padding(bottom = Gap.s)) {
                         row.forEach { (label, q) ->
@@ -3881,13 +3898,15 @@ open class PamirActivity : AppCompatActivity() {
             SectionHeader("Подключение")
             RowGroup {
                 ToggleRow(PamirIcons.Split, "Сайты РФ напрямую", "Госуслуги, банки — без VPN", ru) { ru = it; setRuDirect(it) }
-                RowDivider()
-                val eaten = PamirAds.total()
-                ToggleRow(
-                    PamirIcons.Block, "Без рекламы",
-                    if (ads && eaten > 0) "Могну уже съел ${PamirAds.phrase(eaten)}" else "Убираем рекламу и трекеры в приложениях и браузере",
-                    ads
-                ) { ads = it; setAds(it) }
+                if (canPay) {
+                    RowDivider()
+                    val eaten = PamirAds.total()
+                    ToggleRow(
+                        PamirIcons.Block, "Без рекламы",
+                        if (ads && eaten > 0) "Могну уже съел ${PamirAds.phrase(eaten)}" else "Убираем рекламу и трекеры в приложениях и браузере",
+                        ads
+                    ) { ads = it; setAds(it) }
+                }
                 RowDivider()
                 ToggleRow(PamirIcons.Refresh, "Автосмена сервера", "Если сервер перестал отвечать, подключим другой", autoSwitch) {
                     autoSwitch = it; MmkvManager.encodeSettings(PamirWatch.K_AUTO_SWITCH, it)
@@ -3929,11 +3948,12 @@ open class PamirActivity : AppCompatActivity() {
                     val dk = renewKeys.firstOrNull { it.optInt("id") == deviceKeyId }
                     LinkRow(PamirIcons.Key, "Ключ на этом телефоне", dk?.let { keyName(it) + " · сменить" } ?: "Выбрать, какой ключ использовать") { openKeyPicker() }
                     RowDivider()
-                    LinkRow(PamirIcons.Person, "Вы вошли в аккаунт", balanceMinor?.let { "Баланс: ${rub(it)} · продление в приложении" } ?: "Продление прямо в приложении") { openRenew() }
+                    if (canPay) LinkRow(PamirIcons.Person, "Вы вошли в аккаунт", balanceMinor?.let { "Баланс: ${rub(it)} · продление в приложении" } ?: "Продление прямо в приложении") { openRenew() }
+                    else LinkRow(PamirIcons.Person, "Вы вошли в аккаунт", "Подписка и устройства — в кабинете") { tab = Tab.CABINET }
                     RowDivider()
                     LinkRow(PamirIcons.Logout, "Выйти из аккаунта", "VPN отключится, ключ уйдёт с телефона", tone = Tone.DANGER) { signOut() }
                 } else {
-                    LinkRow(PamirIcons.Telegram, if (loginBusy) "Ждём подтверждения…" else "Войти через Telegram", "Продление и оплата прямо в приложении", loading = loginBusy) {
+                    LinkRow(PamirIcons.Telegram, if (loginBusy) "Ждём подтверждения…" else "Войти через Telegram", if (canPay) "Продление и оплата прямо в приложении" else "Ключ подключится сам", loading = loginBusy) {
                         if (loginBusy) cancelLogin() else loginTelegram()
                     }
                     RowDivider()
@@ -3963,7 +3983,7 @@ open class PamirActivity : AppCompatActivity() {
                 RowDivider()
                 LinkRow(PamirIcons.Report, "Сообщить о проблеме", "Отправим описание и журнал разработчикам") { reportOpen = true }
                 RowDivider()
-                LinkRow(PamirIcons.Info, "О приложении", if (newVersion != null) "Версия ${appVersion()} · доступна $newVersion" else "Версия ${appVersion()} · актуальная") {
+                LinkRow(PamirIcons.Info, "О приложении", if (!canPay) "Версия ${appVersion()}" else if (newVersion != null) "Версия ${appVersion()} · доступна $newVersion" else "Версия ${appVersion()} · актуальная") {
                     // 7 быстрых нажатий переключают новогодний режим на этом телефоне (PamirSeason); проверка обновления — по первому
                     val now = System.currentTimeMillis()
                     nyTaps = if (now - nyTapAt < 1500) nyTaps + 1 else 1
@@ -3973,7 +3993,7 @@ open class PamirActivity : AppCompatActivity() {
                         val on = PamirSeason.toggle()
                         PamirSeason.applyIcon(this@PamirActivity)
                         toast(if (on) "🎄 Новогодний режим включён — иконка сменится через пару секунд" else "Новогодний режим выключен")
-                    } else if (nyTaps == 1) {
+                    } else if (nyTaps == 1 && canPay) {
                         updCheck = if (newVersion != null) "new" else "checking"
                         if (newVersion == null) checkAppUpdate(manual = true)
                     }
@@ -4031,8 +4051,12 @@ open class PamirActivity : AppCompatActivity() {
         ) {
             if (keys.isEmpty()) {
                 if (keyPickerLoading) SkeletonCard("Загружаем ключи")
-                else NoteCard(PamirIcons.Key, "Активных ключей нет", "Оформите подписку — ключ сразу подключится к этому телефону.", Tone.ACCENT) {
-                    PrimaryButton("Выбрать тариф") { keyPickerOpen = false; openRenew() }
+                else NoteCard(
+                    PamirIcons.Key, "Активных ключей нет",
+                    if (canPay) "Оформите подписку — ключ сразу подключится к этому телефону." else "Когда в аккаунте появится подписка, ключ подключится к этому телефону.",
+                    Tone.ACCENT
+                ) {
+                    if (canPay) PrimaryButton("Выбрать тариф") { keyPickerOpen = false; openRenew() }
                 }
                 return@PamirSheet
             }

@@ -8,6 +8,11 @@ on:
     branches: [mognu]
     paths-ignore: ['pamir/server/**', '**.md']
   workflow_dispatch:
+    inputs:
+      play:
+        description: 'Google Play variant (PAMIR_PLAY=1): no payment, self-update or ad blocking'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -63,6 +68,7 @@ jobs:
         PAMIR_VERSION: '1.7.0'
         PAMIR_CODE: ${{ github.run_number }}
         PAMIR_TEST: '1'
+        PAMIR_PLAY: ${{ inputs.play && '1' || '' }}
       run: |
         pip install --quiet --break-system-packages pillow || pip install --quiet pillow
         export PAMIR_CODE=$((1000 + PAMIR_CODE))

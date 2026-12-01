@@ -27,7 +27,8 @@ object PamirAds {
     const val TAG = "adblock"
     private const val LIST = "geosite:category-ads-all"
 
-    fun enabled(): Boolean = MmkvManager.decodeSettingsBool(K_ENABLED, false)
+    /** Never in the Google Play build: store policy forbids VPN apps to interfere with other apps' ads. */
+    fun enabled(): Boolean = !PamirBuild.PLAY && MmkvManager.decodeSettingsBool(K_ENABLED, false)
 
     fun setEnabled(on: Boolean) = MmkvManager.encodeSettings(K_ENABLED, on)
 

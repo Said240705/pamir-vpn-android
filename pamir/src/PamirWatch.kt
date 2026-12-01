@@ -138,6 +138,7 @@ object PamirWatch {
      * so it holds offline.
      */
     fun updateRequired(): Boolean {
+        if (PamirBuild.PLAY) return false // Google Play delivers updates itself
         val min = MmkvManager.decodeSettingsString(K_MIN_VERSION, "").orEmpty()
         return min.isNotBlank() && versionNewer(min, BuildConfig.VERSION_NAME)
     }
@@ -398,6 +399,7 @@ object PamirWatch {
 
     /** Reminder 3 days, 1 day and on the last day. Called by [PamirReminderWorker] every 6 hours. */
     fun checkExpiry(ctx: Context) {
+        if (PamirBuild.PLAY) return // Play build: no calls to pay outside Google Play
         val d = daysLeft() ?: return
         if (d !in setOf(0, 1, 3)) return
         val key = "${System.currentTimeMillis() / 86_400_000L}:$d"

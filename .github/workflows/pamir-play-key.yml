@@ -1,0 +1,52 @@
+name: Mognu Play — export signing key
+
+# One-time: exports our app signing key (the same key as the site APK) for Google Play App Signing, encrypted with
+# Google's public key (pamir/play/encryption_public_key.pem, from Play Console → «Экспортировать и загрузить ключ
+# из Java Keystore»). Only Google can decrypt the zip; upload it in that dialog. Play and site builds then share one
+# key, so they update each other as one app.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: actions/setup-java@v6.0.1
+      with:
+        distribution: 'temurin'
+        java-version: '21'
+
+    - name: Export the key with PEPK
+      env:
+        KS_B64: ${{ secrets.APP_KEYSTORE_BASE64 }}
+        STORE_PASS: ${{ secrets.APP_KEYSTORE_PASSWORD }}
+        KEY_PASS: ${{ secrets.APP_KEY_PASSWORD }}
+        ALIAS: ${{ secrets.APP_KEYSTORE_ALIAS }}
+      run: |
+        set -e
+        T=${{ runner.temp }}
+        echo "$KS_B64" | base64 -d > $T/pamir.p12
+        curl -sfL -o $T/pepk.jar https://www.gstatic.com/play-apps-publisher-rapid/signing-tool/prod/pepk.jar
+        mkdir -p out
+        java -jar $T/pepk.jar --keystore=$T/pamir.p12 --alias="$ALIAS" --output=out/signing-key-for-google.zip \
+          --include-cert --rsa-aes-encryption --encryption-key-path=pamir/play/encryption_public_key.pem \
+          --keystore-pass=env:STORE_PASS --key-pass=env:KEY_PASS \
+          || { echo "::group::pepk --help"; java -jar $T/pepk.jar --help 2>&1 | head -60; echo "::endgroup::"; exit 1; }
+        rm -f $T/pamir.p12
+        ls -la out
+
+    - name: Remove keystore
+      if: always()
+      run: rm -f ${{ runner.temp }}/pamir.p12
+
+    - name: Upload
+      uses: actions/upload-artifact@v4
+      with:
+        name: signing-key-for-google
+        path: out/signing-key-for-google.zip

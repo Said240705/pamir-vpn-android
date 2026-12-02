@@ -2320,10 +2320,13 @@ open class PamirActivity : AppCompatActivity() {
                 icon = PamirIcons.Telegram, loading = updating
             ) { loginTelegram() }
         }
-        Spacer(Modifier.height(Gap.m))
-        SecondaryButton("Войти по почте и паролю", icon = PamirIcons.Mail) { emailRegister = false; emailLoginOpen = true }
+        // second way in, as visible as the first: people install a VPN because Telegram does not open for them
+        OrDivider()
+        SecondaryButton("Войти по почте", icon = PamirIcons.Mail) { emailRegister = false; emailLoginOpen = true }
         Spacer(Modifier.height(Gap.xs))
-        TextAction("Нет аккаунта? Зарегистрироваться", color = c.accentText) { emailRegister = true; emailLoginOpen = true }
+        Text("Telegram не открывается? Почта работает и без него", style = PamirType.caption, color = c.textDim, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(Gap.xs))
+        TextAction("Нет аккаунта? Регистрация по почте", color = c.accentText) { emailRegister = true; emailLoginOpen = true }
         if (!tv) TextAction("Вставить ссылку подписки", icon = PamirIcons.Link) { importFromClipboard() }
         Spacer(Modifier.height(Gap.l))
     }
@@ -3087,8 +3090,23 @@ open class PamirActivity : AppCompatActivity() {
         } else {
             PrimaryButton("Войти через Telegram", icon = PamirIcons.Telegram) { loginTelegram() }
         }
-        Spacer(Modifier.height(Gap.s))
-        SecondaryButton("Войти по почте и паролю", icon = PamirIcons.Mail) { emailRegister = false; emailLoginOpen = true }
+        OrDivider()
+        SecondaryButton("Войти по почте", icon = PamirIcons.Mail) { emailRegister = false; emailLoginOpen = true }
+        Spacer(Modifier.height(Gap.xs))
+        TextAction("Нет аккаунта? Регистрация по почте", color = Pamir.colors.accentText) {
+            emailRegister = true; emailLoginOpen = true
+        }
+    }
+
+    /** «— или —» between the Telegram and e-mail ways in. */
+    @Composable
+    private fun OrDivider() {
+        val c = Pamir.colors
+        Row(Modifier.fillMaxWidth().padding(vertical = Gap.m), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).height(1.dp).background(c.line))
+            Text("или", style = PamirType.caption, color = c.textDim, modifier = Modifier.padding(horizontal = Gap.m))
+            Box(Modifier.weight(1f).height(1.dp).background(c.line))
+        }
     }
 
     @Composable
@@ -4251,7 +4269,7 @@ open class PamirActivity : AppCompatActivity() {
         PamirSheet(
             onDismiss = onDismiss,
             title = if (reg) "Регистрация" else "Вход по почте",
-            subtitle = if (reg) "Создайте аккаунт Mognu — подписку оформите сразу после этого"
+            subtitle = if (reg) (if (canPay) "Создайте аккаунт Mognu — подписку оформите сразу после этого" else "Создайте аккаунт Mognu — и включите пробный период")
             else "Почта и пароль от личного кабинета Mognu"
         ) {
             OutlinedTextField(

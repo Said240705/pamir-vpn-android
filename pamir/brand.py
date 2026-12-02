@@ -52,6 +52,10 @@ edit(os.path.join(ROOT, 'build.gradle.kts'), [
     ('applicationId = "com.v2ray.ang"', f'applicationId = "{PACKAGE}"'),
     ('    namespace = "com.v2ray.ang"\n', '    namespace = "com.v2ray.ang"\n    lint { checkReleaseBuilds = false }\n'),
     (re.compile(r'versionCode = \d+'), f'versionCode = {int(CODE)}'),
+    # ABI prefix of every published versionCode: 9 (was v2rayNG's 4). Google Play got 8001053 for 1.8.4 (its bundle
+    # also takes the prefix), so site APKs must stay above it for Play installs to update from the site (and back).
+    ('mapOf("armeabi-v7a" to 4, "arm64-v8a" to 4, "x86" to 4, "x86_64" to 4, "universal" to 4)',
+     'mapOf("armeabi-v7a" to 9, "arm64-v8a" to 9, "x86" to 9, "x86_64" to 9, "universal" to 9)'),
     (re.compile(r'versionName = "[^"]*"'), f'versionName = "{VERSION}"'),
     ('"v2rayNG_', '"PamirVPN_'),
 ])

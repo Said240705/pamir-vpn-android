@@ -154,6 +154,8 @@ import java.net.Socket
 import java.net.URL
 
 private const val BOT_URL = "https://t.me/pamirlink_bot"
+private const val K_PLAY_NOTE_SHOWN = "pamir_play_note_shown"
+private const val K_PLAY_NOTE_DONE = "pamir_play_note_done"
 private const val PREF_RU_DIRECT = "pamir_ru_direct"
 private const val PREF_ROUTING_INIT = "pamir_routing_init"
 private const val OWN_SERVICES_RULE = "Mognu: свой сайт и API через VPN"
@@ -392,6 +394,7 @@ open class PamirActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) playNote = playNoteDue()
         ContextCompat.registerReceiver(
             this, stateReceiver, IntentFilter(AppConfig.BROADCAST_ACTION_ACTIVITY), Utils.receiverFlags()
         )
@@ -455,7 +458,7 @@ open class PamirActivity : AppCompatActivity() {
         }
         if (i.getBooleanExtra(PamirWatch.EXTRA_RENEW, false)) {
             i.removeExtra(PamirWatch.EXTRA_RENEW)
-            openRenew()
+            if (canPay) openRenew() else if (loggedIn && !tv) tab = Tab.CABINET
         }
         if (i.getBooleanExtra(PamirWatch.EXTRA_RECONNECT, false)) {
             i.removeExtra(PamirWatch.EXTRA_RECONNECT)
@@ -1848,6 +1851,7 @@ open class PamirActivity : AppCompatActivity() {
      * otherwise it downloads now with progress — through the VPN first, then directly.
      */
     private fun installUpdate() {
+        if (!canPay) return // Play build: Google Play installs updates
         if (updProgress >= 0) return
         val version = newVersion ?: return
         if (android.os.Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
@@ -1998,9 +2002,9 @@ open class PamirActivity : AppCompatActivity() {
 
     private val navTabs = listOf(Tab.HOME, Tab.CABINET, Tab.SETTINGS)
     private val navEntries = listOf(
-        NavEntry("VPN", PamirIcons.Shield),
-        NavEntry("Кабинет", PamirIcons.Person),
-        NavEntry("Настройки", PamirIcons.Settings),
+        NavEntry("VPN", PamirIcons.NavCrown),
+        NavEntry("Кабинет", PamirIcons.NavCabinet),
+        NavEntry("Настройки", PamirIcons.NavSettings),
     )
 
     @Composable
@@ -2273,13 +2277,22 @@ open class PamirActivity : AppCompatActivity() {
         )
         Spacer(Modifier.height(Gap.s))
         Text("Три шага — и интернет под защитой", style = PamirType.bodyRegular, color = c.textDim, textAlign = TextAlign.Center)
+        if (!canPay) {
+            // Play: people find the app in the store and know nothing about the bot — the free trial comes first
+            Spacer(Modifier.height(Gap.m))
+            Text(
+                "🎁 Пробный период — бесплатно, без карты", style = PamirType.label, color = c.onAccent, textAlign = TextAlign.Center,
+                modifier = Modifier.clip(CircleShape).background(c.accent).padding(horizontal = Gap.m, vertical = 8.dp)
+            )
+        }
     }
 
     @Composable
     private fun OnboardingActions() {
         val c = Pamir.colors
-        OnboardingStep(1, "Войдите через Telegram", "или по почте и паролю от кабинета")
-        OnboardingStep(2, "Подписка подключится сама", "Серверы загрузятся автоматически")
+        OnboardingStep(1, "Войдите через Telegram", if (canPay) "или по почте и паролю от кабинета" else "Пара секунд, без паролей. Или по почте")
+        if (canPay) OnboardingStep(2, "Подписка подключится сама", "Серверы загрузятся автоматически")
+        else OnboardingStep(2, "Включите пробный период", "Бесплатно и без карты — серверы загрузятся сами")
         OnboardingStep(3, "Нажмите большую кнопку", if (tv) "Подключение одним нажатием на пульте" else "Подключение в одно касание")
         Spacer(Modifier.height(Gap.xl))
         if (loggedIn) {
@@ -2307,14 +2320,17 @@ open class PamirActivity : AppCompatActivity() {
             val focus = remember { FocusRequester() }
             LaunchedEffect(Unit) { if (tv) runCatching { focus.requestFocus() } }
             PrimaryButton(
-                "Войти через Telegram", Modifier.focusRequester(focus), subtitle = "Подписка подключится сама",
+                "Войти через Telegram", Modifier.focusRequester(focus), subtitle = if (canPay) "Подписка подключится сама" else "И включить пробный период",
                 icon = PamirIcons.Telegram, loading = updating
             ) { loginTelegram() }
         }
-        Spacer(Modifier.height(Gap.m))
-        SecondaryButton("Войти по почте и паролю", icon = PamirIcons.Mail) { emailRegister = false; emailLoginOpen = true }
+        // second way in, as visible as the first: people install a VPN because Telegram does not open for them
+        OrDivider()
+        SecondaryButton("Войти по почте", icon = PamirIcons.Mail) { emailRegister = false; emailLoginOpen = true }
         Spacer(Modifier.height(Gap.xs))
-        TextAction("Нет аккаунта? Зарегистрироваться", color = c.accentText) { emailRegister = true; emailLoginOpen = true }
+        Text("Telegram не открывается? Почта работает и без него", style = PamirType.caption, color = c.textDim, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(Gap.xs))
+        TextAction("Нет аккаунта? Регистрация по почте", color = c.accentText) { emailRegister = true; emailLoginOpen = true }
         if (!tv) TextAction("Вставить ссылку подписки", icon = PamirIcons.Link) { importFromClipboard() }
         Spacer(Modifier.height(Gap.l))
     }
@@ -2567,10 +2583,11 @@ open class PamirActivity : AppCompatActivity() {
             Image(painterResource(R.drawable.pamir_logo), contentDescription = null, modifier = Modifier.size(30.dp))
             Spacer(Modifier.width(Gap.s))
             Text("Mognu VPN", style = PamirType.brand, color = c.text, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
-            val d = daysLeft
-            val tone = if (d != null && d <= 3) Tone.WARN else Tone.ACCENT
+            // the term is unknown (imported link) or the key has no servers (the stub screen says why): no chip
+            val d = daysLeft ?: return@Row
+            if (servers.all { it.isStub }) return@Row
+            val tone = if (d <= 3) Tone.WARN else Tone.ACCENT
             val left = when {
-                d == null -> "Подписка"
                 d <= 0 -> "Сегодня"
                 else -> "$d ${plural(d, "день", "дня", "дней")}"
             }
@@ -2587,6 +2604,43 @@ open class PamirActivity : AppCompatActivity() {
                 Spacer(Modifier.width(Gap.s))
                 Text(if (canPay) "$left · Продлить" else left, style = PamirType.label, color = tone.color(), maxLines = 1)
             }
+        }
+    }
+
+    // ---------- «Mognu теперь есть в Google Play» (site build only) ----------
+
+    private var playNote by mutableStateOf(false)
+
+    /**
+     * Site build, once the app is live in Play (hosts.json «"play": true»), installed from the site: a soft notice on
+     * the home screen on the next 3 app starts, until tapped. Never blocks anything; the Play build never shows it.
+     */
+    private fun playNoteDue(): Boolean {
+        if (PamirBuild.PLAY || !PamirHosts.playLive() || installedFromPlay()) return false
+        if (MmkvManager.decodeSettingsBool(K_PLAY_NOTE_DONE, false)) return false
+        val shown = MmkvManager.decodeSettingsInt(K_PLAY_NOTE_SHOWN, 0)
+        if (shown >= 3) return false
+        MmkvManager.encodeSettings(K_PLAY_NOTE_SHOWN, shown + 1)
+        return true
+    }
+
+    private fun installedFromPlay(): Boolean = runCatching { installerPackage() == "com.android.vending" }.getOrDefault(false)
+
+    /**
+     * Who installed this app. API 30+ uses getInstallSourceInfo; below it only the deprecated getInstallerPackageName
+     * exists (minSdk 24). Remove the fallback when minSdk reaches 30.
+     */
+    @Suppress("DEPRECATION")
+    private fun installerPackage(): String? =
+        if (android.os.Build.VERSION.SDK_INT >= 30) packageManager.getInstallSourceInfo(packageName).installingPackageName
+        else packageManager.getInstallerPackageName(packageName)
+
+    private fun openPlayListing() {
+        playNote = false
+        MmkvManager.encodeSettings(K_PLAY_NOTE_DONE, true)
+        val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName")).setPackage("com.android.vending")
+        runCatching { startActivity(market) }.onFailure {
+            openUrl("https://play.google.com/store/apps/details?id=$packageName")
         }
     }
 
@@ -2612,6 +2666,10 @@ open class PamirActivity : AppCompatActivity() {
                     else -> "Подписка закончится через $d ${plural(d, "день", "дня", "дней")}"
                 },
                 "Продлить", Tone.WARN, { openRenew() }, Modifier.padding(top = Gap.xs)
+            )
+            playNote -> Banner(
+                PamirIcons.Star, "Mognu теперь есть в Google Play — можно ставить и обновлять оттуда",
+                "Открыть", Tone.ACCENT, { openPlayListing() }, Modifier.padding(top = Gap.xs)
             )
             else -> PamirNews.unseen(news)?.let { n ->
                 Banner(
@@ -2714,21 +2772,64 @@ open class PamirActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * The subscription returned only stub «servers» (127.0.0.1 with a message as the name): one clear screen instead
+     * of the raw lines — sad Mognu, the reason in plain words and one main action for that reason.
+     */
     @Composable
     private fun StubCard() {
-        NoteCard(
-            PamirIcons.Warning, "Нет доступа к серверам",
-            servers.joinToString("\n") { "${it.flag} ${it.name}".trim() }, Tone.DANGER
-        ) {
-            if (canPay) {
-                PrimaryButton("Продлить подписку", icon = PamirIcons.Star) { openRenew() }
+        val c = Pamir.colors
+        val names = servers.joinToString(" ") { it.name }.lowercase()
+        val noSeats = "мест" in names && "занят" in names
+        val expired = !noSeats && ("истек" in names || "истёк" in names || "закончил" in names || "неактив" in names)
+        val tag = if (noSeats) "НЕТ МЕСТА" else "НЕТ ДОСТУПА"
+        val title = when {
+            noSeats -> "На ключе нет\nсвободных мест"
+            expired -> "Подписка\nне активна"
+            else -> "Нет доступа\nк серверам"
+        }
+        val text = when {
+            noSeats -> "Все места на этом ключе заняты другими устройствами. Отключите старое — и подключайтесь."
+            expired && canPay -> "Срок подписки закончился. Продлите её — серверы вернутся сами."
+            expired -> "Срок подписки закончился. Когда она снова станет активной, серверы вернутся сами."
+            else -> "Сервер не выдал список подключений. Проверьте ещё раз или напишите нам."
+        }
+        val support = {
+            if (loggedIn && !tv) supportOpen = true
+            else openUrl(BOT_URL, "Поддержка", "Отсканируйте код телефоном — ответим в Telegram")
+        }
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            SadMognu(Modifier.size(200.dp))
+            Text(
+                tag, style = PamirType.caption.copy(fontWeight = FontWeight.ExtraBold), color = c.danger,
+                modifier = Modifier.clip(CircleShape).background(c.dangerSoft).padding(horizontal = 12.dp, vertical = 5.dp)
+            )
+            Spacer(Modifier.height(Gap.m))
+            Text(title, style = PamirType.hero, color = c.text, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+            Spacer(Modifier.height(Gap.s))
+            Text(text, style = PamirType.bodyRegular, color = c.textDim, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = Gap.s))
+            Spacer(Modifier.height(Gap.xl))
+            var checkShown = false
+            when {
+                noSeats && loggedIn && !tv -> PrimaryButton("Освободить место", icon = PamirIcons.Phone) { tab = Tab.CABINET }
+                expired && canPay -> PrimaryButton("Продлить подписку", icon = PamirIcons.Star) { openRenew() }
+                else -> {
+                    checkShown = true
+                    PrimaryButton(if (updating) "Обновляем…" else "Проверить снова", icon = PamirIcons.Refresh, loading = updating) { updateSubscription() }
+                }
+            }
+            if (noSeats && canPay) {
                 Spacer(Modifier.height(Gap.s))
+                SecondaryButton("Добавить место", icon = PamirIcons.Add) {
+                    openUrl(BOT_URL, "Добавить место", "Отсканируйте код телефоном — место добавляется в боте")
+                }
             }
-            SecondaryButton(if (updating) "Обновляем…" else "Проверить снова", icon = PamirIcons.Refresh, loading = updating) { updateSubscription() }
-            if (loggedIn && !tv) TextAction("Устройства и ключи — в кабинете", Modifier.align(Alignment.CenterHorizontally)) { tab = Tab.CABINET }
-            TextAction("Поддержка", Modifier.align(Alignment.CenterHorizontally), icon = PamirIcons.Chat) {
-                openUrl(BOT_URL, "Поддержка", "Отсканируйте код телефоном — ответим в Telegram")
+            Spacer(Modifier.height(Gap.m))
+            Row(horizontalArrangement = Arrangement.spacedBy(Gap.l)) {
+                if (!checkShown) TextAction(if (updating) "Обновляем…" else "Проверить снова", icon = PamirIcons.Refresh) { updateSubscription() }
+                TextAction("Поддержка", icon = PamirIcons.Chat) { support() }
             }
+            Spacer(Modifier.height(Gap.l))
         }
     }
 
@@ -3034,8 +3135,23 @@ open class PamirActivity : AppCompatActivity() {
         } else {
             PrimaryButton("Войти через Telegram", icon = PamirIcons.Telegram) { loginTelegram() }
         }
-        Spacer(Modifier.height(Gap.s))
-        SecondaryButton("Войти по почте и паролю", icon = PamirIcons.Mail) { emailRegister = false; emailLoginOpen = true }
+        OrDivider()
+        SecondaryButton("Войти по почте", icon = PamirIcons.Mail) { emailRegister = false; emailLoginOpen = true }
+        Spacer(Modifier.height(Gap.xs))
+        TextAction("Нет аккаунта? Регистрация по почте", color = Pamir.colors.accentText) {
+            emailRegister = true; emailLoginOpen = true
+        }
+    }
+
+    /** «— или —» between the Telegram and e-mail ways in. */
+    @Composable
+    private fun OrDivider() {
+        val c = Pamir.colors
+        Row(Modifier.fillMaxWidth().padding(vertical = Gap.m), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).height(1.dp).background(c.line))
+            Text("или", style = PamirType.caption, color = c.textDim, modifier = Modifier.padding(horizontal = Gap.m))
+            Box(Modifier.weight(1f).height(1.dp).background(c.line))
+        }
     }
 
     @Composable
@@ -3741,7 +3857,7 @@ open class PamirActivity : AppCompatActivity() {
                                 .padding(horizontal = Gap.m, vertical = Gap.s)
                         )
                         // buttons Mognu chose for this reply («Скачать приложение» makes no sense inside the app)
-                        val acts = if (bot) PamirSupport.actions(m).filter { it != "app" && (canPay || it != "renew") } else emptyList()
+                        val acts = if (bot) PamirSupport.actions(m).filter { it != "app" && (canPay || it == "connect") } else emptyList()
                         if (acts.isNotEmpty()) {
                             Spacer(Modifier.height(Gap.s))
                             Row(horizontalArrangement = Arrangement.spacedBy(Gap.s)) {
@@ -3957,7 +4073,7 @@ open class PamirActivity : AppCompatActivity() {
                         if (loginBusy) cancelLogin() else loginTelegram()
                     }
                     RowDivider()
-                    LinkRow(PamirIcons.Mail, "Войти по почте", "Если привязали почту в кабинете") { emailRegister = false; emailLoginOpen = true }
+                    LinkRow(PamirIcons.Mail, "Войти по почте", "Если Telegram не открывается — без него") { emailRegister = false; emailLoginOpen = true }
                 }
             }
             SectionHeader("Подписка")
@@ -4198,7 +4314,7 @@ open class PamirActivity : AppCompatActivity() {
         PamirSheet(
             onDismiss = onDismiss,
             title = if (reg) "Регистрация" else "Вход по почте",
-            subtitle = if (reg) "Создайте аккаунт Mognu — подписку оформите сразу после этого"
+            subtitle = if (reg) (if (canPay) "Создайте аккаунт Mognu — подписку оформите сразу после этого" else "Создайте аккаунт Mognu — и включите пробный период")
             else "Почта и пароль от личного кабинета Mognu"
         ) {
             OutlinedTextField(

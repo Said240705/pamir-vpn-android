@@ -399,7 +399,6 @@ object PamirWatch {
 
     /** Reminder 3 days, 1 day and on the last day. Called by [PamirReminderWorker] every 6 hours. */
     fun checkExpiry(ctx: Context) {
-        if (PamirBuild.PLAY) return // Play build: no calls to pay outside Google Play
         val d = daysLeft() ?: return
         if (d !in setOf(0, 1, 3)) return
         val key = "${System.currentTimeMillis() / 86_400_000L}:$d"
@@ -411,7 +410,9 @@ object PamirWatch {
             else -> "Подписка закончится через 3 дня"
         }
         Log.w(TAG, "expiry reminder d=$d")
-        notify(ctx, title, "Продлите заранее, чтобы VPN не отключился в неподходящий момент", EXTRA_RENEW, "Продлить", REMIND_ID)
+        // Play build: information only — no «Продлить» and no call to pay outside Google Play; a tap opens the cabinet
+        if (PamirBuild.PLAY) notify(ctx, title, "Срок ключа и устройства — в кабинете Mognu", EXTRA_RENEW, null, REMIND_ID)
+        else notify(ctx, title, "Продлите заранее, чтобы VPN не отключился в неподходящий момент", EXTRA_RENEW, "Продлить", REMIND_ID)
     }
 
     // ---------- notifications ----------

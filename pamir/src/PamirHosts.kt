@@ -30,6 +30,7 @@ object PamirHosts {
     )
     private const val K_GOOD = "pamir_host_good"
     private const val K_EXTRA = "pamir_hosts_extra"
+    private const val K_PLAY_LIVE = "pamir_play_live"
     private const val MAX_EXTRA = 8
 
     /** Every known host, the last working one first. */
@@ -55,7 +56,7 @@ object PamirHosts {
     suspend fun reachableWeb(path: String, timeoutMs: Int = 2500): String = withContext(Dispatchers.IO) {
         val hosts = ordered()
         val answers = coroutineScope {
-            hosts.map { h -> async { runCatching { fetch("$h/hosts.json", null, timeoutMs) }.isSuccess } }.awaitAll()
+            hosts.map { h -> async { runCatching { fetch("$h/hosts.json", null, timeoutMs).getJSONArray("hosts") }.isSuccess } }.awaitAll()
         }
         (hosts.zip(answers).firstOrNull { it.second }?.first ?: current()) + path
     }
@@ -81,16 +82,22 @@ object PamirHosts {
      */
     fun refresh(proxyPort: Int? = null) {
         for (h in ordered()) {
-            val list = runCatching { fetch("$h/hosts.json", proxyPort) }
+            val doc = runCatching { fetch("$h/hosts.json", proxyPort) }
                 .onFailure { Log.w("Pamir", "hosts $h: ${it.message}") }.getOrNull() ?: continue
+            val a = doc.getJSONArray("hosts")
+            val list = (0 until a.length()).map { a.getString(it).trim().trimEnd('/') }
             val fresh = list.filter(::valid).filter { it !in DEFAULT }.distinct().take(MAX_EXTRA)
             MmkvManager.encodeSettings(K_EXTRA, JSONArray(fresh).toString())
+            MmkvManager.encodeSettings(K_PLAY_LIVE, doc.optBoolean("play", false))
             markGood(h)
             return
         }
     }
 
-    private fun fetch(url: String, proxyPort: Int?, timeoutMs: Int = 6000): List<String> {
+    /** «"play": true» in hosts.json: the app is published in Google Play (the site build may mention it). */
+    fun playLive(): Boolean = MmkvManager.decodeSettingsBool(K_PLAY_LIVE, false)
+
+    private fun fetch(url: String, proxyPort: Int?, timeoutMs: Int = 6000): JSONObject {
         val u = URL(url)
         val c = (if (proxyPort != null) u.openConnection(java.net.Proxy(java.net.Proxy.Type.HTTP, java.net.InetSocketAddress("127.0.0.1", proxyPort)))
         else u.openConnection()) as HttpURLConnection
@@ -98,8 +105,7 @@ object PamirHosts {
         c.setRequestProperty("Cache-Control", "no-cache")
         try {
             if (c.responseCode != 200) error("HTTP ${c.responseCode}")
-            val a = JSONObject(c.inputStream.bufferedReader().use { it.readText() }).getJSONArray("hosts")
-            return (0 until a.length()).map { a.getString(it).trim().trimEnd('/') }
+            return JSONObject(c.inputStream.bufferedReader().use { it.readText() })
         } finally {
             c.disconnect()
         }

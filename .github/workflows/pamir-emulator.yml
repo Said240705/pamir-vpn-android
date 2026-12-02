@@ -11,6 +11,10 @@ on:
         description: 'Phone: also test in-app registration (creates a new test account) and opening the payment page'
         type: boolean
         default: false
+      video:
+        description: 'Google Play: record the connect → notification → disconnect video (fgs-demo.mp4 in the android-screens release)'
+        type: boolean
+        default: false
       tag:
         description: 'Version to test, e.g. 1.5.5 (empty = latest release; set it to test a pre-release)'
         required: false
@@ -56,7 +60,16 @@ jobs:
         profile: ${{ inputs.tv && 'tv_1080p' || '' }}
         disable-animations: true
         emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-        script: bash pamir/${{ inputs.tv && 'emu_tv_test.sh' || 'emu_test.sh' }}
+        script: bash pamir/${{ inputs.video && 'emu_video.sh' || (inputs.tv && 'emu_tv_test.sh' || 'emu_test.sh') }}
+
+    - name: Play video to a release
+      if: always() && inputs.video
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        [ -s shots/fgs-demo.mp4 ] || { echo "no video"; cat shots/report.txt; exit 1; }
+        gh release view android-screens -R ${{ github.repository }} >/dev/null 2>&1 || gh release create android-screens -R ${{ github.repository }} --prerelease --latest=false --title 'Mognu VPN для Android — скриншоты из проверки' --notes 'Снимки экрана из проверки на эмуляторе.'
+        gh release upload android-screens shots/fgs-demo.mp4 -R ${{ github.repository }} --clobber
 
     - name: Ad blocking screenshots to a release
       if: always()

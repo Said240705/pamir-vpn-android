@@ -36,8 +36,7 @@ jobs:
         mkdir -p out
         java -jar $T/pepk.jar --keystore=$T/pamir.p12 --alias="$ALIAS" --output=out/signing-key-for-google.zip \
           --include-cert --rsa-aes-encryption --encryption-key-path=pamir/play/encryption_public_key.pem \
-          --keystore-pass=env:STORE_PASS --key-pass=env:KEY_PASS \
-          || { echo "::group::pepk --help"; java -jar $T/pepk.jar --help 2>&1 | head -60; echo "::endgroup::"; exit 1; }
+          --keystore-pass="$STORE_PASS" --key-pass="$KEY_PASS"
         rm -f $T/pamir.p12
         ls -la out
 

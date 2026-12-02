@@ -154,6 +154,8 @@ import java.net.Socket
 import java.net.URL
 
 private const val BOT_URL = "https://t.me/pamirlink_bot"
+private const val K_PLAY_NOTE_SHOWN = "pamir_play_note_shown"
+private const val K_PLAY_NOTE_DONE = "pamir_play_note_done"
 private const val PREF_RU_DIRECT = "pamir_ru_direct"
 private const val PREF_ROUTING_INIT = "pamir_routing_init"
 private const val OWN_SERVICES_RULE = "Mognu: свой сайт и API через VPN"
@@ -392,6 +394,7 @@ open class PamirActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) playNote = playNoteDue()
         ContextCompat.registerReceiver(
             this, stateReceiver, IntentFilter(AppConfig.BROADCAST_ACTION_ACTIVITY), Utils.receiverFlags()
         )
@@ -2604,6 +2607,43 @@ open class PamirActivity : AppCompatActivity() {
         }
     }
 
+    // ---------- «Mognu теперь есть в Google Play» (site build only) ----------
+
+    private var playNote by mutableStateOf(false)
+
+    /**
+     * Site build, once the app is live in Play (hosts.json «"play": true»), installed from the site: a soft notice on
+     * the home screen on the next 3 app starts, until tapped. Never blocks anything; the Play build never shows it.
+     */
+    private fun playNoteDue(): Boolean {
+        if (PamirBuild.PLAY || !PamirHosts.playLive() || installedFromPlay()) return false
+        if (MmkvManager.decodeSettingsBool(K_PLAY_NOTE_DONE, false)) return false
+        val shown = MmkvManager.decodeSettingsInt(K_PLAY_NOTE_SHOWN, 0)
+        if (shown >= 3) return false
+        MmkvManager.encodeSettings(K_PLAY_NOTE_SHOWN, shown + 1)
+        return true
+    }
+
+    private fun installedFromPlay(): Boolean = runCatching { installerPackage() == "com.android.vending" }.getOrDefault(false)
+
+    /**
+     * Who installed this app. API 30+ uses getInstallSourceInfo; below it only the deprecated getInstallerPackageName
+     * exists (minSdk 24). Remove the fallback when minSdk reaches 30.
+     */
+    @Suppress("DEPRECATION")
+    private fun installerPackage(): String? =
+        if (android.os.Build.VERSION.SDK_INT >= 30) packageManager.getInstallSourceInfo(packageName).installingPackageName
+        else packageManager.getInstallerPackageName(packageName)
+
+    private fun openPlayListing() {
+        playNote = false
+        MmkvManager.encodeSettings(K_PLAY_NOTE_DONE, true)
+        val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName")).setPackage("com.android.vending")
+        runCatching { startActivity(market) }.onFailure {
+            openUrl("https://play.google.com/store/apps/details?id=$packageName")
+        }
+    }
+
     /** At most one notice on the home screen, the most important first. */
     @Composable
     private fun HomeNotice() {
@@ -2626,6 +2666,10 @@ open class PamirActivity : AppCompatActivity() {
                     else -> "Подписка закончится через $d ${plural(d, "день", "дня", "дней")}"
                 },
                 "Продлить", Tone.WARN, { openRenew() }, Modifier.padding(top = Gap.xs)
+            )
+            playNote -> Banner(
+                PamirIcons.Star, "Mognu теперь есть в Google Play — можно ставить и обновлять оттуда",
+                "Открыть", Tone.ACCENT, { openPlayListing() }, Modifier.padding(top = Gap.xs)
             )
             else -> PamirNews.unseen(news)?.let { n ->
                 Banner(

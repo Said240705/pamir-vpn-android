@@ -1848,6 +1848,7 @@ open class PamirActivity : AppCompatActivity() {
      * otherwise it downloads now with progress — through the VPN first, then directly.
      */
     private fun installUpdate() {
+        if (!canPay) return // Play build: Google Play installs updates
         if (updProgress >= 0) return
         val version = newVersion ?: return
         if (android.os.Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
@@ -3812,7 +3813,7 @@ open class PamirActivity : AppCompatActivity() {
                                 .padding(horizontal = Gap.m, vertical = Gap.s)
                         )
                         // buttons Mognu chose for this reply («Скачать приложение» makes no sense inside the app)
-                        val acts = if (bot) PamirSupport.actions(m).filter { it != "app" && (canPay || it != "renew") } else emptyList()
+                        val acts = if (bot) PamirSupport.actions(m).filter { it != "app" && (canPay || it == "connect") } else emptyList()
                         if (acts.isNotEmpty()) {
                             Spacer(Modifier.height(Gap.s))
                             Row(horizontalArrangement = Arrangement.spacedBy(Gap.s)) {
@@ -4028,7 +4029,7 @@ open class PamirActivity : AppCompatActivity() {
                         if (loginBusy) cancelLogin() else loginTelegram()
                     }
                     RowDivider()
-                    LinkRow(PamirIcons.Mail, "Войти по почте", "Если привязали почту в кабинете") { emailRegister = false; emailLoginOpen = true }
+                    LinkRow(PamirIcons.Mail, "Войти по почте", "Если Telegram не открывается — без него") { emailRegister = false; emailLoginOpen = true }
                 }
             }
             SectionHeader("Подписка")

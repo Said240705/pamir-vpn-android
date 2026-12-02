@@ -269,6 +269,15 @@ edit(os.path.join(MAIN, 'AndroidManifest.xml'), [
         <activity
             android:name=".ui.UrlSchemeActivity"'''),
 ])
+if PLAY:
+    # Play: QUERY_ALL_PACKAGES is allowed only for device search, antivirus and file managers. «Приложения без VPN»
+    # needs only apps a person can open, so the Play build sees launcher apps via <queries> instead (Android 11+
+    # package visibility; below 11 every app is visible anyway).
+    edit(os.path.join(MAIN, 'AndroidManifest.xml'), [
+        (re.compile(r'\s*<uses-permission\s+android:name="android\.permission\.QUERY_ALL_PACKAGES"[^>]*/>'), ''),
+        ('    <application', '    <queries>\n        <intent>\n            <action android:name="android.intent.action.MAIN" />\n'
+                           '            <category android:name="android.intent.category.LAUNCHER" />\n        </intent>\n    </queries>\n\n    <application'),
+    ])
 if not PLAY:  # Play updates the app itself; installing packages is not allowed there
     edit(os.path.join(MAIN, 'AndroidManifest.xml'), [
         ('    <application', '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n\n    <application'),

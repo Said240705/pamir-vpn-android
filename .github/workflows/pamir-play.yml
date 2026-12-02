@@ -113,7 +113,9 @@ jobs:
       # No install permission and the right versionCode in the bundle's manifest.
       run: |
         unzip -p out/*.aab base/manifest/AndroidManifest.xml > /tmp/m.pb
-        if grep -a -q REQUEST_INSTALL_PACKAGES /tmp/m.pb; then echo "::error::REQUEST_INSTALL_PACKAGES in the Play build"; exit 1; fi
+        for perm in REQUEST_INSTALL_PACKAGES QUERY_ALL_PACKAGES; do
+          if grep -a -q "$perm" /tmp/m.pb; then echo "::error::$perm in the Play build"; exit 1; fi
+        done
         echo "manifest ok"
 
     - name: Remove keystore

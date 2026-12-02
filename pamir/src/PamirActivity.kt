@@ -455,7 +455,7 @@ open class PamirActivity : AppCompatActivity() {
         }
         if (i.getBooleanExtra(PamirWatch.EXTRA_RENEW, false)) {
             i.removeExtra(PamirWatch.EXTRA_RENEW)
-            openRenew()
+            if (canPay) openRenew() else if (loggedIn && !tv) tab = Tab.CABINET
         }
         if (i.getBooleanExtra(PamirWatch.EXTRA_RECONNECT, false)) {
             i.removeExtra(PamirWatch.EXTRA_RECONNECT)
@@ -2273,13 +2273,22 @@ open class PamirActivity : AppCompatActivity() {
         )
         Spacer(Modifier.height(Gap.s))
         Text("Три шага — и интернет под защитой", style = PamirType.bodyRegular, color = c.textDim, textAlign = TextAlign.Center)
+        if (!canPay) {
+            // Play: people find the app in the store and know nothing about the bot — the free trial comes first
+            Spacer(Modifier.height(Gap.m))
+            Text(
+                "🎁 Пробный период — бесплатно, без карты", style = PamirType.label, color = c.onAccent, textAlign = TextAlign.Center,
+                modifier = Modifier.clip(CircleShape).background(c.accent).padding(horizontal = Gap.m, vertical = 8.dp)
+            )
+        }
     }
 
     @Composable
     private fun OnboardingActions() {
         val c = Pamir.colors
-        OnboardingStep(1, "Войдите через Telegram", "или по почте и паролю от кабинета")
-        OnboardingStep(2, "Подписка подключится сама", "Серверы загрузятся автоматически")
+        OnboardingStep(1, "Войдите через Telegram", if (canPay) "или по почте и паролю от кабинета" else "Пара секунд, без паролей. Или по почте")
+        if (canPay) OnboardingStep(2, "Подписка подключится сама", "Серверы загрузятся автоматически")
+        else OnboardingStep(2, "Включите пробный период", "Бесплатно и без карты — серверы загрузятся сами")
         OnboardingStep(3, "Нажмите большую кнопку", if (tv) "Подключение одним нажатием на пульте" else "Подключение в одно касание")
         Spacer(Modifier.height(Gap.xl))
         if (loggedIn) {
@@ -2307,7 +2316,7 @@ open class PamirActivity : AppCompatActivity() {
             val focus = remember { FocusRequester() }
             LaunchedEffect(Unit) { if (tv) runCatching { focus.requestFocus() } }
             PrimaryButton(
-                "Войти через Telegram", Modifier.focusRequester(focus), subtitle = "Подписка подключится сама",
+                "Войти через Telegram", Modifier.focusRequester(focus), subtitle = if (canPay) "Подписка подключится сама" else "И включить пробный период",
                 icon = PamirIcons.Telegram, loading = updating
             ) { loginTelegram() }
         }

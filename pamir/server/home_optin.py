@@ -42,7 +42,7 @@ c = db()
 if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pamir_home_optin'").fetchone():
     sys.exit(0)  # кабинет ещё ни разу не включал «Домой»
 rows = [dict(r) for r in c.execute("""SELECT h.key_id, h.want, h.status, h.requested_at, k.server_id, k.panel_email,
-                                       k.expires_at > datetime('now') AS active
+                                       (k.expires_at IS NULL OR k.expires_at > datetime('now')) AS active
                                        FROM pamir_home_optin h JOIN vpn_keys k ON k.id = h.key_id
                                        WHERE h.status = 'pending' OR h.want = 1""")]
 servers = {r["server_id"]: dict(c.execute("SELECT * FROM servers WHERE id = ?", (r["server_id"],)).fetchone())

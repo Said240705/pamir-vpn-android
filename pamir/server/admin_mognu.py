@@ -2449,7 +2449,7 @@ async def home_status(user=Depends(auth.current_user)):
         await _ensure(conn)
         keys = await _rows(conn, """SELECT k.id, k.panel_email, h.want, h.status FROM vpn_keys k
                                     LEFT JOIN pamir_home_optin h ON h.key_id = k.id
-                                    WHERE k.user_id = ? AND k.expires_at > datetime('now') AND k.panel_email IS NOT NULL ORDER BY k.id""", (user["id"],))
+                                    WHERE k.user_id = ? AND (k.expires_at IS NULL OR k.expires_at > datetime('now')) AND k.panel_email IS NOT NULL ORDER BY k.id""", (user["id"],))
     finally:
         await conn.close()
     try:
@@ -2488,7 +2488,7 @@ async def home_toggle(payload: HomeIn, user=Depends(auth.current_user)):
     conn = await db.get_db()
     try:
         await _ensure(conn)
-        k = await (await conn.execute("""SELECT id FROM vpn_keys WHERE id = ? AND user_id = ? AND expires_at > datetime('now')
+        k = await (await conn.execute("""SELECT id FROM vpn_keys WHERE id = ? AND user_id = ? AND (expires_at IS NULL OR expires_at > datetime('now'))
                                          AND panel_email IS NOT NULL""", (payload.key_id, user["id"]))).fetchone()
         if not k:
             raise HTTPException(404, "Ключ не найден или подписка закончилась")
@@ -2511,7 +2511,7 @@ async def router_keys(user=Depends(auth.current_user)):
         has_slots = bool(await _scalar(conn, "SELECT 1 FROM sqlite_master WHERE type='table' AND name='key_device_slots'"))
         limit_sql = LIMIT_SQL if has_slots else "COALESCE(k.max_ips_override, t.max_ips, 1)"
         rows = await _rows(conn, f"""SELECT k.id, {limit_sql} AS devices FROM vpn_keys k LEFT JOIN tariffs t ON t.id = k.tariff_id
-                                     WHERE k.user_id = ? AND k.expires_at > datetime('now')""", (user["id"],))
+                                     WHERE k.user_id = ? AND (k.expires_at IS NULL OR k.expires_at > datetime('now'))""", (user["id"],))
         return {"keys": [r["id"] for r in rows if (r["devices"] or 0) >= HOME_DEVICES], "min_devices": HOME_DEVICES}
     finally:
         await conn.close()

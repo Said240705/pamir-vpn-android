@@ -41,7 +41,7 @@ TRIAL_KEY = ("(EXISTS (SELECT 1 FROM trial_activations ta WHERE ta.vpn_key_id = 
              "WHERE tp.vpn_key_id = k.id AND tp.purpose = 'key_renewal' AND tp.status = 'paid'))")
 ACTION_RU = {"support.attach": "отправил файл в поддержке", "key.limit_note": "сообщение: новое устройство упёрлось в лимит", "key.limit_note_dry": "лимит устройств (проверка): написала бы владельцу",
              "key.limit_note_fail": "сообщение о лимите устройств не доставлено", "key.hwid_gc": "автоуборка: пробное устройство OneXray", "key.hwid_gc_dry": "автоуборка (проверка): убрала бы пробное устройство",
-             "key.extend": "продлил ключ", "key.delete": "удалил ключ", "key.fix": "доделал ключ", "key.reset_devices": "сбросил устройства",
+             "key.extend": "продлил ключ", "key.shorten": "сократил срок ключа", "key.delete": "удалил ключ", "key.fix": "доделал ключ", "key.reset_devices": "сбросил устройства",
              "key.sub_url": "смотрел ссылку подписки", "user.balance": "изменил баланс", "user.ban": "блокировка", "user.gift": "подарил дни",
              "user.message": "написал через бота", "user.note": "заметка и метки", "payment.complete": "доделал оплату",
              "report.send": "прислал утренний отчёт", "report.settings": "настроил утренний отчёт",
@@ -425,6 +425,39 @@ async def key_extend(key_id: int, payload: DaysIn, admin=Depends(auth.current_ad
     data = await _extend(key_id, payload.days)
     await _audit(admin, "key.extend", uid, f"ключ #{key_id} +{payload.days} дн. → до {data.get('expires_at')}")
     return data
+
+
+@router.post("/keys/{key_id}/shorten")
+async def key_shorten(key_id: int, payload: DaysIn, admin=Depends(auth.current_admin)):
+    """Убрать дни у ключа: срок минус N дней, но не раньше «сейчас» (тогда ключ просто истекает). Сразу в панель через бота;
+    панель не приняла — возвращаем прежний срок."""
+    if not 1 <= payload.days <= 3650:
+        raise HTTPException(400, "От 1 до 3650 дней")
+    conn = await db.get_db()
+    try:
+        row = await (await conn.execute("SELECT user_id, expires_at, panel_email FROM vpn_keys WHERE id = ?", (key_id,))).fetchone()
+        if not row:
+            raise HTTPException(404, "Ключ не найден")
+        if not row["expires_at"]:
+            raise HTTPException(409, "Ключ бессрочный — сокращать нечего")
+        old = row["expires_at"]
+        await conn.execute("""UPDATE vpn_keys SET expires_at = MAX(datetime('now'), datetime(expires_at, ?)) WHERE id = ?""",
+                           (f"-{int(payload.days)} days", key_id))
+        await conn.commit()
+        new = await _scalar(conn, "SELECT expires_at FROM vpn_keys WHERE id = ?", (key_id,))
+        if row["panel_email"]:
+            try:
+                data = await _bot("POST", "/mognu-admin/key-sync", {"key_id": key_id}, 30)
+                if not data.get("ok"):
+                    raise HTTPException(502, "Панель не приняла новый срок")
+            except HTTPException:
+                await conn.execute("UPDATE vpn_keys SET expires_at = ? WHERE id = ?", (old, key_id))
+                await conn.commit()
+                raise
+    finally:
+        await conn.close()
+    await _audit(admin, "key.shorten", row["user_id"], f"ключ #{key_id} −{payload.days} дн.: {old} → {new}")
+    return {"ok": True, "expires_at": new}
 
 
 class DevicesIn(BaseModel):

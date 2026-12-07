@@ -15,7 +15,7 @@ TLS, сертификат и имя сайта не меняются — бот 
     cd /root/YadrenoVPN && venv/bin/python /root/setup_pay_via_vpn.py            показать
     cd /root/YadrenoVPN && venv/bin/python /root/setup_pay_via_vpn.py --apply    включить
     cd /root/YadrenoVPN && venv/bin/python /root/setup_pay_via_vpn.py --undo     убрать (вернуть Финляндию — bash setup_pay_via_relay.sh)
-Локации: LOCATION="Польша,Германия" (по умолчанию) — несколько выходов сразу: Xray раз в 30 с проверяет, через какие
+Локации: LOCATION="Германия,Польша" (по умолчанию; первая — основная) — несколько выходов сразу: Xray раз в 10 с проверяет, через какие
 ЮKassa отвечает, и шлёт платёж через самый быстрый из живых. Пропал один выход — оплата идёт через другой без простоя.
 Одна локация: LOCATION=Польша ... --apply. Если ЮKassa сменит адреса — перезапустить с --apply.
 """
@@ -32,7 +32,7 @@ ROOT = os.getenv("PAMIR_BOT_ROOT", "/root/YadrenoVPN")
 DB = os.path.join(ROOT, "database", "vpn_bot.db")
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEST_EMAIL = "test@pamirlink.ru"
-LOCATION = os.getenv("LOCATION", "Польша,Германия")
+LOCATION = os.getenv("LOCATION", "Германия,Польша")  # первая — основная: маршрут до Польши с основного сервера мигает
 LOCATIONS = [x.strip() for x in LOCATION.split(",") if x.strip()]
 PORT = int(os.getenv("PORT", "18443"))
 HOST = "api.yookassa.ru"
@@ -125,11 +125,12 @@ cfg = {"log": {"loglevel": "warning"},
                      "settings": {"address": HOST, "port": 443, "network": "tcp"}}],
        "outbounds": [outbound(f"pay-{n}", l) for n, l in enumerate(links)]}
 if len(links) > 1:
-    # каждые 30 с: через какой выход ЮKassa отвечает (любой HTTP-ответ = жив) — и платёж идёт через самый быстрый живой
-    cfg["observatory"] = {"subjectSelector": ["pay-"], "probeURL": f"https://{HOST}/", "probeInterval": "30s",
-                          "enableConcurrency": True}
-    cfg["routing"] = {"balancers": [{"tag": "pay", "selector": ["pay-"], "strategy": {"type": "leastPing"},
-                                     "fallbackTag": "pay-0"}],
+    # каждые 10 с по 3 замера через каждый выход до ЮKassa (любой HTTP-ответ = жив); leastLoad учитывает не только
+    # скорость, но и разброс и пропуски — «мигающий» выход (Польша с основного сервера) уходит в запас сам
+    cfg["burstObservatory"] = {"subjectSelector": ["pay-"], "pingConfig": {
+        "destination": f"https://{HOST}/", "interval": "10s", "sampling": 3, "timeout": "5s"}}
+    cfg["routing"] = {"balancers": [{"tag": "pay", "selector": ["pay-"], "fallbackTag": "pay-0",
+                                     "strategy": {"type": "leastLoad", "settings": {"expected": 1, "maxRTT": "3s", "tolerance": 0.2}}}],
                       "rules": [{"type": "field", "inboundTag": ["pay-in"], "balancerTag": "pay"}]}
 
 print(f"выходы: {', '.join(l['location'] for l in links)} (тестовый ключ ID {key['id']}, действует до {key['expires_at']})"

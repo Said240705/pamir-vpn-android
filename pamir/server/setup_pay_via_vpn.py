@@ -142,7 +142,7 @@ if "--apply" not in sys.argv:
     sys.exit("Это проверка. Включить: cd /root/YadrenoVPN && venv/bin/python /root/setup_pay_via_vpn.py --apply")
 
 os.makedirs(CONF_DIR, mode=0o700, exist_ok=True)
-NEW = CONF + ".new"
+NEW = f"{CONF_DIR}/xray.new.json"   # Xray узнаёт формат по расширению — оно должно быть .json
 fd = os.open(NEW, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
 with os.fdopen(fd, "w") as f:
     json.dump(cfg, f)

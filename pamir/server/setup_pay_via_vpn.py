@@ -15,7 +15,9 @@ TLS, сертификат и имя сайта не меняются — бот 
     cd /root/YadrenoVPN && venv/bin/python /root/setup_pay_via_vpn.py            показать
     cd /root/YadrenoVPN && venv/bin/python /root/setup_pay_via_vpn.py --apply    включить
     cd /root/YadrenoVPN && venv/bin/python /root/setup_pay_via_vpn.py --undo     убрать (вернуть Финляндию — bash setup_pay_via_relay.sh)
-Другая локация: LOCATION=Германия ... --apply. Если ЮKassa сменит адреса — перезапустить с --apply.
+Локации: LOCATION="Польша,Германия" (по умолчанию) — несколько выходов сразу: Xray раз в 30 с проверяет, через какие
+ЮKassa отвечает, и шлёт платёж через самый быстрый из живых. Пропал один выход — оплата идёт через другой без простоя.
+Одна локация: LOCATION=Польша ... --apply. Если ЮKassa сменит адреса — перезапустить с --apply.
 """
 import json
 import os
@@ -30,7 +32,8 @@ ROOT = os.getenv("PAMIR_BOT_ROOT", "/root/YadrenoVPN")
 DB = os.path.join(ROOT, "database", "vpn_bot.db")
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEST_EMAIL = "test@pamirlink.ru"
-LOCATION = os.getenv("LOCATION", "Польша")
+LOCATION = os.getenv("LOCATION", "Польша,Германия")
+LOCATIONS = [x.strip() for x in LOCATION.split(",") if x.strip()]
 PORT = int(os.getenv("PORT", "18443"))
 HOST = "api.yookassa.ru"
 CONF_DIR = "/etc/mognu-pay"
@@ -90,28 +93,47 @@ key = user and conn.execute("""SELECT id, panel_email, expires_at FROM vpn_keys 
 conn.close()
 if not key:
     sys.exit(f"Нет активного ключа у {TEST_EMAIL} — ничего не делаю.")
-link = next((l for l in build_links(key["panel_email"]) if LOCATION.lower() in l["location"].lower()), None)
-if not link:
-    sys.exit(f"У тестового ключа нет локации «{LOCATION}» — ничего не делаю.")
+all_links = build_links(key["panel_email"])
+links = []
+for loc in LOCATIONS:
+    found = next((l for l in all_links if loc.lower() in l["location"].lower()), None)
+    if found:
+        links.append(found)
+    else:
+        print(f"у тестового ключа нет локации «{loc}» — пропускаю")
+if not links:
+    sys.exit("Ни одной из локаций нет у тестового ключа — ничего не делаю.")
 xray = next((os.path.join("/usr/local/x-ui/bin", f) for f in sorted(os.listdir("/usr/local/x-ui/bin")) if f.startswith("xray-linux")), None)
 if not xray:
     sys.exit("Не нашёл xray в /usr/local/x-ui/bin — ничего не делаю.")
 ips = yookassa_ips()
 
-u = urllib.parse.urlsplit(link["link"])
-q = dict(urllib.parse.parse_qsl(u.query))
-vuser = {"id": urllib.parse.unquote(u.username), "encryption": "none"}
-if q.get("flow"):
-    vuser["flow"] = q["flow"]
-cfg = {"log": {"loglevel": "warning"},
-       "inbounds": [{"listen": "127.0.0.1", "port": PORT, "protocol": "dokodemo-door",
-                     "settings": {"address": HOST, "port": 443, "network": "tcp"}}],
-       "outbounds": [{"protocol": "vless", "settings": {"vnext": [{"address": u.hostname, "port": u.port, "users": [vuser]}]},
-                      "streamSettings": {"network": "tcp", "security": "reality", "realitySettings": {
-                          "serverName": q.get("sni", ""), "fingerprint": q.get("fp", "chrome"), "publicKey": q.get("pbk", ""),
-                          "shortId": q.get("sid", ""), "spiderX": q.get("spx", "")}}}]}
+def outbound(tag, link):
+    u = urllib.parse.urlsplit(link["link"])
+    q = dict(urllib.parse.parse_qsl(u.query))
+    vuser = {"id": urllib.parse.unquote(u.username), "encryption": "none"}
+    if q.get("flow"):
+        vuser["flow"] = q["flow"]
+    return {"tag": tag, "protocol": "vless", "settings": {"vnext": [{"address": u.hostname, "port": u.port, "users": [vuser]}]},
+            "streamSettings": {"network": "tcp", "security": "reality", "realitySettings": {
+                "serverName": q.get("sni", ""), "fingerprint": q.get("fp", "chrome"), "publicKey": q.get("pbk", ""),
+                "shortId": q.get("sid", ""), "spiderX": q.get("spx", "")}}}
 
-print(f"выход: {link['location']} (тестовый ключ ID {key['id']}, действует до {key['expires_at']})")
+
+cfg = {"log": {"loglevel": "warning"},
+       "inbounds": [{"tag": "pay-in", "listen": "127.0.0.1", "port": PORT, "protocol": "dokodemo-door",
+                     "settings": {"address": HOST, "port": 443, "network": "tcp"}}],
+       "outbounds": [outbound(f"pay-{n}", l) for n, l in enumerate(links)]}
+if len(links) > 1:
+    # каждые 30 с: через какой выход ЮKassa отвечает (любой HTTP-ответ = жив) — и платёж идёт через самый быстрый живой
+    cfg["observatory"] = {"subjectSelector": ["pay-"], "probeURL": f"https://{HOST}/", "probeInterval": "30s",
+                          "enableConcurrency": True}
+    cfg["routing"] = {"balancers": [{"tag": "pay", "selector": ["pay-"], "strategy": {"type": "leastPing"},
+                                     "fallbackTag": "pay-0"}],
+                      "rules": [{"type": "field", "inboundTag": ["pay-in"], "balancerTag": "pay"}]}
+
+print(f"выходы: {', '.join(l['location'] for l in links)} (тестовый ключ ID {key['id']}, действует до {key['expires_at']})"
+      + (" — автопереключение на живой" if len(links) > 1 else ""))
 print(f"адреса ЮKassa: {', '.join(ips)} → 127.0.0.1:{PORT}")
 relay_on = sh("systemctl", "is-enabled", "mognu-pay-via-relay").stdout.strip() == "enabled"
 if relay_on:
@@ -120,13 +142,15 @@ if "--apply" not in sys.argv:
     sys.exit("Это проверка. Включить: cd /root/YadrenoVPN && venv/bin/python /root/setup_pay_via_vpn.py --apply")
 
 os.makedirs(CONF_DIR, mode=0o700, exist_ok=True)
-fd = os.open(CONF, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+NEW = CONF + ".new"
+fd = os.open(NEW, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
 with os.fdopen(fd, "w") as f:
     json.dump(cfg, f)
-r = sh(xray, "run", "-test", "-c", CONF)
+r = sh(xray, "run", "-test", "-c", NEW)
 if r.returncode != 0:
-    os.remove(CONF)
-    sys.exit("Xray не принял конфиг — ничего не включаю: " + (r.stdout + r.stderr).strip().splitlines()[-1][:160])
+    os.remove(NEW)   # рабочий конфиг не тронут — оплата идёт как шла
+    sys.exit("Xray не принял конфиг — ничего не меняю: " + (r.stdout + r.stderr).strip().splitlines()[-1][:160])
+os.replace(NEW, CONF)
 
 old = current_rule_ips()
 with open(RULES, "w") as f:
@@ -134,7 +158,7 @@ with open(RULES, "w") as f:
 os.chmod(RULES, 0o755)
 with open(UNIT, "w") as f:
     f.write(f"""[Unit]
-Description=Mognu: payment API via VPN exit ({LOCATION})
+Description=Mognu: payment API via VPN exits ({', '.join(LOCATIONS)})
 After=network-online.target
 Wants=network-online.target
 [Service]

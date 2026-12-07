@@ -97,6 +97,10 @@ async def main():
                 continue
             hid = int(home[0]["id"])
             for r in [r for r in rows if r["server_id"] == sid]:
+                # истёкший ключ: бот сам убирает его клиента из панели — следить за «Домой» у него нечего
+                # (иначе каждую минуту «клиента нет в панели» в журнале и запрос к панели впустую)
+                if not r["active"] and r["status"] != "pending":
+                    continue
                 want = bool(r["want"]) and bool(r["active"])
                 try:
                     got = await set_home(client, r["panel_email"], hid, want)

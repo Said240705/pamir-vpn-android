@@ -15,7 +15,7 @@ TLS, сертификат и имя сайта не меняются — бот 
     cd /root/YadrenoVPN && venv/bin/python /root/setup_pay_via_vpn.py            показать
     cd /root/YadrenoVPN && venv/bin/python /root/setup_pay_via_vpn.py --apply    включить
     cd /root/YadrenoVPN && venv/bin/python /root/setup_pay_via_vpn.py --undo     убрать (вернуть Финляндию — bash setup_pay_via_relay.sh)
-Локации: LOCATION="Германия,Польша" (по умолчанию; первая — основная) — несколько выходов сразу: Xray раз в 10 с проверяет, через какие
+Локации: LOCATION="Испания - 2,Германия,Польша" (по умолчанию; первая — запасная, если замеров ещё нет) — несколько выходов сразу: Xray раз в 10 с проверяет, через какие
 ЮKassa отвечает, и шлёт платёж через самый быстрый из живых. Пропал один выход — оплата идёт через другой без простоя.
 Одна локация: LOCATION=Польша ... --apply. Если ЮKassa сменит адреса — перезапустить с --apply.
 """
@@ -32,7 +32,7 @@ ROOT = os.getenv("PAMIR_BOT_ROOT", "/root/YadrenoVPN")
 DB = os.path.join(ROOT, "database", "vpn_bot.db")
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEST_EMAIL = "test@pamirlink.ru"
-LOCATION = os.getenv("LOCATION", "Германия,Польша")  # первая — основная: маршрут до Польши с основного сервера мигает
+LOCATION = os.getenv("LOCATION", "Испания - 2,Германия,Польша")  # маршруты основной → Германия/Польша временами мигают вместе
 LOCATIONS = [x.strip() for x in LOCATION.split(",") if x.strip()]
 PORT = int(os.getenv("PORT", "18443"))
 HOST = "api.yookassa.ru"

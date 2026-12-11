@@ -6,7 +6,10 @@
 
   • Скидка: сама цена при оплате считается политикой расширения; здесь — только показ «было → стало» в списках.
   • Адвент-календарь 20–31 декабря: одна коробка в день, подарок выдаёт сервер и запоминает (повторно не выдаётся).
-    Три скидки, 50 ₽ на баланс (только тем, кто хоть раз платил, остальным — промокод), открытка и пожелания.
+    Три скидки, 50 ₽ на баланс (только тем, кто хоть раз платил, остальным — промокод), открытка и пожелания;
+    27 — код другу −50% (и до конца сезона за приглашённого друга +REF_DAYS_SEASON дней обоим), 28 — +1 устройство
+    до конца сезона (потом снимается: season_cleanup), 29 — золотая шапка Могну, 30 и 31 — билеты в розыгрыш,
+    за все 12 коробок без пропусков — ещё билет. Розыгрыш 1 января: mognu_raffle.py.
   • Итоги года: трафик за год по ежедневным снимкам, лучший месяц и день, место среди всех пользователей,
     приглашённые друзья, чаты с поддержкой, вращения колеса, оплаты, подарок от Могну в конце (один за сезон); плюс общая карточка всех пользователей —
     любимая страна по суммарному трафику серверов (панель не делит трафик человека по серверам, и мы этого не пишем).
@@ -32,9 +35,16 @@ POLICY_NAME = 'ext_mognu_newyear'
 # days (дни к подписке) в расписании больше нет, но уже открытые такие коробки показываются как раньше.
 ADVENT = {
     20: ('wish', 0), 21: ('promo', 10), 22: ('wish', 0), 23: ('balance', 50),
-    24: ('card', 0), 25: ('wish', 0), 26: ('promo', 15), 27: ('wish', 0),
-    28: ('wish', 0), 29: ('wish', 0), 30: ('wish', 0), 31: ('promo', 25),
+    24: ('card', 0), 25: ('wish', 0), 26: ('promo', 15), 27: ('friend', 50),
+    28: ('slot', 1), 29: ('outfit', 0), 30: ('ticket', 1), 31: ('promo', 25),
 }
+# friend — промокод −value% для друга (сам не применяется); slot — +1 устройство к действующему ключу до конца сезона;
+# outfit — золотая шапка Могну (только вид); ticket — билет в розыгрыш. 31-го к скидке — ещё билет, за все 12 — ещё один.
+SLOT_FALLBACK_PROMO = 15      # нет действующего ключа — вместо устройства промокод
+SLOT_MAX = 10                 # выше этого лимита устройств подарок не поднимает
+REF_DAYS_SEASON = 14          # «Приведи друга» в сезон: дней обоим вместо обычных (billing.py, patch_ref_days_season.py)
+RAFFLE_WINNERS = 3
+RAFFLE_PRIZE_DAYS = 365
 ADVENT_FIRST, ADVENT_LAST = 20, 31
 # Кому дни не положены (ни одной оплаты или нет действующего ключа) — промокод вместо дней.
 ADVENT_DAYS_FALLBACK_PROMO = 15
@@ -148,6 +158,69 @@ def _ensure_advent_table(conn) -> None:
     )
 
 
+def _ensure_extra_tables(conn) -> None:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS mognu_tickets (user_id INTEGER NOT NULL, season INTEGER NOT NULL, reason TEXT NOT NULL, "
+        "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, season, reason))"
+    )
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS mognu_slot_grants (user_id INTEGER NOT NULL, season INTEGER NOT NULL, key_id INTEGER NOT NULL, "
+        "prev_slots INTEGER, granted_limit INTEGER NOT NULL, granted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
+        "reverted_at TIMESTAMP, revert_note TEXT, PRIMARY KEY (user_id, season))"
+    )
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS mognu_raffle (season INTEGER NOT NULL, place INTEGER NOT NULL, user_id INTEGER NOT NULL, "
+        "tickets INTEGER NOT NULL, prize_days INTEGER NOT NULL, note TEXT, drawn_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
+        "PRIMARY KEY (season, place))"
+    )
+
+
+def _add_ticket(conn, user_id: int, season_year: int, reason: str) -> None:
+    conn.execute("INSERT OR IGNORE INTO mognu_tickets (user_id, season, reason) VALUES (?, ?, ?)",
+                 (user_id, season_year, reason))
+
+
+def ref_days(default: int) -> int:
+    """«Приведи друга»: в новогодний сезон (с начала окна до его конца, для всех) — REF_DAYS_SEASON дней."""
+    try:
+        start, end = _window(_config())
+        if start <= _today() <= end:
+            return max(int(default), REF_DAYS_SEASON)
+    except Exception as error:  # noqa: BLE001
+        logger.warning('mognu_season: ref_days failed: %s', error)
+    return int(default)
+
+
+def _slot_key(conn, user_id: int):
+    """Действующий ключ, настроенный в панели, — тот, что дольше действует (бессрочный первым)."""
+    return conn.execute(
+        "SELECT id, server_id, panel_email FROM vpn_keys WHERE user_id = ? AND panel_email IS NOT NULL AND server_id IS NOT NULL "
+        "AND (expires_at IS NULL OR expires_at > datetime('now')) ORDER BY expires_at IS NULL DESC, expires_at DESC LIMIT 1",
+        (user_id,),
+    ).fetchone()
+
+
+def _key_limits(conn, key_id: int) -> tuple[int | None, int]:
+    """(докупленные слоты или None, текущий лимит устройств) — как считает бот (_device_slots_handler)."""
+    slot = conn.execute("SELECT device_limit FROM key_device_slots WHERE key_id = ?", (key_id,)).fetchone()
+    base = conn.execute(
+        "SELECT COALESCE(vk.max_ips_override, (SELECT t.max_ips FROM tariffs t WHERE t.id = vk.tariff_id), 1) "
+        "FROM vpn_keys vk WHERE vk.id = ?", (key_id,)).fetchone()
+    prev = int(slot[0]) if slot else None
+    return prev, max(int(prev or 1), int(base[0] or 1) if base else 1)
+
+
+async def _panel_limit(conn, key_id: int, limit: int) -> bool:
+    """Лимит устройств в панели — тем же вызовом, что покупка устройства в боте."""
+    from bot.services.vpn_api import get_client_from_server_data
+    key = conn.execute("SELECT server_id, panel_email FROM vpn_keys WHERE id = ?", (key_id,)).fetchone()
+    server = conn.execute("SELECT * FROM servers WHERE id = ?", (key['server_id'],)).fetchone() if key else None
+    if not key or not server:
+        return False
+    client = get_client_from_server_data(dict(server))
+    return bool(await client.update_client_full(email=key['panel_email'], limit_ip=int(limit)))
+
+
 def _advent_today(state: str, opened: dict[int, dict], start: datetime.date) -> int | None:
     """Which box can be opened now: the date's box in December; in preview — the next unopened one, straight away."""
     today = _today()
@@ -189,7 +262,32 @@ def advent_status(telegram_id: int) -> dict[str, Any]:
             days.append({'day': day, 'state': 'missed'})
         else:
             days.append({'day': day, 'state': 'locked'})
-    return {'available': True, 'state': state, 'today': today, 'days': days}
+    extra = _season_extras(telegram_id, start.year)
+    return {'available': True, 'state': state, 'today': today, 'days': days, **extra}
+
+
+def _season_extras(telegram_id: int, season_year: int) -> dict[str, Any]:
+    """Билеты, золотая шапка и итоги розыгрыша — для кабинета."""
+    from database.connection import get_db
+    out: dict[str, Any] = {'tickets': 0, 'outfit': False, 'raffle': None,
+                           'raffle_winners': RAFFLE_WINNERS, 'raffle_days': RAFFLE_PRIZE_DAYS, 'ref_days': REF_DAYS_SEASON}
+    try:
+        with get_db() as conn:
+            _ensure_advent_table(conn)
+            _ensure_extra_tables(conn)
+            user = _user(conn, telegram_id)
+            uid = int(user['id']) if user else None
+            if uid:
+                out['tickets'] = int(conn.execute("SELECT COUNT(*) FROM mognu_tickets WHERE user_id = ? AND season = ?",
+                                                  (uid, season_year)).fetchone()[0])
+                out['outfit'] = conn.execute("SELECT 1 FROM mognu_advent WHERE user_id = ? AND season = ? AND prize = 'outfit'",
+                                             (uid, season_year)).fetchone() is not None
+            rows = conn.execute("SELECT place, user_id FROM mognu_raffle WHERE season = ? ORDER BY place", (season_year,)).fetchall()
+            if rows:
+                out['raffle'] = {'drawn': True, 'winners': len(rows), 'won': any(uid and int(r['user_id']) == uid for r in rows)}
+    except Exception as error:  # noqa: BLE001
+        logger.warning('mognu_season: extras failed: %s', error)
+    return out
 
 
 def _new_code(prefix: str) -> str:
@@ -240,6 +338,8 @@ async def advent_open(telegram_id: int) -> dict[str, Any]:
         # money only for those who have paid at least once, or fresh accounts would farm it
         if prize == 'balance' and not _has_paid(conn, user_id):
             prize, value = 'promo', ADVENT_BALANCE_FALLBACK_PROMO
+        if prize == 'slot' and not _slot_key(conn, user_id):
+            prize, value = 'promo', SLOT_FALLBACK_PROMO
         cur = conn.execute(
             "INSERT OR IGNORE INTO mognu_advent (user_id, season, day, prize, value) VALUES (?, ?, ?, ?, ?)",
             (user_id, start.year, day, prize, value),
@@ -262,6 +362,21 @@ async def advent_open(telegram_id: int) -> dict[str, Any]:
             if get_active_promo_discount_percent(user_id) < int(value):
                 activate_promo_code_for_user(user_id, code)
                 note = 'applied'
+        elif prize == 'friend':
+            from database.db_promotions import create_promo_code
+            code = _new_code('DRUG')
+            # для друга: себе не применяем; одна активация, до конца праздников
+            create_promo_code(
+                code=code, discount_percent=int(value), expires_at=promo_until, activation_limit=1,
+                source=f'mognu_advent_friend:{start.year}:{user_id}', code_type='promo', issued_to_user_id=None,
+            )
+            note = 'friend'
+        elif prize == 'slot':
+            note = await _grant_slot(user_id, start.year)
+        elif prize == 'outfit':
+            note = 'applied'
+        elif prize == 'ticket':
+            note = 'applied'
         elif prize == 'days':
             from bot.services.rewards import grant_days_to_first_active_key
             result = await grant_days_to_first_active_key(
@@ -291,7 +406,89 @@ async def advent_open(telegram_id: int) -> dict[str, Any]:
             "UPDATE mognu_advent SET code = ?, note = ? WHERE user_id = ? AND season = ? AND day = ?",
             (code, note, user_id, start.year, day),
         )
-    return {'ok': True, 'day': day, 'prize': prize, 'value': value, 'code': code, 'note': note}
+        # билеты в розыгрыш: 30-го и 31-го, и ещё один — за все 12 коробок без пропусков
+        _ensure_extra_tables(conn)
+        if prize == 'ticket' or day == ADVENT_LAST:
+            _add_ticket(conn, user_id, start.year, f'day{day}')
+        opened = conn.execute("SELECT COUNT(*) FROM mognu_advent WHERE user_id = ? AND season = ?",
+                              (user_id, start.year)).fetchone()[0]
+        streak = int(opened) == ADVENT_LAST - ADVENT_FIRST + 1
+        if streak:
+            _add_ticket(conn, user_id, start.year, 'streak')
+    return {'ok': True, 'day': day, 'prize': prize, 'value': value, 'code': code, 'note': note, 'streak': streak,
+            **_season_extras(telegram_id, start.year)}
+
+
+async def _grant_slot(user_id: int, season_year: int) -> str:
+    """+1 устройство к действующему ключу до конца сезона. Сначала панель, потом база (как покупка устройства)."""
+    from database.connection import get_db
+    with get_db() as conn:
+        _ensure_extra_tables(conn)
+        key = _slot_key(conn, user_id)
+        if not key:
+            return 'no_key'
+        prev, current = _key_limits(conn, int(key['id']))
+        if current >= SLOT_MAX:
+            return 'max'
+        new = current + 1
+        if not await _panel_limit(conn, int(key['id']), new):
+            logger.warning('mognu_season: slot panel update failed user=%s key=%s', user_id, key['id'])
+            return 'failed'
+        conn.execute("INSERT INTO key_device_slots (key_id, device_limit) VALUES (?, ?) "
+                     "ON CONFLICT(key_id) DO UPDATE SET device_limit = excluded.device_limit", (int(key['id']), new))
+        conn.execute("INSERT OR IGNORE INTO mognu_slot_grants (user_id, season, key_id, prev_slots, granted_limit) "
+                     "VALUES (?, ?, ?, ?, ?)", (user_id, season_year, int(key['id']), prev, new))
+    return 'applied'
+
+
+async def season_cleanup(dry: bool = False) -> list[str]:
+    """После конца сезона снимает подаренные устройства: −1 к лимиту ключа (докупленное за это время остаётся)."""
+    start, end = _window(_config())
+    out = []
+    if _today() <= end:
+        return [f'сезон ещё идёт (до {end}) — ничего не снимаю']
+    from database.connection import get_db
+    with get_db() as conn:
+        _ensure_extra_tables(conn)
+        rows = conn.execute("SELECT * FROM mognu_slot_grants WHERE season = ? AND reverted_at IS NULL", (start.year,)).fetchall()
+        for g in rows:
+            key_id = int(g['key_id'])
+            slot = conn.execute("SELECT device_limit FROM key_device_slots WHERE key_id = ?", (key_id,)).fetchone()
+            cur_slots = int(slot[0]) if slot else 1
+            new_slots = max(1, cur_slots - 1)
+            base = conn.execute(
+                "SELECT COALESCE(vk.max_ips_override, (SELECT t.max_ips FROM tariffs t WHERE t.id = vk.tariff_id), 1), "
+                "vk.panel_email FROM vpn_keys vk WHERE vk.id = ?", (key_id,)).fetchone()
+            base_limit = int(base[0] or 1) if base else 1
+            # строки слотов до подарка не было и докупленного сверх тарифа нет — убираем строку совсем
+            if g['prev_slots'] is None and new_slots <= base_limit:
+                new_slots = None
+            limit = max(int(new_slots or 1), base_limit)
+            line = f'ключ {key_id}: слоты {cur_slots} → {new_slots or "нет"}, лимит → {limit}'
+            if dry:
+                out.append(line + ' (проверка)')
+                continue
+            note = 'ok'
+            if base and base['panel_email']:
+                try:
+                    if not await _panel_limit(conn, key_id, limit):
+                        note = 'panel_failed'
+                except Exception as error:  # noqa: BLE001
+                    note = f'panel_error: {error}'[:120]
+            else:
+                note = 'no_panel_key'
+            if note == 'panel_failed' or note.startswith('panel_error'):
+                out.append(line + f' — панель не ответила ({note}), попробую в следующий раз')
+                continue
+            if new_slots is None:
+                conn.execute("DELETE FROM key_device_slots WHERE key_id = ?", (key_id,))
+            else:
+                conn.execute("UPDATE key_device_slots SET device_limit = ? WHERE key_id = ?", (new_slots, key_id))
+            conn.execute("UPDATE mognu_slot_grants SET reverted_at = CURRENT_TIMESTAMP, revert_note = ? "
+                         "WHERE user_id = ? AND season = ?", (note, g['user_id'], g['season']))
+            conn.commit()   # не держать базу бота заблокированной, пока ждём панель по следующему ключу
+            out.append(line + f' — {note}')
+    return out or ['подаренных устройств нет']
 
 
 def _ensure_gift_table(conn) -> None:

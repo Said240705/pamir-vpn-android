@@ -9,6 +9,7 @@ Reality и всё остальное не трогает. Перед измен�
     python3 relay_switch.py                  показать, какой адрес сейчас
     python3 relay_switch.py --to 89.125.114.53   поставить адрес ретранслятора и перезапустить панель
     python3 relay_switch.py --to 78.17.158.230   вернуть прямой адрес
+    python3 relay_switch.py --port 4443 --to 78.17.158.230   только «Испания-2» (другой вход не трогать)
     python3 relay_switch.py --home --to 31.77.6.71   то же для входа «Домой» (8445; External proxy создаётся
                                                  по образцу «Испании-1», если его нет). На ретрансляторе
                                                  нужна пересылка 8445:8445 (MAP в setup_relay.sh)
@@ -24,6 +25,8 @@ import sys
 
 DB = "/etc/x-ui/x-ui.db"
 PORTS = (8445,) if "--home" in sys.argv else (65535, 4443)
+if "--port" in sys.argv:   # только один вход «Испании», например --port 4443 (второй остаётся как был)
+    PORTS = (int(sys.argv[sys.argv.index("--port") + 1]),)
 
 
 def current(c):

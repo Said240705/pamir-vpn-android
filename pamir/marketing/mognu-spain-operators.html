@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Испания и операторы</title>
+<!-- Баннер для канала: часть операторов режет вход в «Испанию». Рендер 1920×1080:
+     node -e "…playwright… page.screenshot" (см. коммит). Шрифты — с сайта (pamir-miniapp/assets/fonts). -->
+<style>
+  @font-face { font-family: Onest; font-weight: 400 800; src: url(../../../pamir-miniapp/assets/fonts/onest-cyrillic.woff2) format('woff2'); unicode-range: U+0400-045F, U+2116; }
+  @font-face { font-family: Onest; font-weight: 400 800; src: url(../../../pamir-miniapp/assets/fonts/onest-latin.woff2) format('woff2'); }
+  @font-face { font-family: Unbounded; font-weight: 400 900; src: url(../../../pamir-miniapp/assets/fonts/unbounded-cyrillic.woff2) format('woff2'); unicode-range: U+0400-045F, U+2116; }
+  @font-face { font-family: Unbounded; font-weight: 400 900; src: url(../../../pamir-miniapp/assets/fonts/unbounded-latin.woff2) format('woff2'); }
+  html, body { margin: 0; }
+  body { width: 1920px; height: 1080px; overflow: hidden; position: relative; color: #fff;
+    background: radial-gradient(900px 700px at 78% 48%, #3A2A8A 0%, rgba(58,42,138,0) 70%), linear-gradient(135deg, #17112F 0%, #241A55 55%, #1A1338 100%);
+    font-family: Onest, "Noto Color Emoji", sans-serif; }
+  h1 { position: absolute; left: 106px; top: 92px; margin: 0; font: 800 96px/1.02 Unbounded, sans-serif; letter-spacing: -0.035em; }
+  h1 .lime { color: #C8FF2E; }
+  .list { position: absolute; left: 106px; top: 420px; display: flex; flex-direction: column; gap: 34px; }
+  .it { display: flex; align-items: center; gap: 34px; }
+  .ic { width: 94px; height: 94px; border-radius: 50%; display: grid; place-items: center; font: 44px "Noto Color Emoji"; flex: none; }
+  .it b { display: block; font: 700 42px/1.15 Onest, sans-serif; }
+  .it span { display: block; font: 500 30px/1.35 Onest, sans-serif; color: #B9B2D9; margin-top: 4px; }
+  .foot { position: absolute; right: 106px; bottom: 74px; font: 800 44px Unbounded, sans-serif; letter-spacing: -0.02em; }
+  .foot i { font-style: normal; color: #B79CFF; }
+  .mog { position: absolute; right: 150px; top: 250px; width: 520px; }
+</style>
+</head>
+<body>
+<h1>Не открывается<br><span class="lime">«Испания»?</span></h1>
+
+<div class="list">
+  <div class="it"><div class="ic" style="background:#FF7BB8">📶</div>
+    <div><b>Yota, МегаФон и другие операторы</b><span>сейчас режут вход в «Испанию»</span></div></div>
+  <div class="it"><div class="ic" style="background:#C8FF2E">🔄</div>
+    <div><b>Переключись на другой сервер</b><span>Германия, Польша и LTE Обход работают</span></div></div>
+  <div class="it"><div class="ic" style="background:#4DD2FF">🛠️</div>
+    <div><b>Уже чиним</b><span>«Испания» скоро вернётся у всех</span></div></div>
+</div>
+
+<svg class="mog" viewBox="-40 -80 320 360" xmlns="http://www.w3.org/2000/svg">
+  <!-- искры -->
+  <path d="M-6 40 l8 18 l18 8 l-18 8 l-8 18 l-8 -18 l-18 -8 l18 -8z" fill="#FFC93C"/>
+  <path d="M250 10 l5 12 l12 5 l-12 5 l-5 12 l-5 -12 l-12 -5 l12 -5z" fill="#FFC93C"/>
+  <!-- тень, тело -->
+  <rect x="18" y="44" width="204" height="204" rx="58" fill="#080418" fill-opacity=".45"/>
+  <rect x="18" y="30" width="204" height="204" rx="58" fill="#fff"/>
+  <rect x="30" y="42" width="180" height="180" rx="48" fill="#C8FF2E"/>
+  <!-- корона -->
+  <polygon points="84,46 80,2 104,22 120,-12 136,22 160,2 156,46" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/>
+  <polygon points="84,46 80,2 104,22 120,-12 136,22 160,2 156,46" fill="#FFC93C"/>
+  <!-- озадаченное лицо: брови домиком, глаза, кривая улыбка -->
+  <path d="M70 102 L100 92 M140 92 L170 102" stroke="#14102A" stroke-width="8" stroke-linecap="round"/>
+  <ellipse cx="88" cy="128" rx="11" ry="14" fill="#14102A"/>
+  <ellipse cx="152" cy="128" rx="11" ry="14" fill="#14102A"/>
+  <circle cx="92" cy="122" r="4" fill="#fff"/><circle cx="156" cy="122" r="4" fill="#fff"/>
+  <path d="M94 184 q14 -12 28 -2 q14 10 28 -2" fill="none" stroke="#14102A" stroke-width="8" stroke-linecap="round"/>
+  <!-- значок «чиним» -->
+  <circle cx="214" cy="214" r="46" fill="#fff"/>
+  <circle cx="214" cy="214" r="38" fill="#4DD2FF"/>
+  <text x="214" y="230" text-anchor="middle" font-family="Noto Color Emoji" font-size="44">🔧</text>
+</svg>
+
+<div class="foot">mognu.app <i>·</i> <i>@pamirlink_bot</i></div>
+</body>
+</html>

@@ -43,6 +43,8 @@ LIKE = f"%{OLD}%"
 def text_columns(conn):
     out = []
     for (table,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"):
+        if table.endswith("client_ips"):   # журнал адресов клиентов (лимит IP), не настройки — не трогаем
+            continue
         for col in conn.execute(f'PRAGMA table_info("{table}")'):
             if (col[2] or "").upper() in ("TEXT", "") or "CHAR" in (col[2] or "").upper():
                 out.append((table, col[1]))

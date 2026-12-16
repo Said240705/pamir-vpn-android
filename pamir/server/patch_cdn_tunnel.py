@@ -33,8 +33,8 @@ import base64 as _mognu_b64
 class _MognuCdnTunnel:
     _METHODS = {{b"POST", b"PUT", b"PATCH", b"DELETE"}}
 
-    def __init__(self, inner):
-        self.inner = inner
+    def __init__(self, app):  # Starlette передаёт его по имени app
+        self.inner = app
 
     async def __call__(self, scope, receive, send):
         if scope.get("type") == "http" and scope.get("method") == "GET":

@@ -19,14 +19,13 @@ import java.net.URL
  */
 object PamirHosts {
     /**
-     * Built-in mirrors; the first one is the brand domain. The CDN mirrors are built in too: under «white lists»
-     * a fresh install cannot reach the first three, so it could never download hosts.json to learn them and
-     * sign-up failed. Beget and CDNvideo (*.trbcdn.net) pass sign-in and payment; Yandex only GET (pages,
-     * hosts.json) — a POST there gets the CDN's HTML error page, which [PamirApi] skips to the next host.
+     * Built-in mirrors; the first one is the brand domain. The Yandex CDN mirror comes second: mobile operators
+     * that cut our own addresses still pass it, and a fresh install must reach it to download hosts.json and sign up.
+     * Yandex CDN passes only GET/HEAD/OPTIONS; requests with a body go through it as GET with the method and body in
+     * headers ([PamirApi] tunnel, backend patch_cdn_tunnel.py). CDNvideo and Beget mirrors are gone (December 2026).
      */
     val DEFAULT = listOf(
-        "https://mognu.app", "https://mognu.net", "https://app.pamirlink.ru",
-        "https://9yy3u3u15o.a.trbcdn.net", "https://ceboukahusibod.begetcdn.cloud", "https://yacdn.pamirlink.ru",
+        "https://mognu.app", "https://yacdn.pamirlink.ru", "https://mognu.net", "https://app.pamirlink.ru",
     )
     private const val K_GOOD = "pamir_host_good"
     private const val K_EXTRA = "pamir_hosts_extra"

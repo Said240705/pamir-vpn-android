@@ -2,6 +2,7 @@ package com.v2ray.ang.pamir
 
 import android.content.Context
 import android.os.Build
+import android.util.Base64
 import android.util.Log
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.handler.MmkvManager
@@ -86,7 +87,13 @@ object PamirApi {
             .also { it.initCause(last) }
     }
 
+    // Mirrors behind Yandex CDN accept only GET/HEAD/OPTIONS and answer 405/413/501 to a request with a body.
+    // Then the same request goes as GET with the method and body in X-Mognu-Method / X-Mognu-Body; the backend
+    // (patch_cdn_tunnel.py) turns it back into the original request. Hosts that needed it are remembered for the run.
+    private val tunnelHosts = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
     private fun once(host: String, path: String, method: String, body: JSONObject?, auth: Boolean, port: Int?, connectMs: Int): JSONObject {
+        if (method != "GET" && host in tunnelHosts) return tunnel(host, path, method, body, auth, port, connectMs)
         val url = URL("$host/api$path")
         val conn = (if (port != null) url.openConnection(Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", port)))
         else url.openConnection()) as HttpURLConnection
@@ -103,6 +110,37 @@ object PamirApi {
             conn.outputStream.use { it.write(body.toString().toByteArray()) }
         }
         val code = conn.responseCode
+        if (method != "GET" && code in CDN_NO_BODY) {
+            conn.disconnect()
+            tunnelHosts.add(host)
+            return tunnel(host, path, method, body, auth, port, connectMs)
+        }
+        return read(conn, code)
+    }
+
+    private val CDN_NO_BODY = setOf(405, 413, 501)
+
+    private fun tunnel(host: String, path: String, method: String, body: JSONObject?, auth: Boolean, port: Int?, connectMs: Int): JSONObject {
+        val sep = if (path.contains('?')) '&' else '?'
+        val url = URL("$host/api$path${sep}_=${System.currentTimeMillis()}")
+        val conn = (if (port != null) url.openConnection(Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", port)))
+        else url.openConnection()) as HttpURLConnection
+        conn.connectTimeout = connectMs
+        conn.readTimeout = 20_000
+        conn.requestMethod = "GET"
+        conn.setRequestProperty("Accept", "application/json")
+        conn.setRequestProperty("Cache-Control", "no-cache")
+        conn.setRequestProperty("User-Agent", "PamirVPN-Android/${BuildConfig.VERSION_NAME}")
+        conn.setRequestProperty("X-Mognu-Method", method)
+        if (auth) token?.let { conn.setRequestProperty("Authorization", "Bearer $it") }
+        if (body != null) {
+            val flags = Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+            conn.setRequestProperty("X-Mognu-Body", Base64.encodeToString(body.toString().toByteArray(), flags))
+        }
+        return read(conn, conn.responseCode)
+    }
+
+    private fun read(conn: HttpURLConnection, code: Int): JSONObject {
         val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
         conn.disconnect()

@@ -31,15 +31,16 @@ EXT_ID = 'mognu_newyear'
 POLICY_NAME = 'ext_mognu_newyear'
 
 # Подарки календаря по дням декабря: (вид, значение). promo — скидка %, balance — рубли на баланс,
-# card — открытка, wish — пожелание от Могну (сам текст — в кабинете, assets/cabinet-newyear.js).
-# days (дни к подписке) в расписании больше нет, но уже открытые такие коробки показываются как раньше.
-ADVENT = {
-    20: ('wish', 0), 21: ('promo', 10), 22: ('wish', 0), 23: ('balance', 50),
-    24: ('card', 0), 25: ('wish', 0), 26: ('promo', 15), 27: ('friend', 50),
-    28: ('slot', 1), 29: ('outfit', 0), 30: ('ticket', 1), 31: ('promo', 25),
-}
+# card — открытка, days — дни к подписке (без оплаты или без ключа — промокод ADVENT_DAYS_FALLBACK_PROMO),
 # friend — промокод −value% для друга (сам не применяется); slot — +1 устройство к действующему ключу до конца сезона;
 # outfit — золотая шапка Могну (только вид); ticket — билет в розыгрыш. 31-го к скидке — ещё билет, за все 12 — ещё один.
+# wish (пожелание) в расписании больше нет, но уже открытые такие коробки показываются как раньше.
+# В каждой коробке ещё и снежинки (SNOW_BOX) — валюта сезона, см. «Снежинки Могну» ниже.
+ADVENT = {
+    20: ('ticket', 1), 21: ('promo', 10), 22: ('days', 2), 23: ('balance', 50),
+    24: ('card', 0), 25: ('ticket', 1), 26: ('days', 3), 27: ('friend', 50),
+    28: ('slot', 1), 29: ('outfit', 0), 30: ('ticket', 1), 31: ('promo', 30),
+}
 SLOT_FALLBACK_PROMO = 15      # нет действующего ключа — вместо устройства промокод
 SLOT_MAX = 10                 # выше этого лимита устройств подарок не поднимает
 REF_DAYS_SEASON = 14          # «Приведи друга» в сезон: дней обоим вместо обычных (billing.py, patch_ref_days_season.py)
@@ -263,6 +264,18 @@ def advent_status(telegram_id: int) -> dict[str, Any]:
         else:
             days.append({'day': day, 'state': 'locked'})
     extra = _season_extras(telegram_id, start.year)
+    try:
+        with get_db() as conn:
+            extra.update(_snow_extras(conn, int(user['id']) if user else None, start, state))
+            if user:
+                got = {r['ref']: int(r['delta']) for r in conn.execute(
+                    "SELECT ref, delta FROM mognu_snow WHERE user_id = ? AND season = ? AND (ref LIKE 'box:%' OR ref LIKE 'streak:%')",
+                    (user['id'], start.year))}
+                for d in days:
+                    if d['state'] == 'opened':
+                        d['snow'] = got.get(f"box:{d['day']}", 0) + got.get(f"streak:{d['day']}", 0)
+    except Exception as error:  # noqa: BLE001 — снежинки не должны ломать календарь
+        logger.warning('mognu_season: snow extras failed: %s', error)
     return {'available': True, 'state': state, 'today': today, 'days': days, **extra}
 
 
@@ -280,8 +293,8 @@ def _season_extras(telegram_id: int, season_year: int) -> dict[str, Any]:
             if uid:
                 out['tickets'] = int(conn.execute("SELECT COUNT(*) FROM mognu_tickets WHERE user_id = ? AND season = ?",
                                                   (uid, season_year)).fetchone()[0])
-                out['outfit'] = conn.execute("SELECT 1 FROM mognu_advent WHERE user_id = ? AND season = ? AND prize = 'outfit'",
-                                             (uid, season_year)).fetchone() is not None
+                _ensure_snow_tables(conn)
+                out['outfit'] = _has_outfit(conn, uid, season_year)
             rows = conn.execute("SELECT place, user_id FROM mognu_raffle WHERE season = ? ORDER BY place", (season_year,)).fetchall()
             if rows:
                 out['raffle'] = {'drawn': True, 'winners': len(rows), 'won': any(uid and int(r['user_id']) == uid for r in rows)}
@@ -415,8 +428,12 @@ async def advent_open(telegram_id: int) -> dict[str, Any]:
         streak = int(opened) == ADVENT_LAST - ADVENT_FIRST + 1
         if streak:
             _add_ticket(conn, user_id, start.year, 'streak')
+        _ensure_snow_tables(conn)
+        snow_gain = _snow_box(conn, user_id, start.year, day)
+        snow_streak = _streak_len({int(r[0]) for r in conn.execute(
+            "SELECT day FROM mognu_advent WHERE user_id = ? AND season = ?", (user_id, start.year))}, day)
     return {'ok': True, 'day': day, 'prize': prize, 'value': value, 'code': code, 'note': note, 'streak': streak,
-            **_season_extras(telegram_id, start.year)}
+            'snow_gain': snow_gain, 'snow_streak': snow_streak, **_season_extras(telegram_id, start.year)}
 
 
 async def _grant_slot(user_id: int, season_year: int) -> str:
@@ -560,6 +577,391 @@ async def gift_open(telegram_id: int) -> dict[str, Any]:
         conn.execute("UPDATE mognu_gift SET code = ?, note = ? WHERE user_id = ? AND season = ?",
                      (code, note, user_id, start.year))
     return {'ok': True, 'gift': {'prize': prize, 'value': value, 'code': code, 'note': note}}
+
+
+# ── Снежинки Могну: валюта сезона, лавка, таблицы, игра «Сугроб» ─────────────
+# Снежинки копятся 20–31 декабря: в коробках календаря (SNOW_BOX), за серию дней подряд, за друга, оплатившего
+# подписку в сезон, за оплаты в сезон (1 ❄ за 10 ₽) и в игре «Сугроб» (за 3 лучшие партии дня, не больше
+# GAME_DAY_CAP в день). Таблица сезона — по заработанным (траты места не снижают); 1 января топ-SEASON_TOP
+# получают по году подписки (mognu_raffle.py draw), остальные разыгрывают RAFFLE_WINNERS призов по билетам.
+# Журнал mognu_snow: одна строка на начисление/трату, ref — что это было (повтор того же ref ничего не даёт).
+SNOW_BOX = {20: 20, 21: 10, 22: 10, 23: 10, 24: 30, 25: 15, 26: 10, 27: 15, 28: 10, 29: 15, 30: 20, 31: 50}
+SNOW_STREAK_STEP, SNOW_STREAK_MAX = 5, 25     # 2-й день подряд +5, 3-й +10 … не больше +25
+SNOW_FRIEND = 100
+SNOW_RUB_PER = 10                             # 1 ❄ за каждые 10 ₽ оплаты в сезон
+GAME_PER_GAME_CAP, GAME_DAY_CAP, GAME_POINTS_PER_SNOW = 15, 40, 100
+GAME_SCORE_MAX = 200000
+SEASON_TOP, SEASON_TOP_DAYS = 3, 365
+SHOP = {
+    # цена, сколько раз за сезон (None — без ограничения)
+    'ticket': {'price': 50, 'limit': None, 'title': 'Билет в розыгрыш'},
+    'days3': {'price': 80, 'limit': 5, 'title': '+3 дня подписки', 'days': 3},
+    'promo20': {'price': 60, 'limit': 2, 'title': 'Скидка −20%', 'percent': 20},
+    'slot': {'price': 150, 'limit': 1, 'title': '+1 устройство до 10 января'},
+    'outfit': {'price': 40, 'limit': 1, 'title': 'Золотая шапка Могну'},
+}
+
+
+def _ensure_snow_tables(conn) -> None:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS mognu_snow (user_id INTEGER NOT NULL, season INTEGER NOT NULL, ref TEXT NOT NULL, "
+        "delta INTEGER NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, season, ref))"
+    )
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS mognu_games (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, "
+        "season INTEGER NOT NULL, day TEXT NOT NULL, score INTEGER NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS mognu_games_day ON mognu_games (season, day, score)")
+
+
+def _snow_add(conn, user_id: int, season_year: int, ref: str, delta: int) -> bool:
+    if not delta:
+        return False
+    cur = conn.execute("INSERT OR IGNORE INTO mognu_snow (user_id, season, ref, delta) VALUES (?, ?, ?, ?)",
+                       (user_id, season_year, ref, int(delta)))
+    return cur.rowcount > 0
+
+
+def _snow_totals(conn, user_id: int, season_year: int) -> tuple[int, int]:
+    """(баланс, заработано за сезон)."""
+    row = conn.execute("SELECT COALESCE(SUM(delta), 0), COALESCE(SUM(CASE WHEN delta > 0 THEN delta END), 0) "
+                       "FROM mognu_snow WHERE user_id = ? AND season = ?", (user_id, season_year)).fetchone()
+    return int(row[0]), int(row[1])
+
+
+def _earn_window(start: datetime.date) -> tuple[datetime.date, datetime.date]:
+    """Копить снежинки и бороться за таблицу можно с начала сезона по 31 декабря включительно."""
+    return start, datetime.date(start.year, 12, 31)
+
+
+def _utc(day: datetime.date) -> str:
+    return (datetime.datetime.combine(day, datetime.time(0, 0), MSK)
+            .astimezone(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S'))
+
+
+def _earning(state: str, start: datetime.date) -> bool:
+    first, last = _earn_window(start)
+    return state == 'preview' or first <= _today() <= last
+
+
+def _snow_sync(conn, user_id: int, start: datetime.date) -> None:
+    """Снежинки за оплаты и друзей в сезон — дозачисляются при каждом взгляде (повтор ничего не даёт)."""
+    first, last = _earn_window(start)
+    lo, hi = _utc(first), _utc(last + datetime.timedelta(days=1))
+    try:
+        for pid, amount in conn.execute(
+                "SELECT id, payable_amount_minor FROM payments WHERE user_id = ? AND status = 'paid' "
+                "AND payable_amount_minor > 0 AND paid_at >= ? AND paid_at < ?", (user_id, lo, hi)).fetchall():
+            _snow_add(conn, user_id, start.year, f'pay:{pid}', int(amount) // 100 // SNOW_RUB_PER)
+        for (friend_id,) in conn.execute(
+                "SELECT DISTINCT p.user_id FROM payments p JOIN users u ON u.id = p.user_id WHERE u.referred_by = ? "
+                "AND p.status = 'paid' AND p.payable_amount_minor > 0 AND p.paid_at >= ? AND p.paid_at < ?",
+                (user_id, lo, hi)).fetchall():
+            _snow_add(conn, user_id, start.year, f'friend:{friend_id}', SNOW_FRIEND)
+    except Exception as error:  # noqa: BLE001 — другая схема платежей: просто без этих снежинок
+        logger.warning('mognu_season: snow sync failed user=%s: %s', user_id, error)
+
+
+_SYNC_ALL: dict[str, float] = {'at': 0.0}
+
+
+def _snow_sync_all(conn, start: datetime.date) -> None:
+    """Перед таблицей сезона — дозачесть оплаты и друзей всем платившим в сезон (не чаще раза в 5 минут)."""
+    if time.time() - _SYNC_ALL['at'] < 300:
+        return
+    _SYNC_ALL['at'] = time.time()
+    first, last = _earn_window(start)
+    lo, hi = _utc(first), _utc(last + datetime.timedelta(days=1))
+    try:
+        ids = {r[0] for r in conn.execute("SELECT DISTINCT user_id FROM payments WHERE status = 'paid' "
+                                          "AND payable_amount_minor > 0 AND paid_at >= ? AND paid_at < ?", (lo, hi))}
+        ids |= {r[0] for r in conn.execute(
+            "SELECT DISTINCT u.referred_by FROM payments p JOIN users u ON u.id = p.user_id WHERE u.referred_by IS NOT NULL "
+            "AND p.status = 'paid' AND p.payable_amount_minor > 0 AND p.paid_at >= ? AND p.paid_at < ?", (lo, hi))}
+    except Exception as error:  # noqa: BLE001
+        logger.warning('mognu_season: snow sync all failed: %s', error)
+        return
+    for uid in ids:
+        if uid:
+            _snow_sync(conn, int(uid), start)
+
+
+def _hidden_user_ids(conn) -> set[int]:
+    """Тестовые аккаунты («видят заранее») в таблицы и розыгрыш не попадают."""
+    ids = _preview_telegram_ids(_config())
+    if not ids:
+        return set()
+    marks = ','.join('?' * len(ids))
+    return {int(r[0]) for r in conn.execute(f"SELECT id FROM users WHERE telegram_id IN ({marks})", tuple(ids))}
+
+
+def _display_name(row) -> str:
+    name = (row['username'] or '').strip() if 'username' in row.keys() else ''
+    return name if name else f'Игрок #{row["id"]}'
+
+
+def season_leaders(conn, season_year: int, limit: int = 10) -> list[dict[str, Any]]:
+    """Таблица сезона: по заработанным снежинкам, при равенстве — кто раньше набрал."""
+    hidden = _hidden_user_ids(conn)
+    rows = conn.execute(
+        "SELECT s.user_id, SUM(CASE WHEN s.delta > 0 THEN s.delta END) AS earned, MAX(s.created_at) AS last_at "
+        "FROM mognu_snow s WHERE s.season = ? GROUP BY s.user_id HAVING earned > 0 ORDER BY earned DESC, last_at ASC",
+        (season_year,)).fetchall()
+    out = []
+    for r in rows:
+        if int(r['user_id']) in hidden:
+            continue
+        out.append({'user_id': int(r['user_id']), 'earned': int(r['earned'])})
+        if limit and len(out) >= limit:
+            break
+    return out
+
+
+def _names(conn, user_ids: list[int]) -> dict[int, str]:
+    if not user_ids:
+        return {}
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(users)")}
+    sel = "id, username" if 'username' in cols else "id, NULL AS username"
+    marks = ','.join('?' * len(user_ids))
+    return {int(r['id']): _display_name(r) for r in conn.execute(f"SELECT {sel} FROM users WHERE id IN ({marks})", user_ids)}
+
+
+def _board(conn, rows: list[dict[str, Any]], key: str, me: int | None, my_value: int) -> dict[str, Any]:
+    names = _names(conn, [r['user_id'] for r in rows])
+    top = [{'place': i + 1, 'name': names.get(r['user_id'], f'Игрок #{r["user_id"]}'), 'value': r[key],
+            'me': bool(me and r['user_id'] == me)} for i, r in enumerate(rows)]
+    return {'top': top, 'me': my_value}
+
+
+def _season_place(conn, season_year: int, user_id: int, earned: int) -> int | None:
+    if earned <= 0 or user_id in _hidden_user_ids(conn):
+        return None
+    ahead = conn.execute(
+        "SELECT COUNT(*) FROM (SELECT user_id, SUM(CASE WHEN delta > 0 THEN delta END) AS e FROM mognu_snow "
+        "WHERE season = ? GROUP BY user_id) WHERE e > ?", (season_year, earned)).fetchone()[0]
+    return int(ahead) + 1
+
+
+def _day_key() -> str:
+    return _today().isoformat()
+
+
+def _game_day_board(conn, season_year: int, day: str, me: int | None, limit: int = 10) -> dict[str, Any]:
+    hidden = _hidden_user_ids(conn)
+    rows = [r for r in conn.execute(
+        "SELECT user_id, MAX(score) AS best, MIN(created_at) AS at FROM mognu_games WHERE season = ? AND day = ? "
+        "GROUP BY user_id ORDER BY best DESC, at ASC LIMIT ?", (season_year, day, limit + len(hidden))).fetchall()
+        if int(r['user_id']) not in hidden][:limit]
+    my_best = 0
+    place = None
+    if me:
+        b = conn.execute("SELECT MAX(score) FROM mognu_games WHERE season = ? AND day = ? AND user_id = ?",
+                         (season_year, day, me)).fetchone()[0]
+        my_best = int(b or 0)
+        if my_best and me not in hidden:
+            place = 1 + int(conn.execute(
+                "SELECT COUNT(*) FROM (SELECT user_id, MAX(score) AS b FROM mognu_games WHERE season = ? AND day = ? "
+                "GROUP BY user_id) WHERE b > ?", (season_year, day, my_best)).fetchone()[0])
+    board = _board(conn, [{'user_id': int(r['user_id']), 'best': int(r['best'])} for r in rows], 'best', me, my_best)
+    board['place'] = place
+    return board
+
+
+def _game_day_snow(conn, user_id: int, season_year: int, day: str) -> int:
+    """Снежинки за игру в этот день: 3 лучшие партии, каждая до GAME_PER_GAME_CAP, всего до GAME_DAY_CAP."""
+    best = [int(r[0]) for r in conn.execute(
+        "SELECT score FROM mognu_games WHERE user_id = ? AND season = ? AND day = ? ORDER BY score DESC LIMIT 3",
+        (user_id, season_year, day))]
+    return min(GAME_DAY_CAP, sum(min(GAME_PER_GAME_CAP, s // GAME_POINTS_PER_SNOW) for s in best))
+
+
+def _game_credited(conn, user_id: int, season_year: int, day: str) -> int:
+    return int(conn.execute("SELECT COALESCE(SUM(delta), 0) FROM mognu_snow WHERE user_id = ? AND season = ? "
+                            "AND ref LIKE ?", (user_id, season_year, f'game:{day}:%')).fetchone()[0])
+
+
+def _streak_len(opened_days: set[int], day: int) -> int:
+    n = 0
+    while day - n in opened_days:
+        n += 1
+    return n
+
+
+def _snow_box(conn, user_id: int, season_year: int, day: int) -> int:
+    """Снежинки из коробки дня и бонус за серию — в момент открытия."""
+    gain = SNOW_BOX.get(day, 10) if _snow_add(conn, user_id, season_year, f'box:{day}', SNOW_BOX.get(day, 10)) else 0
+    opened = {int(r[0]) for r in conn.execute("SELECT day FROM mognu_advent WHERE user_id = ? AND season = ?",
+                                              (user_id, season_year))}
+    streak = _streak_len(opened, day)
+    if streak >= 2:
+        bonus = min(SNOW_STREAK_MAX, SNOW_STREAK_STEP * (streak - 1))
+        if _snow_add(conn, user_id, season_year, f'streak:{day}', bonus):
+            gain += bonus
+    return gain
+
+
+def _shop_count(conn, user_id: int, season_year: int, item: str) -> int:
+    return int(conn.execute("SELECT COUNT(*) FROM mognu_snow WHERE user_id = ? AND season = ? AND ref LIKE ?",
+                            (user_id, season_year, f'buy:{item}:%')).fetchone()[0])
+
+
+def _has_outfit(conn, user_id: int, season_year: int) -> bool:
+    return (conn.execute("SELECT 1 FROM mognu_advent WHERE user_id = ? AND season = ? AND prize = 'outfit'",
+                         (user_id, season_year)).fetchone() is not None
+            or _shop_count(conn, user_id, season_year, 'outfit') > 0)
+
+
+def _raffle_drawn(conn, season_year: int) -> bool:
+    return conn.execute("SELECT 1 FROM mognu_raffle WHERE season = ? LIMIT 1", (season_year,)).fetchone() is not None
+
+
+def _shop_state(conn, user_id: int | None, season_year: int) -> list[dict[str, Any]]:
+    out = []
+    drawn = _raffle_drawn(conn, season_year)
+    for item, cfg in SHOP.items():
+        bought = _shop_count(conn, user_id, season_year, item) if user_id else 0
+        left = None if cfg['limit'] is None else max(0, cfg['limit'] - bought)
+        reason = None
+        if left == 0:
+            reason = 'limit'
+        elif item == 'ticket' and drawn:
+            reason = 'drawn'
+        elif item == 'outfit' and user_id and _has_outfit(conn, user_id, season_year):
+            reason = 'owned'
+        elif item == 'slot' and user_id and conn.execute(
+                "SELECT 1 FROM mognu_slot_grants WHERE user_id = ? AND season = ?", (user_id, season_year)).fetchone():
+            reason = 'owned'
+        out.append({'id': item, 'title': cfg['title'], 'price': cfg['price'], 'limit': cfg['limit'],
+                    'bought': bought, 'left': left, 'blocked': reason})
+    return out
+
+
+def _snow_extras(conn, user_id: int | None, start: datetime.date, state: str) -> dict[str, Any]:
+    _ensure_snow_tables(conn)
+    year = start.year
+    if user_id:
+        _snow_sync(conn, user_id, start)
+    _snow_sync_all(conn, start)
+    balance, earned = _snow_totals(conn, user_id, year) if user_id else (0, 0)
+    leaders = season_leaders(conn, year, 10)
+    board = _board(conn, leaders, 'earned', user_id, earned)
+    board['place'] = _season_place(conn, year, user_id, earned) if user_id else None
+    day = _day_key()
+    game_today = _game_day_snow(conn, user_id, year, day) if user_id else 0
+    return {'snow': {'balance': balance, 'earned': earned, 'open': _earning(state, start),
+                     'game_today': game_today, 'game_cap': GAME_DAY_CAP},
+            'shop': _shop_state(conn, user_id, year),
+            'season_board': board, 'season_top': SEASON_TOP, 'season_top_days': SEASON_TOP_DAYS,
+            'game_board': _game_day_board(conn, year, day, user_id)}
+
+
+async def shop_buy(telegram_id: int, item: str) -> dict[str, Any]:
+    """Покупка в лавке: сначала списание (строка журнала), потом выдача; не выдалось — списание убирается."""
+    state = season(telegram_id)
+    if not state:
+        return {'ok': False, 'reason': 'not_available'}
+    cfg = SHOP.get(str(item))
+    if not cfg:
+        return {'ok': False, 'reason': 'unknown_item'}
+    start, end = _window(_config())
+    year = start.year
+    from database.connection import get_db
+    with get_db() as conn:
+        _ensure_advent_table(conn)
+        _ensure_extra_tables(conn)
+        _ensure_snow_tables(conn)
+        user = _user(conn, telegram_id)
+        if not user:
+            return {'ok': False, 'reason': 'no_user'}
+        uid = int(user['id'])
+        _snow_sync(conn, uid, start)
+        blocked = next((s['blocked'] for s in _shop_state(conn, uid, year) if s['id'] == item), None)
+        if blocked:
+            return {'ok': False, 'reason': blocked}
+        if item in ('days3',) and not conn.execute(
+                "SELECT 1 FROM vpn_keys WHERE user_id = ? AND expires_at IS NOT NULL AND expires_at > datetime('now')",
+                (uid,)).fetchone():
+            return {'ok': False, 'reason': 'no_key'}
+        if item == 'slot' and not _slot_key(conn, uid):
+            return {'ok': False, 'reason': 'no_key'}
+        balance, _ = _snow_totals(conn, uid, year)
+        if balance < cfg['price']:
+            return {'ok': False, 'reason': 'not_enough', 'balance': balance}
+        n = _shop_count(conn, uid, year, item) + 1
+        ref = f'buy:{item}:{n}'
+        if not _snow_add(conn, uid, year, ref, -cfg['price']):
+            return {'ok': False, 'reason': 'busy'}
+        conn.commit()
+
+    code, note = None, 'applied'
+    try:
+        if item == 'ticket':
+            with get_db() as conn:
+                _add_ticket(conn, uid, year, f'shop{n}')
+        elif item == 'days3':
+            from bot.services.rewards import grant_days_to_first_active_key
+            res = await grant_days_to_first_active_key(
+                uid, int(cfg['days']), source='mognu_shop', reason='Лавка Могну: +3 дня',
+                reference_type='mognu_shop', reference_id=f'{year}:{uid}:{ref}')
+            note = 'applied' if res.get('ok') else 'failed'
+        elif item == 'promo20':
+            from database.db_promotions import create_promo_code
+            from bot.services.promotions import activate_promo_code_for_user, get_active_promo_discount_percent
+            promo_until = (datetime.datetime.combine(end, datetime.time(23, 59, 59), MSK)
+                           .astimezone(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S'))
+            code = _new_code('SNEG')
+            create_promo_code(code=code, discount_percent=int(cfg['percent']), expires_at=promo_until, activation_limit=1,
+                              source=f'mognu_shop:{year}:{uid}:{n}', code_type='promo', issued_to_user_id=uid)
+            if get_active_promo_discount_percent(uid) < int(cfg['percent']):
+                activate_promo_code_for_user(uid, code)
+        elif item == 'slot':
+            note = await _grant_slot(uid, year)
+        elif item == 'outfit':
+            note = 'applied'
+    except Exception as error:  # noqa: BLE001
+        logger.exception('mognu_season: shop item failed user=%s item=%s: %s', uid, item, error)
+        note = 'failed'
+    if note != 'applied':
+        with get_db() as conn:   # не выдалось — снежинки возвращаются
+            conn.execute("DELETE FROM mognu_snow WHERE user_id = ? AND season = ? AND ref = ?", (uid, year, ref))
+        return {'ok': False, 'reason': 'failed' if note == 'failed' else note}
+    with get_db() as conn:
+        extras = _snow_extras(conn, uid, start, state)
+    return {'ok': True, 'item': item, 'code': code, **extras, **_season_extras(telegram_id, year)}
+
+
+async def game_score(telegram_id: int, score: Any) -> dict[str, Any]:
+    """Итог партии «Сугроба»: запоминает очки, дозачисляет снежинки за день и отдаёт таблицу дня."""
+    state = season(telegram_id)
+    if not state:
+        return {'ok': False, 'reason': 'not_available'}
+    try:
+        score = max(0, min(GAME_SCORE_MAX, int(score)))
+    except (TypeError, ValueError):
+        return {'ok': False, 'reason': 'bad_score'}
+    start, _ = _window(_config())
+    year = start.year
+    day = _day_key()
+    from database.connection import get_db
+    from database.db_users import get_or_create_user
+    user, _ = get_or_create_user(telegram_id)
+    uid = int(user['id'])
+    with get_db() as conn:
+        _ensure_snow_tables(conn)
+        prev_best = int(conn.execute("SELECT COALESCE(MAX(score), 0) FROM mognu_games WHERE user_id = ? AND season = ? "
+                                     "AND day = ?", (uid, year, day)).fetchone()[0])
+        gained = 0
+        if _earning(state, start):
+            conn.execute("INSERT INTO mognu_games (user_id, season, day, score) VALUES (?, ?, ?, ?)", (uid, year, day, score))
+            due = _game_day_snow(conn, uid, year, day) - _game_credited(conn, uid, year, day)
+            if due > 0:
+                n = int(conn.execute("SELECT COUNT(*) FROM mognu_snow WHERE user_id = ? AND season = ? AND ref LIKE ?",
+                                     (uid, year, f'game:{day}:%')).fetchone()[0])
+                if _snow_add(conn, uid, year, f'game:{day}:{n + 1}', due):
+                    gained = due
+        conn.commit()
+        extras = _snow_extras(conn, uid, start, state)
+    return {'ok': True, 'score': score, 'record': score > prev_best, 'prev_best': prev_best, 'gained': gained, **extras}
 
 
 # ── итоги года ────────────────────────────────────────────────────────────────

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Мы справились</title>
+<!-- Баннер к посту «Мы справились! Mognu снова на связи» + подарки (1920×1080). Рендер: playwright, deviceScaleFactor 1. -->
+<style>
+  @font-face { font-family: Onest; font-weight: 400 800; src: url(../../../pamir-miniapp/assets/fonts/onest-cyrillic.woff2) format('woff2'); unicode-range: U+0400-045F, U+2116; }
+  @font-face { font-family: Onest; font-weight: 400 800; src: url(../../../pamir-miniapp/assets/fonts/onest-latin.woff2) format('woff2'); }
+  @font-face { font-family: Unbounded; font-weight: 400 900; src: url(../../../pamir-miniapp/assets/fonts/unbounded-cyrillic.woff2) format('woff2'); unicode-range: U+0400-045F, U+2116; }
+  @font-face { font-family: Unbounded; font-weight: 400 900; src: url(../../../pamir-miniapp/assets/fonts/unbounded-latin.woff2) format('woff2'); }
+  html, body { margin: 0; }
+  body { width: 1920px; height: 1080px; overflow: hidden; position: relative; color: #fff; font-family: Onest, sans-serif;
+    background: #120C2B; }
+  .bg { position: absolute; inset: 0; overflow: hidden; }
+  .bg i { position: absolute; border-radius: 50%; filter: blur(90px); }
+  .o1 { width: 980px; height: 980px; left: 1000px; top: -60px; background: #5B3BFF; opacity: .6; }
+  .o2 { width: 680px; height: 680px; left: 1300px; top: 500px; background: #C8FF2E; opacity: .26; }
+  .o3 { width: 720px; height: 720px; left: -280px; top: 520px; background: #FF4D9A; opacity: .24; }
+  .o4 { width: 560px; height: 560px; left: 480px; top: -300px; background: #2FD6FF; opacity: .2; }
+  .grain { position: absolute; inset: 0; opacity: .07; background-image: radial-gradient(#fff 1px, transparent 1px); background-size: 4px 4px; }
+
+  .tag { position: absolute; left: 104px; top: 80px; display: inline-flex; align-items: center; gap: 14px; padding: 14px 24px 14px 18px;
+    border-radius: 999px; background: rgba(200,255,46,.12); border: 1px solid rgba(200,255,46,.35); font: 700 26px Onest; color: #E6FFA6; }
+  .tag b { width: 14px; height: 14px; border-radius: 50%; background: #C8FF2E; box-shadow: 0 0 0 6px rgba(200,255,46,.22), 0 0 24px #C8FF2E; }
+  h1 { position: absolute; left: 100px; top: 160px; margin: 0; font: 900 104px/1.0 Unbounded; letter-spacing: -0.045em; }
+  h1 span { display: block; }
+  h1 .lime { color: #C8FF2E; text-shadow: 0 0 70px rgba(200,255,46,.4); font-size: 74px; margin-top: 14px; }
+  .sub { position: absolute; left: 106px; top: 386px; width: 1250px; font: 500 31px/1.4 Onest; color: #CFC8F2; }
+  .sub b { color: #fff; font-weight: 700; }
+
+  .status { position: absolute; left: 100px; top: 470px; display: flex; gap: 12px; width: 1200px; }
+  .chip { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; white-space: nowrap; border-radius: 999px;
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); font: 700 24px Onest; }
+  .chip i { width: 14px; height: 14px; border-radius: 50%; background: #3DFF8B; box-shadow: 0 0 14px #3DFF8B; }
+  .chip.wait { color: #FFE6A3; }
+  .chip.wait i { background: #FFC93C; box-shadow: 0 0 14px #FFC93C; }
+
+  .gifts { position: absolute; left: 100px; top: 600px; width: 1040px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .gift { position: relative; height: 290px; box-sizing: border-box; padding: 30px 32px; border-radius: 34px; overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 26px 60px rgba(8,4,24,.5); }
+  .g1 { background: linear-gradient(150deg, #D8FF5A 0%, #A6E800 100%); color: #14102A; }
+  .g2 { background: linear-gradient(150deg, #FF8CC6 0%, #B05BFF 100%); }
+  .gift .lbl { font: 800 22px Onest; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+  .gift .big { margin-top: 6px; font: 900 96px/1 Unbounded; letter-spacing: -0.05em; }
+  .gift .txt { margin-top: 14px; font: 700 25px/1.3 Onest; }
+  .g1 .big small { font-size: 46px; letter-spacing: -0.03em; }
+  .code { display: inline-block; margin-top: 14px; padding: 10px 18px; border-radius: 14px; background: #14102A; color: #fff;
+    font: 800 30px 'Courier New', monospace; letter-spacing: .08em; border: 2px dashed rgba(255,255,255,.45); }
+  .until { display: inline-block; margin-left: 14px; padding: 8px 14px; border-radius: 12px; background: rgba(255,255,255,.92); color: #8A2BE2; font: 800 22px Onest; vertical-align: middle; }
+  .gift .ribbon { position: absolute; right: -30px; top: -30px; width: 170px; height: 170px; border-radius: 50%; background: rgba(255,255,255,.18); }
+
+  .mog { position: absolute; right: 70px; top: 230px; width: 600px; }
+  .quote { position: absolute; right: 110px; bottom: 70px; width: 480px; padding: 26px 30px; border-radius: 30px 30px 8px 30px;
+    background: #fff; color: #14102A; font: 800 27px/1.25 Onest; box-shadow: 0 24px 60px rgba(8,4,24,.45); }
+  .quote small { display: block; margin-top: 8px; font: 700 20px Onest; opacity: .55; }
+  .foot { position: absolute; left: 106px; bottom: 44px; font: 800 30px Unbounded; letter-spacing: -0.02em; color: #B79CFF; }
+</style>
+</head>
+<body>
+<div class="bg"><i class="o1"></i><i class="o2"></i><i class="o3"></i><i class="o4"></i><div class="grain"></div></div>
+
+<div class="tag"><b></b>Всё работает быстро и стабильно</div>
+<h1><span>Мы справились!</span><span class="lime">Mognu снова на связи</span></h1>
+<div class="sub">Перестроили маршруты и серверы. <b>Сайт и подписки — снова без VPN.</b></div>
+
+<div class="status">
+  <span class="chip"><i></i>Испания‑1</span>
+  <span class="chip"><i></i>Испания‑2</span>
+  <span class="chip"><i></i>Польша</span>
+  <span class="chip"><i></i>LTE Обход</span>
+  <span class="chip wait"><i></i>Германия — техработы</span>
+</div>
+
+<div class="gifts">
+  <div class="gift g1"><div class="ribbon"></div>
+    <div class="lbl">Подарок подписчикам</div>
+    <div class="big">+3 <small>дня</small></div>
+    <div class="txt">Уже на ключе у всех с активной подпиской — ничего вводить не нужно</div>
+  </div>
+  <div class="gift g2"><div class="ribbon"></div>
+    <div class="lbl">Без подписки?</div>
+    <div class="big">−30%</div>
+    <div><span class="code">SPASIBO30</span><span class="until">до 21.12</span></div>
+  </div>
+</div>
+
+<svg class="mog" viewBox="-110 -140 460 460" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#C8FF2E" stop-opacity=".5"/><stop offset="1" stop-color="#C8FF2E" stop-opacity="0"/></radialGradient>
+  </defs>
+  <circle cx="120" cy="130" r="210" fill="url(#glow)"/>
+  <!-- конфетти -->
+  <g>
+    <rect x="-70" y="-40" width="16" height="30" rx="4" fill="#FF7BB8" transform="rotate(-25 -62 -25)"/>
+    <rect x="300" y="-60" width="16" height="30" rx="4" fill="#4DD2FF" transform="rotate(30 308 -45)"/>
+    <rect x="-90" y="120" width="14" height="26" rx="4" fill="#FFC93C" transform="rotate(40 -83 133)"/>
+    <rect x="320" y="110" width="14" height="26" rx="4" fill="#FF7BB8" transform="rotate(-35 327 123)"/>
+    <rect x="20" y="-120" width="14" height="26" rx="4" fill="#C8FF2E" transform="rotate(15 27 -107)"/>
+    <rect x="230" y="-115" width="14" height="26" rx="4" fill="#B79CFF" transform="rotate(-20 237 -102)"/>
+    <circle cx="-40" cy="40" r="9" fill="#4DD2FF"/><circle cx="300" cy="30" r="9" fill="#C8FF2E"/>
+    <circle cx="120" cy="-125" r="8" fill="#FF7BB8"/><circle cx="-60" cy="230" r="8" fill="#B79CFF"/>
+    <path d="M-20 -90 l7 16 l16 7 l-16 7 l-7 16 l-7 -16 l-16 -7 l16 -7z" fill="#FFC93C"/>
+    <path d="M280 -10 l6 13 l13 6 l-13 6 l-6 13 l-6 -13 l-13 -6 l13 -6z" fill="#fff"/>
+    <path d="M330 230 l5 12 l12 5 l-12 5 l-5 12 l-5 -12 l-12 -5 l12 -5z" fill="#FFC93C"/>
+  </g>
+  <!-- тело -->
+  <rect x="18" y="46" width="204" height="204" rx="58" fill="#080418" fill-opacity=".5"/>
+  <rect x="18" y="30" width="204" height="204" rx="58" fill="#fff"/>
+  <rect x="30" y="42" width="180" height="180" rx="48" fill="#C8FF2E"/>
+  <!-- корона -->
+  <polygon points="84,46 80,2 104,22 120,-12 136,22 160,2 156,46" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/>
+  <polygon points="84,46 80,2 104,22 120,-12 136,22 160,2 156,46" fill="#FFC93C"/>
+  <!-- очки -->
+  <path d="M50 108 L112 108 L120 124 L128 108 L190 108 L186 120 L176 146 Q170 152 160 152 L142 152 Q132 152 130 142 L124 126 L116 126 L110 142 Q108 152 98 152 L80 152 Q70 152 64 146 L54 120 Z" fill="#14102A"/>
+  <path d="M78 116 L96 116 M150 116 L166 116" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+  <!-- широкая улыбка -->
+  <path d="M86 172 Q120 212 156 172 Z" fill="#14102A"/>
+  <path d="M104 186 Q120 200 138 186" fill="none" stroke="#FF7BB8" stroke-width="8" stroke-linecap="round"/>
+  <!-- подарок -->
+  <g transform="translate(176 170) rotate(8)">
+    <rect x="0" y="22" width="104" height="84" rx="14" fill="#fff"/>
+    <rect x="6" y="28" width="92" height="72" rx="10" fill="#FF7BB8"/>
+    <rect x="-8" y="6" width="120" height="30" rx="10" fill="#fff"/>
+    <rect x="-2" y="12" width="108" height="20" rx="7" fill="#FF4D9A"/>
+    <rect x="44" y="6" width="16" height="100" fill="#FFC93C"/>
+    <path d="M52 8 C30 -22 6 -6 22 8 Z M52 8 C74 -22 98 -6 82 8 Z" fill="#FFC93C" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+</svg>
+
+<div class="quote">«Это была битва — и мы её выиграли. Спасибо, что вы с нами!»<small>— Могну 👑</small></div>
+
+<div class="foot">@pamirlink_bot</div>
+</body>
+</html>

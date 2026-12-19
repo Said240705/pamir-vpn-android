@@ -15,6 +15,8 @@ Reality и всё остальное не трогает. Перед измен�
                                                  нужна пересылка 8445:8445 (MAP в setup_relay.sh)
 
 Приложения получат новый адрес при следующем обновлении подписки.
+Вход без External proxy (как «Германия»): --create создаёт его по образцу «Испании-1»; --clear убирает:
+    python3 relay_switch.py --port 443 --create --to 85.198.100.161      python3 relay_switch.py --port 443 --clear
 Перезапуск панели может оборвать сессию ssh (Termius) — запускайте через nohup:
     nohup python3 /root/relay_switch.py --to 1.2.3.4 > /root/rsw.log 2>&1 &   потом: cat /root/rsw.log
 """
@@ -44,16 +46,18 @@ rows = current(ro)
 ro.close()
 for iid, remark, port, dests, _ in rows:
     print(f"вход {iid} «{remark}» :{port} → {', '.join(map(str, dests)) or 'нет External proxy'}")
-if "--to" not in sys.argv:
+CLEAR = "--clear" in sys.argv   # убрать External proxy (вход снова отдаёт свой адрес — так было у «Германии»)
+if "--to" not in sys.argv and not CLEAR:
     sys.exit(0)
 
-new = sys.argv[sys.argv.index("--to") + 1].strip()
-if not new or " " in new:
+new = "" if CLEAR else sys.argv[sys.argv.index("--to") + 1].strip()
+if not CLEAR and (not new or " " in new):
     sys.exit("Укажите адрес: --to 1.2.3.4")
 if not rows:
     sys.exit("Нет таких входов — ничего не меняю.")
-if any(not r[3] for r in rows) and "--home" not in sys.argv:
-    sys.exit("У входов нет External proxy — ничего не меняю.")
+CREATE = "--home" in sys.argv or "--create" in sys.argv
+if not CLEAR and any(not r[3] for r in rows) and not CREATE:
+    sys.exit("У входов нет External proxy — ничего не меняю. Создать его (по образцу «Испании-1»): добавьте --create")
 
 bak = f"{DB}.bak-relay-{datetime.datetime.now():%Y%m%d-%H%M%S}"
 subprocess.run(["systemctl", "stop", "x-ui"], check=True)
@@ -61,7 +65,9 @@ try:
     shutil.copy2(DB, bak)
     c = sqlite3.connect(DB)
     for iid, remark, port, dests, s in current(c):
-        if not s.get("externalProxy"):  # «Домой»: создать по образцу «Испании-1»
+        if CLEAR:
+            s.pop("externalProxy", None)
+        elif not s.get("externalProxy"):  # «Домой», --create: создать по образцу «Испании-1»
             tpl = json.loads(c.execute("SELECT stream_settings FROM inbounds WHERE port = 65535").fetchone()[0]).get("externalProxy") or [{}]
             s["externalProxy"] = [dict(tpl[0], dest=new, port=port)]
         for p in s.get("externalProxy") or []:
@@ -71,9 +77,11 @@ try:
     c.close()
 finally:
     subprocess.run(["systemctl", "start", "x-ui"], check=True)
-print(f"Готово: адрес {'«Домой»' if '--home' in sys.argv else '«Испании»'} теперь {new}. Копия базы: {bak}")
+what = "«Домой»" if "--home" in sys.argv else ", ".join(f"«{r[1]}»" for r in rows)
+print(f"Готово: {what} — " + ("External proxy убран, вход отдаёт свой адрес" if CLEAR else f"адрес теперь {new}") + f". Копия базы: {bak}")
 prev = sorted({str(d) for _, _, _, ds, _ in rows for d in ds if d})
 port_arg = "" if "--port" not in sys.argv and "--home" not in sys.argv else (" --home" if "--home" in sys.argv else f" --port {PORTS[0]}")
-if prev:
+if prev or not CLEAR:
     # панель перезапускается и может оборвать сессию ssh — откат тоже через nohup
-    print(f"Откат: nohup python3 /root/relay_switch.py{port_arg} --to {prev[0]} > /root/rsw.log 2>&1 &")
+    back = f"--to {prev[0]}" if prev else "--clear"
+    print(f"Откат: nohup python3 /root/relay_switch.py{port_arg} {back} > /root/rsw.log 2>&1 &")

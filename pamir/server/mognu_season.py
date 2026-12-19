@@ -767,6 +767,24 @@ def _game_day_board(conn, season_year: int, day: str, me: int | None, limit: int
     return board
 
 
+def _game_records(conn, season_year: int, user_id: int | None) -> dict[str, Any]:
+    """Рекорды «Сугроба» за весь сезон: свой лучший результат и «рекорд Могну» — лучший среди всех игроков."""
+    hidden = _hidden_user_ids(conn)
+    mine = 0
+    if user_id:
+        mine = int(conn.execute("SELECT COALESCE(MAX(score), 0) FROM mognu_games WHERE season = ? AND user_id = ?",
+                                (season_year, user_id)).fetchone()[0])
+    top = None
+    for r in conn.execute("SELECT user_id, score FROM mognu_games WHERE season = ? ORDER BY score DESC, id ASC LIMIT ?",
+                          (season_year, len(hidden) + 1)).fetchall():
+        if int(r['user_id']) not in hidden:
+            uid = int(r['user_id'])
+            top = {'value': int(r['score']), 'name': _names(conn, [uid]).get(uid, f'Игрок #{uid}'),
+                   'me': bool(user_id and uid == user_id)}
+            break
+    return {'game_best': mine, 'game_record': top}
+
+
 def _game_day_snow(conn, user_id: int, season_year: int, day: str) -> int:
     """Снежинки за игру в этот день: 3 лучшие партии, каждая до GAME_PER_GAME_CAP, всего до GAME_DAY_CAP."""
     best = [int(r[0]) for r in conn.execute(
@@ -837,6 +855,8 @@ def _shop_state(conn, user_id: int | None, season_year: int) -> list[dict[str, A
 
 
 def _snow_extras(conn, user_id: int | None, start: datetime.date, state: str) -> dict[str, Any]:
+    _ensure_advent_table(conn)
+    _ensure_extra_tables(conn)   # лавка смотрит на розыгрыш и подаренные устройства
     _ensure_snow_tables(conn)
     year = start.year
     if user_id:
@@ -852,7 +872,7 @@ def _snow_extras(conn, user_id: int | None, start: datetime.date, state: str) ->
                      'game_today': game_today, 'game_cap': GAME_DAY_CAP},
             'shop': _shop_state(conn, user_id, year),
             'season_board': board, 'season_top': SEASON_TOP, 'season_top_days': SEASON_TOP_DAYS,
-            'game_board': _game_day_board(conn, year, day, user_id)}
+            'game_board': _game_day_board(conn, year, day, user_id), **_game_records(conn, year, user_id)}
 
 
 async def shop_buy(telegram_id: int, item: str) -> dict[str, Any]:
@@ -950,6 +970,7 @@ async def game_score(telegram_id: int, score: Any) -> dict[str, Any]:
         _ensure_snow_tables(conn)
         prev_best = int(conn.execute("SELECT COALESCE(MAX(score), 0) FROM mognu_games WHERE user_id = ? AND season = ? "
                                      "AND day = ?", (uid, year, day)).fetchone()[0])
+        before = _game_records(conn, year, uid)
         gained = 0
         if _earning(state, start):
             conn.execute("INSERT INTO mognu_games (user_id, season, day, score) VALUES (?, ?, ?, ?)", (uid, year, day, score))
@@ -961,7 +982,14 @@ async def game_score(telegram_id: int, score: Any) -> dict[str, Any]:
                     gained = due
         conn.commit()
         extras = _snow_extras(conn, uid, start, state)
-    return {'ok': True, 'score': score, 'record': score > prev_best, 'prev_best': prev_best, 'gained': gained, **extras}
+    prev_season = before['game_best']
+    prev_top = (before['game_record'] or {}).get('value', 0)
+    return {'ok': True, 'score': score, 'gained': gained,
+            'record': score > prev_best, 'prev_best': prev_best,                     # лучшая партия сегодня
+            'season_record': prev_season > 0 and score > prev_season, 'prev_season_best': prev_season,
+            # «рекорд Могну» теперь у этого человека (тестовые аккаунты в рекорд не попадают)
+            'mognu_record': bool((extras.get('game_record') or {}).get('me') and score > prev_top),
+            **extras}
 
 
 # ── итоги года ────────────────────────────────────────────────────────────────

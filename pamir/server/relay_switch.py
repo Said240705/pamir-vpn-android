@@ -15,6 +15,8 @@ Reality и всё остальное не трогает. Перед измен�
                                                  нужна пересылка 8445:8445 (MAP в setup_relay.sh)
 
 Приложения получат новый адрес при следующем обновлении подписки.
+Перезапуск панели может оборвать сессию ssh (Termius) — запускайте через nohup:
+    nohup python3 /root/relay_switch.py --to 1.2.3.4 > /root/rsw.log 2>&1 &   потом: cat /root/rsw.log
 """
 import datetime
 import json
@@ -70,4 +72,8 @@ try:
 finally:
     subprocess.run(["systemctl", "start", "x-ui"], check=True)
 print(f"Готово: адрес {'«Домой»' if '--home' in sys.argv else '«Испании»'} теперь {new}. Копия базы: {bak}")
-print("Откат: python3 relay_switch.py --to 78.17.158.230")
+prev = sorted({str(d) for _, _, _, ds, _ in rows for d in ds if d})
+port_arg = "" if "--port" not in sys.argv and "--home" not in sys.argv else (" --home" if "--home" in sys.argv else f" --port {PORTS[0]}")
+if prev:
+    # панель перезапускается и может оборвать сессию ssh — откат тоже через nohup
+    print(f"Откат: nohup python3 /root/relay_switch.py{port_arg} --to {prev[0]} > /root/rsw.log 2>&1 &")

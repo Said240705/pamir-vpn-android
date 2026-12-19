@@ -581,15 +581,15 @@ async def gift_open(telegram_id: int) -> dict[str, Any]:
 
 # ── Снежинки Могну: валюта сезона, лавка, таблицы, игра «Сугроб» ─────────────
 # Снежинки копятся 20–31 декабря: в коробках календаря (SNOW_BOX), за серию дней подряд, за друга, оплатившего
-# подписку в сезон, за оплаты в сезон (1 ❄ за 10 ₽) и в игре «Сугроб» (за 3 лучшие партии дня, не больше
-# GAME_DAY_CAP в день). Таблица сезона — по заработанным (траты места не снижают); 1 января топ-SEASON_TOP
+# подписку в сезон, за оплаты в сезон (1 ❄ за 10 ₽) и в игре «Сугроб» (1 ❄ за каждые 100 очков партии,
+# не больше GAME_DAY_CAP в день). Таблица сезона — по заработанным (траты места не снижают); 1 января топ-SEASON_TOP
 # получают по году подписки (mognu_raffle.py draw), остальные разыгрывают RAFFLE_WINNERS призов по билетам.
 # Журнал mognu_snow: одна строка на начисление/трату, ref — что это было (повтор того же ref ничего не даёт).
 SNOW_BOX = {20: 20, 21: 10, 22: 10, 23: 10, 24: 30, 25: 15, 26: 10, 27: 15, 28: 10, 29: 15, 30: 20, 31: 50}
 SNOW_STREAK_STEP, SNOW_STREAK_MAX = 5, 25     # 2-й день подряд +5, 3-й +10 … не больше +25
 SNOW_FRIEND = 100
 SNOW_RUB_PER = 10                             # 1 ❄ за каждые 10 ₽ оплаты в сезон
-GAME_PER_GAME_CAP, GAME_DAY_CAP, GAME_POINTS_PER_SNOW = 15, 40, 100
+GAME_DAY_CAP, GAME_POINTS_PER_SNOW = 40, 100    # 1 ❄ за каждые 100 очков партии, не больше 40 ❄ в день
 GAME_SCORE_MAX = 200000
 SEASON_TOP, SEASON_TOP_DAYS = 3, 365
 SHOP = {
@@ -786,11 +786,8 @@ def _game_records(conn, season_year: int, user_id: int | None) -> dict[str, Any]
 
 
 def _game_day_snow(conn, user_id: int, season_year: int, day: str) -> int:
-    """Снежинки за игру в этот день: 3 лучшие партии, каждая до GAME_PER_GAME_CAP, всего до GAME_DAY_CAP."""
-    best = [int(r[0]) for r in conn.execute(
-        "SELECT score FROM mognu_games WHERE user_id = ? AND season = ? AND day = ? ORDER BY score DESC LIMIT 3",
-        (user_id, season_year, day))]
-    return min(GAME_DAY_CAP, sum(min(GAME_PER_GAME_CAP, s // GAME_POINTS_PER_SNOW) for s in best))
+    """Сколько снежинок игра уже дала за этот день."""
+    return _game_credited(conn, user_id, season_year, day)
 
 
 def _game_credited(conn, user_id: int, season_year: int, day: str) -> int:
@@ -869,7 +866,7 @@ def _snow_extras(conn, user_id: int | None, start: datetime.date, state: str) ->
     day = _day_key()
     game_today = _game_day_snow(conn, user_id, year, day) if user_id else 0
     return {'snow': {'balance': balance, 'earned': earned, 'open': _earning(state, start),
-                     'game_today': game_today, 'game_cap': GAME_DAY_CAP},
+                     'game_today': game_today, 'game_cap': GAME_DAY_CAP, 'game_per': GAME_POINTS_PER_SNOW},
             'shop': _shop_state(conn, user_id, year),
             'season_board': board, 'season_top': SEASON_TOP, 'season_top_days': SEASON_TOP_DAYS,
             'game_board': _game_day_board(conn, year, day, user_id), **_game_records(conn, year, user_id)}
@@ -974,7 +971,7 @@ async def game_score(telegram_id: int, score: Any) -> dict[str, Any]:
         gained = 0
         if _earning(state, start):
             conn.execute("INSERT INTO mognu_games (user_id, season, day, score) VALUES (?, ?, ?, ?)", (uid, year, day, score))
-            due = _game_day_snow(conn, uid, year, day) - _game_credited(conn, uid, year, day)
+            due = min(GAME_DAY_CAP - _game_credited(conn, uid, year, day), score // GAME_POINTS_PER_SNOW)
             if due > 0:
                 n = int(conn.execute("SELECT COUNT(*) FROM mognu_snow WHERE user_id = ? AND season = ? AND ref LIKE ?",
                                      (uid, year, f'game:{day}:%')).fetchone()[0])

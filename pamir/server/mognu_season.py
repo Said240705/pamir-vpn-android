@@ -593,13 +593,24 @@ GAME_DAY_CAP, GAME_POINTS_PER_SNOW = 40, 100    # 1 ❄ за каждые 100 о
 GAME_SCORE_MAX = 200000
 SEASON_TOP, SEASON_TOP_DAYS = 3, 365
 SHOP = {
-    # цена, сколько раз за сезон (None — без ограничения)
+    # цена, сколько раз за сезон на человека (None — без ограничения); day — в день; stock — всего на всех
+    'bag': {'price': 70, 'limit': None, 'day': 3, 'title': 'Мешок Деда Могну'},
+    'month': {'price': 600, 'limit': 1, 'stock': 3, 'title': 'Месяц Могну', 'days': 30},
     'ticket': {'price': 50, 'limit': None, 'title': 'Билет в розыгрыш'},
     'days3': {'price': 80, 'limit': 5, 'title': '+3 дня подписки', 'days': 3},
-    'promo20': {'price': 60, 'limit': 2, 'title': 'Скидка −20%', 'percent': 20},
+    'friend7': {'price': 120, 'limit': 2, 'title': '+7 дней другу', 'days': 7},
     'slot': {'price': 150, 'limit': 1, 'title': '+1 устройство до 10 января'},
-    'outfit': {'price': 40, 'limit': 1, 'title': 'Золотая шапка Могну'},
+    'goldname': {'price': 100, 'limit': 1, 'title': 'Золотое имя'},
 }
+# Товар дня: по кругу, −DEAL_OFF% только сегодня (до полуночи МСК). «Месяц Могну» в скидку не попадает.
+DEAL_ROTATION = ['days3', 'bag', 'ticket', 'friend7', 'slot', 'goldname']
+DEAL_OFF = 30
+# Мешок: шанс на 1000, приз, значение, редкость. Месяцев из мешков на всех — не больше BAG_MONTH_MAX,
+# дальше легендарный приз заменяется на +7 дней.
+BAG_ODDS = [(550, 'days', 0, 'common'), (250, 'tickets', 2, 'common'), (120, 'days', 7, 'rare'),
+            (60, 'promo', 50, 'rare'), (20, 'month', 30, 'legendary')]
+BAG_MONTH_MAX = 2
+GIFT_LINK = 'https://t.me/pamirlink_bot?startapp=gift-'
 
 
 def _ensure_snow_tables(conn) -> None:
@@ -612,6 +623,17 @@ def _ensure_snow_tables(conn) -> None:
         "season INTEGER NOT NULL, day TEXT NOT NULL, score INTEGER NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
     )
     conn.execute("CREATE INDEX IF NOT EXISTS mognu_games_day ON mognu_games (season, day, score)")
+    # что выпало из мешков и подарочные коды «+7 дней другу»
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS mognu_bag (user_id INTEGER NOT NULL, season INTEGER NOT NULL, ref TEXT NOT NULL, "
+        "prize TEXT NOT NULL, value INTEGER NOT NULL, rarity TEXT NOT NULL, code TEXT, note TEXT, "
+        "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, season, ref))"
+    )
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS mognu_gift_codes (code TEXT PRIMARY KEY, season INTEGER NOT NULL, "
+        "from_user INTEGER NOT NULL, ref TEXT NOT NULL, days INTEGER NOT NULL, redeemed_by INTEGER, redeemed_at TIMESTAMP, "
+        "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
+    )
 
 
 def _snow_add(conn, user_id: int, season_year: int, ref: str, delta: int) -> bool:
@@ -830,24 +852,104 @@ def _raffle_drawn(conn, season_year: int) -> bool:
     return conn.execute("SELECT 1 FROM mognu_raffle WHERE season = ? LIMIT 1", (season_year,)).fetchone() is not None
 
 
-def _shop_state(conn, user_id: int | None, season_year: int) -> list[dict[str, Any]]:
+def _deal_item(start: datetime.date) -> str:
+    return DEAL_ROTATION[(_today() - start).days % len(DEAL_ROTATION)]
+
+
+def _deal_ends() -> str:
+    """Полночь МСК после сегодняшнего дня — до неё действует товар дня (ISO с часовым поясом)."""
+    return datetime.datetime.combine(_today() + datetime.timedelta(days=1), datetime.time(0, 0), MSK).isoformat()
+
+
+def _price(item: str, start: datetime.date) -> int:
+    base = SHOP[item]['price']
+    return round(base * (100 - DEAL_OFF) / 100) if item == _deal_item(start) else base
+
+
+def _bag_today(conn, user_id: int, season_year: int) -> int:
+    return int(conn.execute("SELECT COUNT(*) FROM mognu_snow WHERE user_id = ? AND season = ? AND ref LIKE ?",
+                            (user_id, season_year, f'buy:bag:{_day_key()}:%')).fetchone()[0])
+
+
+def _sold(conn, season_year: int, item: str) -> int:
+    """Сколько штук продано всем (тестовые аккаунты не считаются)."""
+    hidden = _hidden_user_ids(conn)
+    return sum(1 for (uid,) in conn.execute("SELECT user_id FROM mognu_snow WHERE season = ? AND ref LIKE ?",
+                                            (season_year, f'buy:{item}:%')) if int(uid) not in hidden)
+
+
+def _has_active_key(conn, user_id: int) -> bool:
+    return conn.execute("SELECT 1 FROM vpn_keys WHERE user_id = ? AND expires_at IS NOT NULL AND expires_at > datetime('now')",
+                        (user_id,)).fetchone() is not None
+
+
+def _gold_ids(conn, season_year: int) -> set[int]:
+    return {int(r[0]) for r in conn.execute("SELECT DISTINCT user_id FROM mognu_snow WHERE season = ? AND ref LIKE 'buy:goldname:%'",
+                                            (season_year,))}
+
+
+def _shop_state(conn, user_id: int | None, start: datetime.date) -> list[dict[str, Any]]:
+    season_year = start.year
     out = []
     drawn = _raffle_drawn(conn, season_year)
+    deal = _deal_item(start)
     for item, cfg in SHOP.items():
         bought = _shop_count(conn, user_id, season_year, item) if user_id else 0
         left = None if cfg['limit'] is None else max(0, cfg['limit'] - bought)
         reason = None
+        row: dict[str, Any] = {}
         if left == 0:
             reason = 'limit'
+        if cfg.get('stock'):
+            stock_left = max(0, cfg['stock'] - _sold(conn, season_year, item))
+            row.update(stock=cfg['stock'], stock_left=stock_left)
+            if stock_left == 0 and not reason:
+                reason = 'sold_out'
+        if cfg.get('day'):
+            day_left = max(0, cfg['day'] - (_bag_today(conn, user_id, season_year) if user_id else 0))
+            row.update(day_limit=cfg['day'], day_left=day_left)
+            if day_left == 0 and not reason:
+                reason = 'day_limit'
+        if reason:
+            pass
         elif item == 'ticket' and drawn:
             reason = 'drawn'
-        elif item == 'outfit' and user_id and _has_outfit(conn, user_id, season_year):
-            reason = 'owned'
         elif item == 'slot' and user_id and conn.execute(
                 "SELECT 1 FROM mognu_slot_grants WHERE user_id = ? AND season = ?", (user_id, season_year)).fetchone():
             reason = 'owned'
-        out.append({'id': item, 'title': cfg['title'], 'price': cfg['price'], 'limit': cfg['limit'],
+        price = _price(item, start)
+        row.update({'id': item, 'title': cfg['title'], 'price': price, 'limit': cfg['limit'],
                     'bought': bought, 'left': left, 'blocked': reason})
+        if item == deal:
+            row.update(deal=True, old_price=cfg['price'], deal_off=DEAL_OFF)
+        out.append(row)
+    return out
+
+
+def _purchases(conn, user_id: int, season_year: int) -> list[dict[str, Any]]:
+    """«Мои покупки»: что куплено в лавке и что выпало из мешков, новые сверху."""
+    out: list[dict[str, Any]] = []
+    codes = {r['ref']: dict(r) for r in conn.execute(
+        "SELECT * FROM mognu_gift_codes WHERE from_user = ? AND season = ?", (user_id, season_year))}
+    for r in conn.execute("SELECT ref, created_at FROM mognu_snow WHERE user_id = ? AND season = ? AND ref LIKE 'buy:%' "
+                          "ORDER BY rowid DESC", (user_id, season_year)):
+        ref = r['ref']
+        item = ref.split(':')[1]
+        row: dict[str, Any] = {'item': item, 'at': r['created_at']}
+        if item == 'bag':
+            bag = conn.execute("SELECT prize, value, rarity, code FROM mognu_bag WHERE user_id = ? AND season = ? AND ref = ?",
+                               (user_id, season_year, ref)).fetchone()
+            if not bag:
+                continue
+            row.update(prize=bag['prize'], value=bag['value'], rarity=bag['rarity'], code=bag['code'])
+        elif item == 'friend7':
+            c = codes.get(ref)
+            if not c:
+                continue
+            row.update(code=c['code'], link=GIFT_LINK + c['code'], redeemed=bool(c['redeemed_by']))
+        elif item not in SHOP:
+            continue
+        out.append(row)
     return out
 
 
@@ -862,14 +964,43 @@ def _snow_extras(conn, user_id: int | None, start: datetime.date, state: str) ->
     balance, earned = _snow_totals(conn, user_id, year) if user_id else (0, 0)
     leaders = season_leaders(conn, year, 10)
     board = _board(conn, leaders, 'earned', user_id, earned)
+    gold = _gold_ids(conn, year)
+    for r, lead in zip(board['top'], leaders):
+        r['gold'] = lead['user_id'] in gold
+    board['gold'] = bool(user_id and user_id in gold)
     board['place'] = _season_place(conn, year, user_id, earned) if user_id else None
     day = _day_key()
     game_today = _game_day_snow(conn, user_id, year, day) if user_id else 0
     return {'snow': {'balance': balance, 'earned': earned, 'open': _earning(state, start),
                      'game_today': game_today, 'game_cap': GAME_DAY_CAP, 'game_per': GAME_POINTS_PER_SNOW},
-            'shop': _shop_state(conn, user_id, year),
+            'shop': _shop_state(conn, user_id, start), 'deal_ends': _deal_ends(),
+            'purchases': _purchases(conn, user_id, year) if user_id else [],
             'season_board': board, 'season_top': SEASON_TOP, 'season_top_days': SEASON_TOP_DAYS,
             'game_board': _game_day_board(conn, year, day, user_id), **_game_records(conn, year, user_id)}
+
+
+def _bag_roll(conn, season_year: int) -> tuple[str, int, str]:
+    n = secrets.randbelow(1000)
+    for weight, prize, value, rarity in BAG_ODDS:
+        if n < weight:
+            break
+        n -= weight
+    if prize == 'days' and not value:
+        value = 1 + secrets.randbelow(3)
+    if prize == 'month':
+        hidden = _hidden_user_ids(conn)
+        given = sum(1 for (uid,) in conn.execute("SELECT user_id FROM mognu_bag WHERE season = ? AND prize = 'month'",
+                                                 (season_year,)) if int(uid) not in hidden)
+        if given >= BAG_MONTH_MAX:
+            prize, value, rarity = 'days', 7, 'rare'
+    return prize, value, rarity
+
+
+async def _grant_days(uid: int, days: int, year: int, ref: str, reason: str) -> str:
+    from bot.services.rewards import grant_days_to_first_active_key
+    res = await grant_days_to_first_active_key(uid, int(days), source='mognu_shop', reason=reason,
+                                               reference_type='mognu_shop', reference_id=f'{year}:{uid}:{ref}')
+    return 'applied' if res.get('ok') else 'failed'
 
 
 async def shop_buy(telegram_id: int, item: str) -> dict[str, Any]:
@@ -892,59 +1023,131 @@ async def shop_buy(telegram_id: int, item: str) -> dict[str, Any]:
             return {'ok': False, 'reason': 'no_user'}
         uid = int(user['id'])
         _snow_sync(conn, uid, start)
-        blocked = next((s['blocked'] for s in _shop_state(conn, uid, year) if s['id'] == item), None)
+        blocked = next((s['blocked'] for s in _shop_state(conn, uid, start) if s['id'] == item), None)
         if blocked:
             return {'ok': False, 'reason': blocked}
-        if item in ('days3',) and not conn.execute(
-                "SELECT 1 FROM vpn_keys WHERE user_id = ? AND expires_at IS NOT NULL AND expires_at > datetime('now')",
-                (uid,)).fetchone():
+        if item in ('days3', 'bag', 'month') and not _has_active_key(conn, uid):
             return {'ok': False, 'reason': 'no_key'}
         if item == 'slot' and not _slot_key(conn, uid):
             return {'ok': False, 'reason': 'no_key'}
+        price = _price(item, start)
         balance, _ = _snow_totals(conn, uid, year)
-        if balance < cfg['price']:
+        if balance < price:
             return {'ok': False, 'reason': 'not_enough', 'balance': balance}
         n = _shop_count(conn, uid, year, item) + 1
-        ref = f'buy:{item}:{n}'
-        if not _snow_add(conn, uid, year, ref, -cfg['price']):
+        ref = f'buy:bag:{_day_key()}:{n}' if item == 'bag' else f'buy:{item}:{n}'
+        if not _snow_add(conn, uid, year, ref, -price):
             return {'ok': False, 'reason': 'busy'}
+        bag = None
+        if item == 'bag':
+            prize, value, rarity = _bag_roll(conn, year)
+            conn.execute("INSERT INTO mognu_bag (user_id, season, ref, prize, value, rarity) VALUES (?, ?, ?, ?, ?, ?)",
+                         (uid, year, ref, prize, value, rarity))
+            bag = {'prize': prize, 'value': value, 'rarity': rarity}
         conn.commit()
 
     code, note = None, 'applied'
+    promo_until = (datetime.datetime.combine(end, datetime.time(23, 59, 59), MSK)
+                   .astimezone(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S'))
     try:
         if item == 'ticket':
             with get_db() as conn:
                 _add_ticket(conn, uid, year, f'shop{n}')
-        elif item == 'days3':
-            from bot.services.rewards import grant_days_to_first_active_key
-            res = await grant_days_to_first_active_key(
-                uid, int(cfg['days']), source='mognu_shop', reason='Лавка Могну: +3 дня',
-                reference_type='mognu_shop', reference_id=f'{year}:{uid}:{ref}')
-            note = 'applied' if res.get('ok') else 'failed'
-        elif item == 'promo20':
-            from database.db_promotions import create_promo_code
-            from bot.services.promotions import activate_promo_code_for_user, get_active_promo_discount_percent
-            promo_until = (datetime.datetime.combine(end, datetime.time(23, 59, 59), MSK)
-                           .astimezone(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S'))
-            code = _new_code('SNEG')
-            create_promo_code(code=code, discount_percent=int(cfg['percent']), expires_at=promo_until, activation_limit=1,
-                              source=f'mognu_shop:{year}:{uid}:{n}', code_type='promo', issued_to_user_id=uid)
-            if get_active_promo_discount_percent(uid) < int(cfg['percent']):
-                activate_promo_code_for_user(uid, code)
+        elif item in ('days3', 'month'):
+            note = await _grant_days(uid, cfg['days'], year, ref, f'Лавка Могну: {cfg["title"]}')
+        elif item == 'friend7':
+            code = _new_code('PODAROK')
+            with get_db() as conn:
+                conn.execute("INSERT INTO mognu_gift_codes (code, season, from_user, ref, days) VALUES (?, ?, ?, ?, ?)",
+                             (code, year, uid, ref, cfg['days']))
         elif item == 'slot':
             note = await _grant_slot(uid, year)
-        elif item == 'outfit':
+        elif item == 'goldname':
             note = 'applied'
+        elif item == 'bag':
+            if bag['prize'] in ('days', 'month'):
+                note = await _grant_days(uid, bag['value'], year, ref, 'Лавка Могну: мешок Деда Могну')
+            elif bag['prize'] == 'tickets':
+                with get_db() as conn:
+                    for i in range(int(bag['value'])):
+                        _add_ticket(conn, uid, year, f'{ref}:{i + 1}')
+            elif bag['prize'] == 'promo':
+                from database.db_promotions import create_promo_code
+                from bot.services.promotions import activate_promo_code_for_user, get_active_promo_discount_percent
+                code = _new_code('MESHOK')
+                create_promo_code(code=code, discount_percent=int(bag['value']), expires_at=promo_until, activation_limit=1,
+                                  source=f'mognu_bag:{year}:{uid}:{ref}', code_type='promo', issued_to_user_id=uid)
+                if get_active_promo_discount_percent(uid) < int(bag['value']):
+                    activate_promo_code_for_user(uid, code)
+            with get_db() as conn:
+                conn.execute("UPDATE mognu_bag SET code = ?, note = ? WHERE user_id = ? AND season = ? AND ref = ?",
+                             (code, note, uid, year, ref))
     except Exception as error:  # noqa: BLE001
         logger.exception('mognu_season: shop item failed user=%s item=%s: %s', uid, item, error)
         note = 'failed'
     if note != 'applied':
         with get_db() as conn:   # не выдалось — снежинки возвращаются
             conn.execute("DELETE FROM mognu_snow WHERE user_id = ? AND season = ? AND ref = ?", (uid, year, ref))
+            conn.execute("DELETE FROM mognu_bag WHERE user_id = ? AND season = ? AND ref = ?", (uid, year, ref))
+            conn.execute("DELETE FROM mognu_gift_codes WHERE from_user = ? AND season = ? AND ref = ?", (uid, year, ref))
         return {'ok': False, 'reason': 'failed' if note == 'failed' else note}
     with get_db() as conn:
         extras = _snow_extras(conn, uid, start, state)
-    return {'ok': True, 'item': item, 'code': code, **extras, **_season_extras(telegram_id, year)}
+    out = {'ok': True, 'item': item, 'code': code, **extras, **_season_extras(telegram_id, year)}
+    if bag:
+        out['bag'] = {**bag, 'code': code}
+    if item == 'friend7':
+        out['link'] = GIFT_LINK + code
+    return out
+
+
+async def gift_redeem(telegram_id: int, code: str) -> dict[str, Any]:
+    """Друг открыл подарочную ссылку «+7 дней»: код одноразовый, себе нельзя, один подарок на человека за сезон.
+    Без действующего ключа дни некуда добавить — код остаётся целым, человек подключается и открывает ссылку снова."""
+    code = str(code or '').strip().upper()[:32]
+    if not code:
+        return {'ok': False, 'reason': 'bad_code'}
+    start, end = _window(_config())
+    year = start.year
+    if _today() > end:
+        return {'ok': False, 'reason': 'expired'}
+    from database.connection import get_db
+    from database.db_users import get_or_create_user
+    user, _ = get_or_create_user(telegram_id)
+    uid = int(user['id'])
+    with get_db() as conn:
+        _ensure_snow_tables(conn)
+        row = conn.execute("SELECT * FROM mognu_gift_codes WHERE code = ? AND season = ?", (code, year)).fetchone()
+        if not row:
+            return {'ok': False, 'reason': 'bad_code'}
+        if row['redeemed_by']:
+            return {'ok': False, 'reason': 'mine' if int(row['redeemed_by']) == uid else 'used'}
+        if int(row['from_user']) == uid:
+            return {'ok': False, 'reason': 'own'}
+        if conn.execute("SELECT 1 FROM mognu_gift_codes WHERE season = ? AND redeemed_by = ?", (year, uid)).fetchone():
+            return {'ok': False, 'reason': 'already_has'}
+        if not _has_active_key(conn, uid):
+            return {'ok': False, 'reason': 'no_key'}
+        cur = conn.execute("UPDATE mognu_gift_codes SET redeemed_by = ?, redeemed_at = CURRENT_TIMESTAMP "
+                           "WHERE code = ? AND redeemed_by IS NULL", (uid, code))
+        if cur.rowcount == 0:
+            return {'ok': False, 'reason': 'used'}
+        conn.commit()
+        days = int(row['days'])
+        from_name = _names(conn, [int(row['from_user'])]).get(int(row['from_user']))
+    from bot.services.rewards import grant_days_to_first_active_key
+    try:
+        res = await grant_days_to_first_active_key(uid, days, source='mognu_gift_code', reason='Подарок друга: +7 дней',
+                                                   reference_type='mognu_gift_code', reference_id=code)
+        ok = bool(res.get('ok'))
+    except Exception as error:  # noqa: BLE001
+        logger.exception('mognu_season: gift code failed user=%s code=%s: %s', uid, code, error)
+        ok = False
+    if not ok:
+        with get_db() as conn:
+            conn.execute("UPDATE mognu_gift_codes SET redeemed_by = NULL, redeemed_at = NULL WHERE code = ?", (code,))
+        return {'ok': False, 'reason': 'failed'}
+    return {'ok': True, 'days': days, 'from': from_name}
 
 
 async def game_score(telegram_id: int, score: Any) -> dict[str, Any]:

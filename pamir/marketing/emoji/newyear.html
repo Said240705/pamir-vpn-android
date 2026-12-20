@@ -3,119 +3,291 @@
 html,body{margin:0;background:transparent}
 </style></head><body><svg id="s" width="100" height="100" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"></svg>
 <script>
-// Новогодние эмодзи Mognu (сезон 2026/27). Тот же стиль, что icons.html и faces.html: фирменные цвета,
-// тёмная обводка, белая «наклейка» по краю, петля 2 с без рывка. Рендер — render-newyear.js.
-const INK="#14102A", LIME="#C8FF2E", GOLD="#FFC93C", LILAC="#B79CFF", MINT="#7FE3FF", PINK="#FF6B9A", RED="#E5323F";
+// Новогодние эмодзи Mognu, версия 2: объём (градиенты, блики, тени), больше деталей.
+// Белая «наклейка» по краю и тёмная тонкая обводка — как во всём наборе. Петля 2 с. Рендер — render-newyear.js.
+const INK="#1A1233";
 const cl=(x,a,b)=>Math.max(a,Math.min(b,x)), k=(t,a,b)=>cl((t-a)/(b-a),0,1), bump=(t,a,b)=>Math.sin(Math.PI*k(t,a,b));
-const S=document.getElementById('s');
-const st=(d,fill,extra='')=>`<path d="${d}" fill="#fff" stroke="#fff" stroke-width="16" stroke-linejoin="round"${extra}/><path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"${extra}/>`;
-const shine=(x,y,w=10)=>`<path d="M${x} ${y} q${w*.4} -${w*.6} ${w} -${w*.7}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/>`;
-const crownMini=(x,y,s=1,rot=0)=>`<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><polygon points="-14,8 -16,-8 -7,-1 0,-13 7,-1 16,-8 14,8" fill="${GOLD}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/></g>`;
-const spark=(x,y,s,c='#fff',op=1)=>`<path transform="translate(${x} ${y}) scale(${s})" d="M0 -10 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z" fill="${c}" opacity="${op}"/>`;
+const S=document.getElementById('s'), q=new URLSearchParams(location.search);
+if(q.get('size')){S.setAttribute('width',q.get('size'));S.setAttribute('height',q.get('size'));}
 
-// --- Могну: плитка 18..222 в координатах faces.html, здесь уменьшена до 120
-function mog(inner, dy=0, sq=0, sc=.5, ty=4){
-  const h=204*(1-.08*sq), w=204*(1+.06*sq), x=120-w/2, y=234-h;
-  return `<g transform="translate(${60-120*sc} ${ty+dy}) scale(${sc})"><rect x="${x}" y="${y+10}" width="${w}" height="${h}" rx="58" fill="#080418" fill-opacity=".45"/>`+
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="58" fill="#fff"/><rect x="${x+10}" y="${y+10}" width="${w-20}" height="${h-20}" rx="50" fill="${LIME}"/>${inner}</g>`;
-}
-const eye=(x,y,open=1)=>open>.15?`<ellipse cx="${x}" cy="${y}" rx="13" ry="${17*open}" fill="${INK}"/><circle cx="${x+4}" cy="${y-6*open}" r="4" fill="#fff"/>`
-  :`<path d="M${x-14} ${y} q14 10 28 0" fill="none" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>`;
-const smile=(w=1)=>`<path d="M${120-28*w} 168 q${28*w} ${24*w} ${56*w} 0" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/>`;
-function santaHat(sw){ // шапка поверх короны, sw — качание помпона
-  return `<g transform="rotate(-10 120 40)"><path d="M52 52 C60 -6 120 -30 168 -16 C196 -8 212 16 218 40 C${200+sw*6} 28 ${184+sw*4} 34 178 52 Z" fill="${RED}" stroke="#fff" stroke-width="14" stroke-linejoin="round"/>`+
-    `<path d="M52 52 C60 -6 120 -30 168 -16 C196 -8 212 16 218 40 C${200+sw*6} 28 ${184+sw*4} 34 178 52 Z" fill="${RED}"/>`+
-    `<path d="M84 2 C104 -14 130 -20 152 -16" stroke="#fff" stroke-opacity=".4" stroke-width="10" stroke-linecap="round" fill="none"/>`+
-    `<rect x="34" y="40" width="170" height="38" rx="19" fill="#fff"/><circle cx="${222+sw*8}" cy="${42+sw*4}" r="22" fill="#fff"/></g>`;
-}
+// --- градиенты: lg(id, [[offset,color],...], x1,y1,x2,y2), rg(id, stops, cx,cy,r)
+const stops=a=>a.map(([o,c,op=1])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${op}"/>`).join('');
+const lg=(id,a,x1=0,y1=0,x2=0,y2=1)=>`<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops(a)}</linearGradient>`;
+const rg=(id,a,cx=.35,cy=.3,r=.75)=>`<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}">${stops(a)}</radialGradient>`;
+const DEFS=`<defs>
+${lg('gold',[[0,'#FFF3B0'],[.35,'#FFD447'],[.75,'#F2A90F'],[1,'#C97E06']])}
+${lg('goldH',[[0,'#C98A0B'],[.3,'#FFD447'],[.5,'#FFF1A6'],[.7,'#FFD447'],[1,'#C98A0B']],0,0,1,0)}
+${lg('red',[[0,'#FF6470'],[.55,'#E8283E'],[1,'#A50E26']])}
+${lg('redL',[[0,'#FF8A93'],[1,'#E02238']])}
+${lg('lime',[[0,'#EEFF9A'],[.45,'#C8FF2E'],[1,'#86C80C']])}
+${lg('green',[[0,'#6BF08F'],[.5,'#22B04F'],[1,'#0F7436']])}
+${lg('snow',[[0,'#FFFFFF'],[1,'#D6E6FA']])}
+${lg('wood',[[0,'#B8763A'],[1,'#6E3F17']],0,0,1,0)}
+${lg('lilac',[[0,'#D9C9FF'],[.5,'#A98BFF'],[1,'#6E4FD8']])}
+${lg('lilacL',[[0,'#E6DBFF'],[1,'#9C7BFF']])}
+${lg('limeH',[[0,'#7DB80A'],[.3,'#C8FF2E'],[.5,'#F2FFB8'],[.7,'#C8FF2E'],[1,'#7DB80A']],0,0,1,0)}
+${lg('ice',[[0,'#F2FCFF'],[.4,'#8FE0FF'],[1,'#2F7FE0']])}
+${lg('carrot',[[0,'#FFB061'],[1,'#F2661B']])}
+${lg('glass',[[0,'#FFFFFF',.75],[1,'#CFE6FF',.45]],0,0,1,0)}
+${lg('fizz',[[0,'#FFF4B8'],[.5,'#FFD447'],[1,'#E89A0C']])}
+${lg('plinth',[[0,'#4B3A9E'],[1,'#22185C']])}
+${lg('board',[[0,'#3F3196'],[1,'#1A1250']])}
+${rg('sky',[[0,'#3A2F8F'],[.7,'#171045'],[1,'#0D0830']],.5,.35,.75)}
+${['#FF3B4E','#FFC93C','#7FE3FF','#FF6BB5','#B79CFF','#C8FF2E'].map((c,i)=>lg('c'+i,[[0,tint(c)],[.5,c],[1,shade(c)]])+rg('h'+i,[[0,c,.85],[1,c,0]],.5,.5,.5)).join('')}
+${rg('glowY',[[0,'#FFF6C2',.95],[.4,'#FFD447',.55],[1,'#FFD447',0]],.5,.5,.5)}
+${rg('blush',[[0,'#FF7AA2',.75],[1,'#FF7AA2',0]],.5,.5,.5)}
+${['#FF3B4E','#FFC93C','#7FE3FF','#FF6BB5','#B79CFF','#C8FF2E'].map((c,i)=>rg('b'+i,[[0,'#fff'],[.18,'#fff',.9],[.45,c],[1,shade(c)]],.35,.3,.8)).join('')}
+<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+</defs>`;
+function tint(c){const n=parseInt(c.slice(1),16);return '#'+[n>>16,(n>>8)&255,n&255].map(v=>Math.round(v+(255-v)*.55).toString(16).padStart(2,'0')).join('');}
+function shade(c){const n=parseInt(c.slice(1),16),f=.55;return '#'+[n>>16,(n>>8)&255,n&255].map(v=>Math.round(v*f).toString(16).padStart(2,'0')).join('');}
+const BALL=['b0','b1','b2','b3','b4','b5'];
+
+// белая наклейка + тонкая тёмная обводка вокруг силуэта
+const sticker=d=>`<path d="${d}" fill="#fff" stroke="#fff" stroke-width="11" stroke-linejoin="round"/>`;
+const ink=(d,fill,w=3.5,extra='')=>`<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${extra}/>`;
+const shadow=(cx,cy,rx,op=.28)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${rx*.18}" fill="#0B0620" opacity="${op}" filter="url(#soft)"/>`;
+const spark=(x,y,s,c='#fff',op=1)=>op<=0?'':`<path transform="translate(${x} ${y}) scale(${s})" d="M0 -10 C1 -3 3 -1 10 0 C3 1 1 3 0 10 C-1 3 -3 1 -10 0 C-3 -1 -1 -3 0 -10Z" fill="${c}" opacity="${op}"/>`;
+const gloss=(x,y,w,h,r=4,op=.5)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#fff" opacity="${op}"/>`;
+const fluff=(pts,r,fill)=>pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${r*(i%2?0.9:1)}" fill="${fill}"/>`).join('');
 
 const E={
-  // 1. Могну в новогодней шапке: подмигивает, помпон качается
-  santa:t=>{const hop=bump(t,.1,.5), w=bump(t,.9,1.3), sw=Math.sin(t*Math.PI*2);
-    return mog(`<polygon points="150,44 154,10 166,22 176,4 182,30 196,24 186,56" fill="${GOLD}" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>`+
-      santaHat(sw)+eye(88,128,1)+eye(152,128,1-w)+smile(1+.15*w)+
-      `<circle cx="62" cy="160" r="11" fill="${PINK}" opacity=".6"/><circle cx="178" cy="160" r="11" fill="${PINK}" opacity=".6"/>`,-6*hop,0,.42,16);},
-  // 2. Могну-снеговик: снежная плитка, морковка, шарф, корона
-  snowman:t=>{const sw=Math.sin(t*Math.PI*2), bl=bump(t,1.2,1.35);
-    return `<g transform="translate(0 4) scale(.5)">`+
-      `<circle cx="120" cy="196" r="62" fill="#fff" stroke="${INK}" stroke-width="10"/><circle cx="120" cy="186" r="6" fill="${INK}"/><circle cx="120" cy="212" r="6" fill="${INK}"/>`+
-      `<rect x="44" y="30" width="152" height="132" rx="46" fill="#fff" stroke="${INK}" stroke-width="10"/>`+
-      `<path d="M56 140 h128 v20 h-128 Z" fill="${RED}" stroke="${INK}" stroke-width="8"/><path d="M150 156 l${10+sw*6} 44 h-22 l-6 -40 Z" fill="${RED}" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>`+
-      eye(92,86,1-bl)+eye(148,86,1-bl)+`<path d="M118 106 l36 8 -36 8 Z" fill="#FF8A3C" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`+
-      `<polygon points="84,34 80,-4 104,14 120,-18 136,14 160,-4 156,34" fill="${GOLD}" stroke="${INK}" stroke-width="8" stroke-linejoin="round" transform="rotate(${-6+4*sw} 120 30)"/></g>`+
-      spark(22,24,.6,'#fff',.4+.6*bump(t,0,1))+spark(100,30,.5,'#fff',.4+.6*bump(t,1,2));},
-  // 3. Ёлка: огоньки мигают по очереди, сверху корона
-  tree:t=>{const L=[[48,58],[70,52],[40,82],[62,78],[84,74],[34,102],[58,100],[82,98]], C=[RED,GOLD,MINT,PINK,LILAC,GOLD,RED,MINT];
-    let o=st("M60 18 L92 56 H78 L100 84 H84 L106 108 H14 L36 84 H20 L42 56 H28 Z","#2FB45A")+`<rect x="52" y="106" width="16" height="12" fill="#8A5A2B" stroke="${INK}" stroke-width="4"/>`;
-    L.forEach(([x,y],i)=>{const on=.35+.65*Math.max(0,Math.sin(t*Math.PI*2-i*.8));o+=`<circle cx="${x}" cy="${y}" r="5" fill="${C[i]}" stroke="${INK}" stroke-width="2.5" opacity="${.4+.6*on}"/><circle cx="${x}" cy="${y}" r="10" fill="${C[i]}" opacity="${.25*on}"/>`;});
-    return o+crownMini(60,16,1.05,6*Math.sin(t*Math.PI));},
-  // 4. Новогодний подарок: красный, золотой бант, крышка подпрыгивает
-  gift:t=>{const j=bump(t,.15,.5), lid=-10*bump(t,.2,.6);
-    return `<g transform="translate(0 ${-6*j})">${st("M22 54 h76 v48 a8 8 0 0 1 -8 8 h-60 a8 8 0 0 1 -8 -8 Z",RED)}<rect x="52" y="54" width="16" height="56" fill="${GOLD}" stroke="${INK}" stroke-width="5"/>`+
-      `<g transform="translate(0 ${lid}) rotate(${lid*.6} 60 44)">${st("M16 36 h88 v18 h-88 Z",RED)}<rect x="52" y="36" width="16" height="18" fill="${GOLD}" stroke="${INK}" stroke-width="5"/>`+
-      `<path d="M60 36 C44 14 26 22 36 34 Z M60 36 C76 14 94 22 84 34 Z" fill="${GOLD}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/></g>${shine(28,66,8)}</g>`+
-      spark(104,24,.5+.4*bump(t,.3,.9),'#fff',bump(t,.3,.9));},
-  // 5. Бокалы: чокаются, пузырьки и искры
-  cheers:t=>{const c=bump(t,.3,.7), a=10*c;
-    const glass=(fill)=>`${st("M-16 -44 h32 l-4 34 a12 12 0 0 1 -24 0 Z",fill)}<path d="M0 0 v26" stroke="#fff" stroke-width="12"/><path d="M0 0 v26" stroke="${INK}" stroke-width="5"/>`+
-      `<path d="M-14 28 h28" stroke="#fff" stroke-width="14" stroke-linecap="round"/><path d="M-14 28 h28" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><path d="M-12 -30 h24" stroke="#fff" stroke-width="3" opacity=".6"/>`;
-    let o=`<g transform="translate(${40+6*c} 72) rotate(${-14+a})">${glass(GOLD)}</g><g transform="translate(${80-6*c} 72) rotate(${14-a})">${glass(GOLD)}</g>`;
-    for(let i=0;i<4;i++){const p=((t*.9+i*.25)%1); o+=`<circle cx="${40+(i%2)*40+Math.sin(p*9)*3}" cy="${60-36*p}" r="${2.5+i%2}" fill="#fff" opacity="${1-p}"/>`;}
-    return o+spark(60,22,.4+.8*c,LIME,c)+spark(46,14,.3+.4*c,'#fff',c)+spark(76,16,.3+.4*c,'#fff',c);},
-  // 6. Фейерверк: залп разноцветных искр
-  firework:t=>{let o='';const B=[[60,52,LIME,0],[30,38,PINK,.5],[90,40,MINT,1.0],[64,30,GOLD,1.4]];
-    for(const [x,y,c,d] of B){const p=k((t-d+2)%2,0,.9), f=1-k((t-d+2)%2,.5,.9); if(p<=0||f<=0) continue;
-      for(let i=0;i<10;i++){const a=i*Math.PI/5, r=6+22*p; o+=`<path d="M${x+Math.cos(a)*r*.55} ${y+Math.sin(a)*r*.55} L${x+Math.cos(a)*r} ${y+Math.sin(a)*r}" stroke="${c}" stroke-width="5" stroke-linecap="round" opacity="${f}"/>`;}
-      o+=`<circle cx="${x}" cy="${y}" r="${4*(1-p)+1}" fill="#fff" opacity="${f}"/>`;}
-    return o+`<path d="M60 112 V${72+20*Math.max(0,1-k(t,0,.3))}" stroke="${GOLD}" stroke-width="4" stroke-linecap="round" stroke-dasharray="4 6" opacity="${1-k(t,.2,.4)}"/>`;},
-  // 7. «2027»: цифры прыгают по очереди, сверху корона
-  y2027:t=>{const N=['2','0','2','7'], C=[LIME,GOLD,PINK,MINT];
-    let o='';N.forEach((n,i)=>{const h=bump(t,.15+i*.18,.55+i*.18);o+=`<g transform="translate(${21+i*26} ${84-12*h})">`+
-      `<text x="0" y="0" text-anchor="middle" font-family="Unb" font-weight="900" font-size="38" fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round">${n}</text>`+
-      `<text x="0" y="0" text-anchor="middle" font-family="Unb" font-weight="900" font-size="38" fill="${C[i]}" stroke="${INK}" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${n}</text></g>`;});
-    return o+crownMini(99,44-6*bump(t,.7,1.1),.85,14)+spark(16,30,.5,'#fff',bump(t,1,1.6));},
-  // 8. Гирлянда: лампочки переливаются
-  lights:t=>{const C=[RED,LIME,GOLD,MINT,PINK];let o=`<path d="M4 34 Q32 62 60 40 Q88 18 116 46" stroke="#fff" stroke-width="10" fill="none"/><path d="M4 34 Q32 62 60 40 Q88 18 116 46" stroke="${INK}" stroke-width="4" fill="none"/>`;
-    const P=[[16,46],[38,54],[60,40],[82,30],[104,40]];
-    P.forEach(([x,y],i)=>{const on=.3+.7*Math.max(0,Math.sin(t*Math.PI*3-i*1.2)); o+=`<circle cx="${x}" cy="${y+22}" r="${16*on}" fill="${C[i]}" opacity="${.3*on}"/>`+
-      `<rect x="${x-5}" y="${y}" width="10" height="9" rx="2" fill="#5A4F8A" stroke="${INK}" stroke-width="3"/>`+
-      st(`M${x} ${y+8} c10 0 12 12 12 18 a12 12 0 0 1 -24 0 c0 -6 2 -18 12 -18 Z`,C[i],` opacity="${.55+.45*on}"`)+shine(x-6,y+24,6);});
-    return o;},
-  // 9. Снежинка: медленно вращается и сверкает
-  flake:t=>{const a=45*t, p=bump(t%1,0,1);
-    const arm=(c,w)=>{let d='';for(let i=0;i<6;i++){d+=`<g transform="rotate(${i*60} 60 60)"><path d="M60 60 V16 M60 32 l-12 -12 M60 32 l12 -12 M60 46 l-9 -7 M60 46 l9 -7" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>`;}return d;};
-    return `<g transform="rotate(${a} 60 60) translate(60 60) scale(${1+.04*p}) translate(-60 -60)">${arm('#fff',16)}${arm(INK,9)}${arm(MINT,4)}<circle cx="60" cy="60" r="9" fill="${LIME}" stroke="${INK}" stroke-width="4"/></g>`+
-      spark(98,22,.6,'#fff',bump(t,.2,.8))+spark(22,96,.5,'#fff',bump(t,1.1,1.7));},
-  // 10. Коробка дня: подарок с «?», трясётся от нетерпения
-  box:t=>{const s=Math.sin(t*Math.PI*10)*bump(t,0,.9)*6, q=bump(t,1.0,1.6);
-    return `<g transform="rotate(${s} 60 100)">${st("M20 44 h80 v58 a8 8 0 0 1 -8 8 h-64 a8 8 0 0 1 -8 -8 Z",LILAC)}${st("M14 30 h92 v18 h-92 Z",LILAC)}`+
-      `<rect x="52" y="30" width="16" height="80" fill="${LIME}" stroke="${INK}" stroke-width="5"/></g>`+
-      `<g transform="translate(60 ${18-6*q}) scale(${.8+.3*q})"><circle r="16" fill="${GOLD}" stroke="#fff" stroke-width="5"/><circle r="16" fill="none" stroke="${INK}" stroke-width="3"/>`+
-      `<text y="8" text-anchor="middle" font-family="Unb" font-weight="900" font-size="22" fill="${INK}">?</text></g>`;},
-  // 11. Кубок с «?»: блеск пробегает, искры
-  cup:t=>{const p=bump(t,.2,.7), g=k(t,.8,1.6);
-    return `<g transform="translate(60 60) scale(${1+.05*p}) translate(-60 -60)">`+
-      `<path d="M34 30 H14 q0 30 24 32 M86 30 H106 q0 30 -24 32" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/><path d="M34 30 H14 q0 30 24 32 M86 30 H106 q0 30 -24 32" fill="none" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="M34 30 H14 q0 30 24 32 M86 30 H106 q0 30 -24 32" fill="none" stroke="${GOLD}" stroke-width="3" stroke-linecap="round"/>`+
-      st("M30 18 H90 V44 q0 30 -30 34 q-30 -4 -30 -34 Z",GOLD)+st("M52 78 h16 v14 h-16 Z",GOLD)+st("M34 92 h52 v14 h-52 Z",GOLD)+
-      `<text x="60" y="56" text-anchor="middle" font-family="Unb" font-weight="900" font-size="30" fill="${INK}">?</text>`+
-      `<clipPath id="cc"><path d="M30 18 H90 V44 q0 30 -30 34 q-30 -4 -30 -34 Z"/></clipPath><rect clip-path="url(#cc)" x="${-20+130*g}" y="10" width="14" height="80" fill="#fff" opacity=".55" transform="rotate(20 60 50)"/></g>`+
-      spark(104,18,.6,'#fff',p)+spark(16,22,.5,LIME,bump(t,1,1.6));},
-  // 12. «Сугроб»: падает подарок-блок, ряд собирается и вспыхивает
-  sugrob:t=>{const C=[RED,GOLD,LILAC,MINT,PINK], cs=22, x0=16, y0=30;
+  // 1. Могну в шапке Деда Мороза: прыжок со сжатием, подмигивает, помпон качается, падает снег
+  santa:t=>{const hop=bump(t,.15,.6), land=bump(t,.6,.8), wink=bump(t,1.05,1.4), sw=Math.sin(t*Math.PI*2);
+    const sy=1-.08*land+.04*hop, sx=1+.07*land-.03*hop, dy=-10*hop;
+    const tile="M30 36 H90 Q106 36 106 52 V96 Q106 112 90 112 H30 Q14 112 14 96 V52 Q14 36 30 36Z";
+    const hat=`M18 46 C20 14 52 -2 80 4 C98 8 110 18 ${112+sw*3} 34 C${106+sw*2} 28 96 30 92 44 Z`;
+    const eye=(x,o)=>o>.2?`<ellipse cx="${x}" cy="72" rx="6.5" ry="${9*o}" fill="${INK}"/><circle cx="${x+2.2}" cy="${69-2*o}" r="2.6" fill="#fff"/><circle cx="${x-2}" cy="${75}" r="1.1" fill="#fff" opacity=".8"/>`
+      :`<path d="M${x-7} 73 q7 5 14 0" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
+    let o=`<g transform="translate(9 14) scale(.84)">`+shadow(60,114,38*(1-.25*hop));
+    o+=`<g transform="translate(60 112) scale(${sx} ${sy}) translate(-60 ${-112+dy})">`+
+      sticker(tile)+sticker(hat)+`<circle cx="${112+sw*5}" cy="${36+sw*2}" r="11" fill="#fff" stroke="#fff" stroke-width="11"/>`+
+      ink(tile,'url(#lime)')+
+      `<path d="M18 92 Q18 108 32 108 H88 Q102 108 102 92 V100 Q102 110 88 110 H32 Q18 110 18 100Z" fill="#5E9A06" opacity=".35"/>`+
+      gloss(22,52,6,22,3,.55)+
+      `<circle cx="34" cy="88" r="10" fill="url(#blush)"/><circle cx="86" cy="88" r="10" fill="url(#blush)"/>`+
+      eye(44,1)+eye(76,1-wink)+
+      `<path d="M50 88 Q60 101 70 88 Q60 92 50 88Z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M55 93 Q60 98 65 93 Q60 92 55 93Z" fill="#FF6B8A"/>`+
+      // шапка
+      ink(hat,'url(#red)')+
+      `<path d="M34 22 C48 8 68 4 84 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".45"/>`+
+      `<path d="M66 40 C74 26 88 20 100 26" fill="none" stroke="#8A0A1F" stroke-width="3" stroke-linecap="round" opacity=".5"/>`+
+      // меховой отворот
+      `<rect x="12" y="38" width="88" height="17" rx="8.5" fill="url(#snow)" stroke="${INK}" stroke-width="3.5"/>`+
+      fluff([[20,42],[30,40],[40,42],[50,40],[60,42],[70,40],[80,42],[90,40]],3.2,'#fff')+
+      fluff([[22,51],[34,52],[46,51],[58,52],[70,51],[82,52],[92,51]],2.4,'#C9DBF2')+
+      // помпон
+      `<g transform="translate(${112+sw*5} ${36+sw*2})"><circle r="10" fill="url(#snow)" stroke="${INK}" stroke-width="3.5"/>${fluff([[-4,-5],[3,-6],[6,1],[0,5],[-6,2]],2.6,'#fff')}<circle cx="-3" cy="-3" r="3" fill="#fff"/></g>`+
+      `</g>`;
+    for(let i=0;i<5;i++){const p=(t/2+i*.2)%1, x=10+i*24+Math.sin(p*6+i)*4; o+=spark(x,4+p*30,.28,'#fff',bump(p,0,1)*.9);}
+    return o+'</g>';},
+
+  // 2. Подарок: подпрыгивает, крышка приоткрывается — изнутри золотое сияние, блик бежит по коробке
+  gift:t=>{const hop=bump(t,.05,.45), land=bump(t,.45,.6), lid=bump(t,.55,1.35), g=k(t,1.2,1.9);
+    const body="M24 58 H96 V100 Q96 108 88 108 H32 Q24 108 24 100Z", lidP="M17 42 Q17 38 21 38 H99 Q103 38 103 42 V56 Q103 60 99 60 H21 Q17 60 17 56Z";
+    const bow="M60 38 C48 18 28 20 32 32 C34 38 46 40 60 38Z M60 38 C72 18 92 20 88 32 C86 38 74 40 60 38Z";
+    let o=shadow(60,112,40*(1-.2*hop));
+    const sy=1-.07*land, sx=1+.06*land;
+    o+=`<g transform="translate(60 108) scale(${sx} ${sy}) translate(-60 ${-108-9*hop})">`;
+    // сияние из щели
+    o+=lid>0?`<ellipse cx="60" cy="52" rx="${34+10*lid}" ry="${10+16*lid}" fill="url(#glowY)" opacity="${lid}"/>`+
+      [-50,-25,0,25,50].map((a,i)=>`<path transform="translate(60 52) rotate(${a})" d="M-3 0 L0 ${-22-26*lid} L3 0Z" fill="#FFE680" opacity="${.8*lid}"/>`).join(''):'';
+    o+=sticker(body)+`<g transform="translate(0 ${-12*lid}) rotate(${-7*lid} 20 50)">${sticker(lidP)}${sticker(bow)}</g>`;
+    o+=ink(body,'url(#red)')+
+      `<path d="M84 60 H96 V100 Q96 108 88 108 H84Z" fill="#7A0618" opacity=".28"/>`+
+      [[32,68],[44,96],[78,70],[88,94],[36,84],[82,82]].map(([x,y])=>`<g transform="translate(${x} ${y})" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".55"><path d="M0 -3.5V3.5M-3 -1.8L3 1.8M-3 1.8L3 -1.8"/></g>`).join('')+
+      ink("M24 76 H96 V88 H24Z",'url(#gold)',3)+ink("M53 58 H67 V108 H53Z",'url(#goldH)',3)+
+      gloss(29,63,4,30,2,.45)+
+      `<clipPath id="gc"><path d="${body}"/></clipPath><rect clip-path="url(#gc)" x="${-30+150*g}" y="40" width="10" height="90" fill="#fff" opacity=".45" transform="rotate(25 60 80)"/>`;
+    o+=`<g transform="translate(0 ${-12*lid}) rotate(${-7*lid} 20 50)">`+
+      ink(lidP,'url(#redL)')+
+      // снег на крышке
+      `<path d="M19 40 Q19 36 24 36 H96 Q101 36 101 40 Q101 45 96 44 Q92 48 88 44 Q83 49 78 44 Q72 47 66 44 H54 Q48 48 42 44 Q36 49 31 44 Q26 48 22 44 Q19 44 19 40Z" fill="url(#snow)" stroke="${INK}" stroke-width="2.5"/>`+
+      ink("M53 38 H67 V60 H53Z",'url(#goldH)',3)+
+      ink(bow,'url(#gold)',3)+
+      `<path d="M58 36 C50 26 40 25 38 30 M62 36 C70 26 80 25 82 30" fill="none" stroke="#A86A04" stroke-width="2.5" stroke-linecap="round" opacity=".6"/>`+
+      `<path d="M37 27 C40 23 46 23 50 27" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>`+
+      ink("M54 31 Q60 28 66 31 V40 Q60 43 54 40Z",'url(#gold)',3)+
+      `</g></g>`;
+    return o+spark(104,20,.55,'#FFF3B0',bump(t,.7,1.3))+spark(14,28,.4,'#fff',bump(t,.9,1.5))+spark(108,72,.35,'#fff',bump(t,1.3,1.9));},
+
+  // 3. Ёлка: огоньки бегут волной, бусы, снег на лапах, корона на макушке светится, подарки под ёлкой
+  tree:t=>{
+    const tier=(yt,yb,w,cx=60)=>`M${cx} ${yt} C${cx+w*.18} ${yt+(yb-yt)*.35} ${cx+w*.36} ${yb-(yb-yt)*.3} ${cx+w/2} ${yb-2} Q${cx+w/2} ${yb+3} ${cx+w*.36} ${yb+2} Q${cx+w*.18} ${yb+6} ${cx} ${yb+3} Q${cx-w*.18} ${yb+6} ${cx-w*.36} ${yb+2} Q${cx-w/2} ${yb+3} ${cx-w/2} ${yb-2} C${cx-w*.36} ${yb-(yb-yt)*.3} ${cx-w*.18} ${yt+(yb-yt)*.35} ${cx} ${yt}Z`;
+    const T=[[18,48,46],[34,72,70],[54,98,96]];
+    let o=shadow(60,112,44);
+    const trunk="M53 96 H67 V108 H53Z";
+    o+=sticker(trunk)+T.map(([a,b,w])=>sticker(tier(a,b,w))).join('')+sticker("M76 96 h20 v14 h-20z")+sticker("M22 100 h16 v10 h-16z");
+    o+=ink(trunk,'url(#wood)',3);
+    T.slice().reverse().forEach(([a,b,w],ri)=>{const d=tier(a,b,w);
+      o+=ink(d,'url(#green)')+
+        `<path d="M${60-w*.44} ${b-1} Q${60-w*.3} ${b+3} ${60-w*.18} ${b+1} Q${60} ${b+5} ${60+w*.18} ${b+1} Q${60+w*.3} ${b+3} ${60+w*.44} ${b-1}" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>`+
+        `<path d="M${60-6} ${a+8} Q${60-w*.2} ${a+(b-a)*.5} ${60-w*.34} ${b-6}" fill="none" stroke="#B6FFC9" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>`;});
+    // бусы-гирлянды
+    const bead=(x1,y1,x2,y2,c)=>{let s='';for(let i=0;i<=8;i++){const p=i/8,x=x1+(x2-x1)*p,y=y1+(y2-y1)*p+Math.sin(p*Math.PI)*5;s+=`<circle cx="${x}" cy="${y}" r="1.6" fill="#FFE680"/>`;}return s;};
+    o+=bead(44,38,74,44)+bead(36,60,84,66)+bead(26,84,94,90);
+    // шары
+    const B=[[52,46,0],[70,40,2],[40,66,3],[64,62,1],[84,68,4],[32,90,1],[54,86,5],[78,88,0],[92,82,2]];
+    B.forEach(([x,y,c],i)=>{const on=Math.max(0,Math.sin(t*Math.PI*2-i*.7));
+      o+=`<circle cx="${x}" cy="${y}" r="${9*on}" fill="url(#glowY)" opacity="${.7*on}"/><rect x="${x-1.6}" y="${y-6.5}" width="3.2" height="2.5" fill="#E0B23A"/><circle cx="${x}" cy="${y}" r="4.6" fill="url(#${BALL[c]})" stroke="${INK}" stroke-width="1.8"/>`;});
+    // подарки
+    o+=ink("M76 96 h20 v14 h-20z",'url(#lilac)',2.5)+`<rect x="84" y="96" width="4" height="14" fill="#FFE680"/>`+
+       ink("M22 100 h16 v10 h-16z",'url(#red)',2.5)+`<rect x="28" y="100" width="4" height="10" fill="#FFE680"/>`;
+    // корона
+    const pulse=.5+.5*Math.sin(t*Math.PI*2);
+    o+=`<circle cx="60" cy="14" r="${14+4*pulse}" fill="url(#glowY)" opacity="${.6+.4*pulse}"/>`+
+      sticker("M47 20 L45 6 L53 12 L60 1 L67 12 L75 6 L73 20Z")+ink("M47 20 L45 6 L53 12 L60 1 L67 12 L75 6 L73 20Z",'url(#gold)',3)+
+      `<circle cx="60" cy="14" r="2.4" fill="#FF3B4E"/><circle cx="52" cy="16" r="1.6" fill="#7FE3FF"/><circle cx="68" cy="16" r="1.6" fill="#7FE3FF"/>`;
+    return o+spark(98,30,.4,'#fff',bump(t,.3,.9))+spark(20,46,.35,'#fff',bump(t,1.1,1.7));},
+
+  // 4. Могну-снеговик: покачивается, машет веткой, моргает, шарф развевается, корона
+  snowman:t=>{const sw=Math.sin(t*Math.PI), wave=Math.sin(t*Math.PI*4)*bump(t,.2,1), bl=bump(t,1.25,1.4)>.3?.1:1;
+    const head="M38 22 H82 Q94 22 94 34 V58 Q94 70 82 70 H38 Q26 70 26 58 V34 Q26 22 38 22Z", body="M36 90 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0Z";
+    const crown="M42 24 L40 8 L50 15 L60 3 L70 15 L80 8 L78 24Z";
+    const armL="M38 86 L16 74 M24 78 L18 68", armR=`M82 84 L${102+wave*2} ${66-wave*6} M${95+wave} ${72-wave*3} L${106+wave*2} ${74-wave*2}`;
+    const tail=`M72 72 L${80+sw*4} 100 L67 101 L62 76Z`;
+    const eye=x=>bl>.5?`<ellipse cx="${x}" cy="44" rx="4.6" ry="6" fill="${INK}"/><circle cx="${x+1.6}" cy="42" r="1.8" fill="#fff"/>`:`<path d="M${x-5} 45 q5 3 10 0" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    let o=`<g transform="translate(6 8) scale(.9)">`+shadow(60,114,30)+`<g transform="rotate(${3*sw} 60 114)">`;
+    o+=`<g stroke="#fff" stroke-width="12" stroke-linecap="round" fill="none"><path d="${armL}"/><path d="${armR}"/></g>`+sticker(body)+sticker(head)+sticker(tail)+`<g transform="rotate(${-5+3*sw} 60 22)">${sticker(crown)}</g>`;
+    o+=`<g stroke="${INK}" stroke-width="5.5" stroke-linecap="round" fill="none"><path d="${armL}"/><path d="${armR}"/></g><g stroke="#8A5524" stroke-width="2.5" stroke-linecap="round" fill="none"><path d="${armL}"/><path d="${armR}"/></g>`;
+    o+=ink(body,'url(#snow)')+`<path d="M72 74 a24 24 0 0 1 -4 34 a24 24 0 0 0 14 -24Z" fill="#AFC8EA" opacity=".5"/>`+
+      `<circle cx="60" cy="88" r="3.2" fill="${INK}"/><circle cx="60" cy="100" r="3.2" fill="${INK}"/><circle cx="61" cy="87" r="1" fill="#fff"/><circle cx="61" cy="99" r="1" fill="#fff"/>`;
+    o+=ink(head,'url(#snow)')+`<path d="M88 30 Q92 34 92 46 V58 Q92 68 82 68 H60 Q86 64 88 30Z" fill="#AFC8EA" opacity=".45"/>`+gloss(31,30,4,16,2,.9)+
+      `<circle cx="38" cy="56" r="7" fill="url(#blush)"/><circle cx="82" cy="56" r="7" fill="url(#blush)"/>`+eye(49)+eye(71)+
+      ink("M59 51 L86 56 L59 59Z",'url(#carrot)',2.5)+`<path d="M66 53 l2 3 M74 55 l1.5 2" stroke="#B5460E" stroke-width="1.4"/>`+
+      `<path d="M53 62 q7 3 14 0" stroke="${INK}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+    o+=ink(tail,'url(#red)',3)+`<path d="M${66+sw} 84 L${76+sw*2} 84 M${67+sw*1.5} 92 L${78+sw*3} 92" stroke="#fff" stroke-width="2.5" opacity=".8"/>`+
+      ink("M28 66 Q60 76 92 66 L92 74 Q60 86 28 74Z",'url(#red)',3)+`<path d="M40 72 v8 M52 74 v9 M68 74 v9 M80 72 v8" stroke="#fff" stroke-width="2.5" opacity=".75"/>`;
+    o+=`<g transform="rotate(${-5+3*sw} 60 22)">${ink(crown,'url(#gold)',3)}<circle cx="60" cy="17" r="2.4" fill="#FF3B4E"/><circle cx="50" cy="19" r="1.6" fill="#7FE3FF"/><circle cx="70" cy="19" r="1.6" fill="#7FE3FF"/></g>`;
+    o+=`</g>`;
+    for(let i=0;i<4;i++){const p=(t/2+i*.25)%1; o+=spark(12+i*30+Math.sin(p*7)*3,2+p*28,.28,'#fff',bump(p,0,1));}
+    return o+'</g>';},
+
+  // 5. Бокалы: чокаются — брызги игристого и вспышка, пузырьки поднимаются
+  cheers:t=>{const c=bump(t,.25,.65), a=12*c, sp=k(t,.45,1.1);
+    const bowl="M-12 -48 H12 L10 -12 Q0 0 -10 -12Z", liq="M-11 -36 H11 L9.4 -12.5 Q0 -2 -9.4 -12.5Z";
+    const glass=i=>{let g=`<path d="${bowl}" fill="#fff" stroke="#fff" stroke-width="11" stroke-linejoin="round"/><path d="M0 -4 V24" stroke="#fff" stroke-width="12"/><ellipse cx="0" cy="25" rx="14" ry="4" fill="#fff" stroke="#fff" stroke-width="10"/>`+
+      `<path d="M0 -4 V23" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><path d="M0 -4 V23" stroke="#E8F2FF" stroke-width="2.5"/>`+
+      `<ellipse cx="0" cy="25" rx="13" ry="3.6" fill="url(#glass)" stroke="${INK}" stroke-width="3"/>`+
+      `<path d="${bowl}" fill="#EAF4FF" stroke="none"/>`+`<path d="${liq}" fill="url(#fizz)"/>`+`<ellipse cx="0" cy="-36" rx="11" ry="2.5" fill="#FFF6C8"/>`;
+      for(let j=0;j<4;j++){const p=((t*.8+j*.27+i*.13)%1);g+=`<circle cx="${-5+j*3.5+Math.sin(p*8+j)*1.5}" cy="${-14-20*p}" r="${1.1+(j%2)*.5}" fill="#fff" opacity="${.9*(1-p)}"/>`;}
+      return g+`<path d="${bowl}" fill="url(#glass)" opacity=".35" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path d="M-7 -44 L-6 -18" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/>`;};
+    let o=shadow(60,108,40)+(c>0?`<circle cx="60" cy="30" r="${10+18*c}" fill="url(#glowY)" opacity="${c}"/>`:'');
+    o+=`<g transform="translate(${38+7*c} 80) rotate(${-16+a})">${glass(0)}</g><g transform="translate(${82-7*c} 80) rotate(${16-a})">${glass(1)}</g>`;
+    if(sp>0&&sp<1)for(let i=0;i<7;i++){const an=-Math.PI/2+(i-3)*.42, r=6+26*sp;o+=`<circle cx="${60+Math.cos(an)*r}" cy="${30+Math.sin(an)*r+14*sp*sp}" r="${2.6*(1-sp)+.8}" fill="${i%2?'#FFE680':'#fff'}" opacity="${1-sp}"/>`;}
+    return o+spark(60,24,.5+.7*c,'#FFF3B0',c)+spark(28,16,.35,'#fff',bump(t,.9,1.5))+spark(96,14,.35,'#fff',bump(t,1.2,1.8));},
+
+  // 6. Салют: ночное небо над заснеженным городком, залпы с хвостами и свечением
+  firework:t=>{const disc="M60 8 a52 52 0 1 0 .01 0Z";
+    let o=sticker(disc)+ink(disc,'url(#sky)')+`<clipPath id="fc"><path d="${disc}"/></clipPath><g clip-path="url(#fc)">`;
+    [[30,30],[84,24],[96,58],[22,62],[64,16],[46,46]].forEach(([x,y],i)=>o+=`<circle cx="${x}" cy="${y}" r="${.9+.6*Math.max(0,Math.sin(t*Math.PI*2+i*1.7))}" fill="#fff" opacity=".8"/>`);
+    const B=[[60,44,2,0],[36,36,3,.6],[84,40,5,1.15]];
+    for(const [x,y,c,d] of B){const tt=(t-d+2)%2, rise=k(tt,0,.35), p=k(tt,.35,1.15), f=1-k(tt,.85,1.25);
+      if(tt<.35){o+=`<path d="M${x} ${112-(112-y)*rise} v${10}" stroke="#FFE680" stroke-width="2.5" stroke-linecap="round"/><circle cx="${x}" cy="${112-(112-y)*rise}" r="2" fill="#fff"/>`;continue;}
+      if(f<=0)continue; const e=1-Math.pow(1-p,3);
+      o+=`<circle cx="${x}" cy="${y}" r="${30*e}" fill="url(#h${c})" opacity="${.55*f}"/>`;
+      for(let i=0;i<12;i++){const an=i*Math.PI/6+.2, r=24*e, gy=6*p*p, x1=x+Math.cos(an)*r*.55, y1=y+Math.sin(an)*r*.55+gy*.5, x2=x+Math.cos(an)*r, y2=y+Math.sin(an)*r+gy;
+        o+=`<path d="M${x1} ${y1} L${x2} ${y2}" stroke="url(#c${c})" stroke-width="3" stroke-linecap="round" opacity="${f}"/><circle cx="${x2}" cy="${y2}" r="1.8" fill="#fff" opacity="${f}"/>`;}
+      o+=`<circle cx="${x}" cy="${y}" r="${5*(1-p)}" fill="#fff" opacity="${f}"/>`;}
+    o+=`<path d="M4 90 Q30 78 56 88 Q84 98 116 82 V120 H4Z" fill="url(#snow)" stroke="${INK}" stroke-width="3"/>`+
+      `<path d="M28 84 h12 v-8 l6 -6 l6 6 v10Z" fill="#2B2470" stroke="${INK}" stroke-width="2"/><rect x="43" y="78" width="4" height="4" fill="#FFD447"/>`+
+      `<path d="M74 90 h14 v-10 l7 -7 l7 7 v12Z" fill="#2B2470" stroke="${INK}" stroke-width="2"/><rect x="91" y="82" width="5" height="5" fill="#FFD447"/>`;
+    return o+`</g>`+`<path d="${disc}" fill="none" stroke="${INK}" stroke-width="3.5"/>`+`<path d="M24 34 A44 44 0 0 1 52 16" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".35"/>`;},
+
+  // 7. «2027»: объёмные цифры прыгают по очереди, корона на семёрке, конфетти
+  y2027:t=>{const N=['2','0','2','7'], C=[5,1,3,2]; let o='';
+    for(let i=0;i<10;i++){const p=(t/2+i*.1)%1, x=8+i*11+Math.sin(p*6+i)*4, y=-6+p*60; o+=`<rect x="${x}" y="${y}" width="5" height="3" rx="1" fill="${['#FF3B4E','#FFC93C','#7FE3FF','#FF6BB5','#C8FF2E'][i%5]}" opacity="${bump(p,0,1)}" transform="rotate(${p*400+i*40} ${x+2.5} ${y+1.5})"/>`;}
+    const pos=N.map((n,i)=>[20.5+i*26.3, 80-12*bump(t,.1+i*.16,.5+i*.16)]);
+    const tx=(n,x,y,fill,extra)=>`<text x="${x}" y="${y}" text-anchor="middle" font-family="Unb" font-weight="900" font-size="31" ${extra} fill="${fill}">${n}</text>`;
+    N.forEach((n,i)=>{const [x,y]=pos[i];o+=tx(n,x,y+3,'#fff','stroke="#fff" stroke-width="12" stroke-linejoin="round"');});
+    N.forEach((n,i)=>{const [x,y]=pos[i], col=['#FF3B4E','#FFC93C','#7FE3FF','#FF6BB5','#B79CFF','#C8FF2E'][C[i]];
+      o+=tx(n,x,y+3.5,shade(col),`stroke="${INK}" stroke-width="3" stroke-linejoin="round" paint-order="stroke"`)+tx(n,x,y,`url(#c${C[i]})`,`stroke="${INK}" stroke-width="3" stroke-linejoin="round" paint-order="stroke"`)+
+        `<path d="M${x-6} ${y-19} q3 -3 7 -3" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".85"/>`;});
+    const ch=bump(t,.58,.98), cy=42-12*ch-6*bump(t,1.1,1.4), cr="M-13 8 L-15 -8 L-6 -1 L0 -13 L6 -1 L15 -8 L13 8Z";
+    o+=`<g transform="translate(99 ${cy}) rotate(${16-8*ch}) scale(.85)"><circle r="${16}" fill="url(#glowY)" opacity="${.5+.5*ch}"/>${sticker(cr)}${ink(cr,'url(#gold)',3)}<circle cy="1" r="2.4" fill="#FF3B4E"/><circle cx="-8" cy="3" r="1.4" fill="#7FE3FF"/><circle cx="8" cy="3" r="1.4" fill="#7FE3FF"/></g>`;
+    return o+spark(14,40,.45,'#fff',bump(t,1,1.6));},
+
+  // 8. Гирлянда: стеклянные лампочки на проводе загораются по очереди и светятся
+  lights:t=>{const wire="M2 26 Q32 56 60 36 Q88 16 118 42";
+    const P=[[18,38,0],[44,44,5],[72,30,1],[100,30,2]];
+    let o=`<path d="${wire}" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"/>`;
+    P.forEach(([x,y],i)=>{const a=5*Math.sin(t*Math.PI-i);o+=`<g transform="rotate(${a} ${x} ${y})"><path d="M${x} ${y+7} C${x+11} ${y+7} ${x+12} ${y+22} ${x+9} ${y+28} Q${x} ${y+38} ${x-9} ${y+28} C${x-12} ${y+22} ${x-11} ${y+7} ${x} ${y+7}Z" fill="#fff" stroke="#fff" stroke-width="10" stroke-linejoin="round"/><rect x="${x-6}" y="${y-2}" width="12" height="11" rx="3" fill="#fff" stroke="#fff" stroke-width="9"/></g>`;});
+    o+=`<path d="${wire}" stroke="${INK}" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="${wire}" stroke="#2E7D46" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+    P.forEach(([x,y,c],i)=>{const on=Math.max(0,Math.sin(t*Math.PI*2-i*Math.PI/2)), a=5*Math.sin(t*Math.PI-i);
+      const bulb=`M${x} ${y+7} C${x+11} ${y+7} ${x+12} ${y+22} ${x+9} ${y+28} Q${x} ${y+38} ${x-9} ${y+28} C${x-12} ${y+22} ${x-11} ${y+7} ${x} ${y+7}Z`;
+      o+=`<g transform="rotate(${a} ${x} ${y})"><circle cx="${x}" cy="${y+24}" r="${12+12*on}" fill="url(#h${c})" opacity="${.25+.75*on}"/>`+
+        ink(bulb,`url(#b${c})`,3)+`<path d="${bulb}" fill="${INK}" opacity="${.22*(1-on)}"/>`+
+        `<path d="M${x-5} ${y+14} Q${x-7} ${y+22} ${x-4} ${y+28}" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".9"/>`+
+        ink(`M${x-6} ${y-2} H${x+6} V${y+8} Q${x} ${y+10} ${x-6} ${y+8}Z`,'url(#goldH)',2.5)+`<path d="M${x-6} ${y+2} H${x+6} M${x-6} ${y+5} H${x+6}" stroke="#A86A04" stroke-width="1.2"/></g>`;});
+    return `<g transform="translate(0 14)">${o}</g>`+spark(104,98,.4,'#fff',bump(t,.4,1))+spark(30,104,.35,'#fff',bump(t,1.2,1.8));},
+
+  // 9. Снежинка: ледяной кристалл с гранями, дышит, по лучам бежит блеск, искры на кончиках
+  flake:t=>{const sc=1+.035*Math.sin(t*Math.PI), rot=4*Math.sin(t*Math.PI);
+    const arm="M57.6 58 L57.2 22 L60 11 L62.8 22 L62.4 58Z M59 36 L47 25 L44 20 L49 22 L61 33Z M61 36 L73 25 L76 20 L71 22 L59 33Z M59.5 47 L51 40 L49 36 L53 37.5 L60.5 44.5Z M60.5 47 L69 40 L71 36 L67 37.5 L59.5 44.5Z";
+    const arms=(f)=>[0,1,2,3,4,5].map(i=>`<path transform="rotate(${i*60} 60 60)" d="${arm}" ${f}/>`).join('');
+    let o=`<g transform="translate(60 60) rotate(${rot}) scale(${sc}) translate(-60 -60)">`+
+      arms(`fill="#fff" stroke="#fff" stroke-width="10" stroke-linejoin="round"`)+arms(`fill="url(#ice)" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"`)+
+      [0,1,2,3,4,5].map(i=>`<path transform="rotate(${i*60} 60 60)" d="M60 56 V16" stroke="#fff" stroke-width="1.4" opacity=".85"/>`).join('');
+    const hex=[0,1,2,3,4,5].map(i=>{const a=i*Math.PI/3+Math.PI/6;return `${60+11*Math.cos(a)} ${60+11*Math.sin(a)}`;}).join(' L');
+    o+=ink(`M${hex}Z`,'url(#ice)',2.6)+`<circle cx="60" cy="60" r="5.5" fill="url(#b5)" stroke="${INK}" stroke-width="2"/>`;
+    for(let i=0;i<6;i++){const p=bump((t*1.5+i/6)%1,0,.35);if(p>0){const a=-Math.PI/2+i*Math.PI/3;o+=spark(60+50*Math.cos(a),60+50*Math.sin(a),.45*p,'#fff',p);}}
+    return o+`</g>`+spark(104,18,.45,'#BDF1FF',bump(t,.3,.9))+spark(16,104,.4,'#fff',bump(t,1.1,1.7));},
+
+  // 10. Коробка дня: сиреневая с лаймовой лентой, трясётся, на ней светится монетка «?»
+  box:t=>{const sh=Math.sin(t*Math.PI*10)*bump(t,0,.8)*5, hop=bump(t,.85,1.2), q=bump(t,1.1,1.7);
+    const body="M24 58 H96 V100 Q96 108 88 108 H32 Q24 108 24 100Z", lidP="M17 42 Q17 38 21 38 H99 Q103 38 103 42 V56 Q103 60 99 60 H21 Q17 60 17 56Z";
+    const bow="M60 38 C48 18 28 20 32 32 C34 38 46 40 60 38Z M60 38 C72 18 92 20 88 32 C86 38 74 40 60 38Z";
+    let o=shadow(60,112,40*(1-.2*hop))+`<g transform="translate(0 ${-8*hop}) rotate(${sh} 60 108)">`;
+    o+=sticker(body)+`<g transform="translate(0 ${-6*hop})">${sticker(lidP)}${sticker(bow)}</g>`;
+    o+=ink(body,'url(#lilac)')+`<path d="M84 60 H96 V100 Q96 108 88 108 H84Z" fill="#3B2490" opacity=".3"/>`+
+      [[32,68],[78,70],[88,96],[34,98]].map(([x,y])=>spark(x,y,.3,'#fff',.6)).join('')+
+      ink("M24 76 H96 V88 H24Z",'url(#lime)',3)+ink("M53 58 H67 V108 H53Z",'url(#limeH)',3)+gloss(29,63,4,30,2,.45);
+    o+=`<g transform="translate(60 82) scale(${1+.18*q})"><circle r="${13+8*q}" fill="url(#glowY)" opacity="${.4+.6*q}"/><circle r="11" fill="url(#gold)" stroke="${INK}" stroke-width="3"/><circle r="7.5" fill="none" stroke="#C97E06" stroke-width="1.2"/>`+
+      `<text y="5.5" text-anchor="middle" font-family="Unb" font-weight="900" font-size="15" fill="${INK}">?</text></g>`;
+    o+=`<g transform="translate(0 ${-6*hop})">`+ink(lidP,'url(#lilacL)')+
+      `<path d="M19 40 Q19 36 24 36 H96 Q101 36 101 40 Q101 45 96 44 Q92 48 88 44 Q83 49 78 44 Q72 47 66 44 H54 Q48 48 42 44 Q36 49 31 44 Q26 48 22 44 Q19 44 19 40Z" fill="url(#snow)" stroke="${INK}" stroke-width="2.5"/>`+
+      ink("M53 38 H67 V60 H53Z",'url(#limeH)',3)+ink(bow,'url(#lime)',3)+
+      `<path d="M37 27 C40 23 46 23 50 27" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>`+
+      ink("M54 31 Q60 28 66 31 V40 Q60 43 54 40Z",'url(#lime)',3)+`</g></g>`;
+    return o+spark(104,24,.5,'#fff',bump(t,.2,.8))+spark(14,30,.4,'#FFF3B0',bump(t,1,1.6));},
+
+  // 11. Кубок с «?»: золото с бликом, самоцветы, на подиуме; вспышка и конфетти
+  cup:t=>{const p=bump(t,.15,.6), g=k(t,.7,1.5);
+    const bowl="M30 16 H90 V42 Q90 72 60 76 Q30 72 30 42Z", hand="M32 24 H16 Q14 50 38 56 M88 24 H104 Q106 50 82 56";
+    const neck="M53 75 H67 L65 86 H55Z", base="M42 86 H78 Q80 86 80 88 V94 H40 V88 Q40 86 42 86Z", pl="M32 94 H88 Q92 94 92 98 V108 Q92 110 90 110 H30 Q28 110 28 108 V98 Q28 94 32 94Z";
+    let o=shadow(60,113,42)+(p>0?`<circle cx="60" cy="44" r="${30+14*p}" fill="url(#glowY)" opacity="${.7*p}"/>`:'');
+    o+=`<g transform="translate(60 60) scale(${1+.04*p}) translate(-60 -60)">`+
+      `<path d="${hand}" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round"/>`+sticker(bowl)+sticker(neck)+sticker(base)+sticker(pl)+
+      `<path d="${hand}" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="${hand}" fill="none" stroke="url(#goldH)" stroke-width="4.5" stroke-linecap="round"/>`+
+      ink(pl,'url(#plinth)')+`<rect x="46" y="99" width="28" height="7" rx="2" fill="url(#goldH)" stroke="${INK}" stroke-width="1.6"/>`+
+      ink(base,'url(#gold)',3)+ink(neck,'url(#goldH)',3)+ink(bowl,'url(#gold)')+
+      `<ellipse cx="60" cy="17" rx="29" ry="3.5" fill="#FFF6C8" stroke="${INK}" stroke-width="2.5"/>`+
+      `<path d="M37 24 V42 Q37 60 50 68" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>`+
+      `<path d="M84 26 V42 Q84 62 66 70" stroke="#B87406" stroke-width="3" fill="none" stroke-linecap="round" opacity=".45"/>`+
+      `<text x="60" y="57" text-anchor="middle" font-family="Unb" font-weight="900" font-size="28" fill="#A86A04" opacity=".7">?</text><text x="60" y="55.5" text-anchor="middle" font-family="Unb" font-weight="900" font-size="28" fill="${INK}">?</text>`+
+      `<circle cx="42" cy="30" r="3.2" fill="url(#b0)" stroke="${INK}" stroke-width="1.4"/><circle cx="78" cy="30" r="3.2" fill="url(#b2)" stroke="${INK}" stroke-width="1.4"/>`+
+      `<clipPath id="cc"><path d="${bowl}"/></clipPath><rect clip-path="url(#cc)" x="${-20+140*g}" y="0" width="12" height="90" fill="#fff" opacity=".55" transform="rotate(22 60 46)"/></g>`;
+    const cf=k(t,.25,1.3); if(cf>0&&cf<1)for(let i=0;i<8;i++){const an=-Math.PI/2+(i-3.5)*.38, r=20+34*cf, x=60+Math.cos(an)*r, y=40+Math.sin(an)*r+30*cf*cf;
+      o+=`<rect x="${x}" y="${y}" width="5" height="3" rx="1" fill="${['#FF3B4E','#7FE3FF','#C8FF2E','#FF6BB5'][i%4]}" opacity="${1-cf}" transform="rotate(${cf*500+i*45} ${x+2.5} ${y+1.5})"/>`;}
+    return o+spark(106,14,.55,'#fff',p)+spark(14,18,.45,'#FFF3B0',bump(t,1,1.6));},
+
+  // 12. «Сугроб»: игровое поле с конфетными блоками, падает блок, ряд вспыхивает и даёт +1
+  sugrob:t=>{const cs=22, x0=16, y0=36, panel="M22 28 H98 Q108 28 108 38 V98 Q108 108 98 108 H22 Q12 108 12 98 V38 Q12 28 22 28Z";
     const drop=k(t,.1,.6), flash=bump(t,.6,1.0), gone=k(t,1.0,1.3), back=k(t,1.6,1.95);
-    let o=`<rect x="${x0-6}" y="${y0-6}" width="${4*cs+12}" height="${3*cs+12}" rx="12" fill="#fff"/><rect x="${x0-3}" y="${y0-3}" width="${4*cs+6}" height="${3*cs+6}" rx="10" fill="#2A2066" stroke="${INK}" stroke-width="4"/>`;
-    const cell=(c,r,col,op=1)=>`<rect x="${x0+c*cs+2}" y="${y0+r*cs+2}" width="${cs-4}" height="${cs-4}" rx="5" fill="${col}" stroke="${INK}" stroke-width="2.5" opacity="${op}"/><rect x="${x0+c*cs+cs/2-2}" y="${y0+r*cs+2}" width="4" height="${cs-4}" fill="#fff" opacity="${.5*op}"/>`;
-    // верхние ряды — постоянные
-    o+=cell(0,0,LILAC)+cell(3,0,MINT)+cell(0,1,PINK)+cell(2,1,GOLD)+cell(3,1,RED);
-    // нижний ряд: три стоят, четвёртый падает; потом ряд вспыхивает и исчезает, и петля возвращает картинку
-    const rowOp=gone>0?Math.max(back,1-gone):1;
-    for(const c of [0,1,3]) o+=flash>0&&gone===0?`<rect x="${x0+c*cs+2}" y="${y0+2*cs+2}" width="${cs-4}" height="${cs-4}" rx="5" fill="#fff"/>`:cell(c,2,C[c],rowOp);
-    const fy=y0-20+(2*cs+20)*Math.pow(drop,2);
-    o+= flash>0&&gone===0?`<rect x="${x0+2*cs+2}" y="${y0+2*cs+2}" width="${cs-4}" height="${cs-4}" rx="5" fill="#fff"/>`:`<g opacity="${gone>0?back:1}">${cell(2,0,LIME).replace(new RegExp(`y="${y0+2}"`,'g'),`y="${fy+2}"`)}</g>`;
-    if(flash>0) o+=`<rect x="${x0-2}" y="${y0+2*cs-2}" width="${4*cs+4}" height="${cs+4}" rx="6" fill="${LIME}" opacity="${.35*flash}"/>`;
+    const cell=(c,y,col,op=1)=>op<=0?'':`<g opacity="${op}"><rect x="${x0+c*cs+2}" y="${y+2}" width="${cs-4}" height="${cs-4}" rx="5" fill="url(#c${col})" stroke="${INK}" stroke-width="2"/><rect x="${x0+c*cs+5}" y="${y+4.5}" width="${cs-10}" height="3.5" rx="1.75" fill="#fff" opacity=".7"/><rect x="${x0+c*cs+4}" y="${y+cs-7}" width="${cs-8}" height="2.5" rx="1.2" fill="#000" opacity=".18"/></g>`;
+    let o=shadow(60,113,44)+sticker(panel)+ink(panel,'url(#board)');
+    for(let r=0;r<3;r++)for(let c=0;c<4;c++)o+=`<rect x="${x0+c*cs+2}" y="${y0+r*cs+2}" width="${cs-4}" height="${cs-4}" rx="5" fill="#fff" opacity=".07"/>`;
+    o+=`<path d="M14 36 Q12 27 22 26 H98 Q108 27 106 36 Q102 40 98 36 Q93 41 87 36 Q81 40 75 36 Q69 41 62 36 Q56 40 50 36 Q44 41 38 36 Q32 40 26 36 Q20 41 14 36Z" fill="url(#snow)" stroke="${INK}" stroke-width="2.5"/>`;
+    o+=cell(0,y0,4)+cell(3,y0,2)+cell(0,y0+cs,3)+cell(2,y0+cs,1)+cell(3,y0+cs,0);
+    const rowOp=gone>0?Math.max(back,1-gone):1, lit=flash>0&&gone===0;
+    for(const c of [0,1,3]) o+=lit?`<rect x="${x0+c*cs+2}" y="${y0+2*cs+2}" width="${cs-4}" height="${cs-4}" rx="5" fill="#fff"/>`:cell(c,y0+2*cs,[0,1,0,2][c],rowOp);
+    const fy=y0-26+(2*cs+26)*Math.pow(drop,2);
+    o+=lit?`<rect x="${x0+2*cs+2}" y="${y0+2*cs+2}" width="${cs-4}" height="${cs-4}" rx="5" fill="#fff"/>`:cell(2,fy,5,gone>0?back:1);
+    if(flash>0)o+=`<rect x="${x0-4}" y="${y0+2*cs-4}" width="${4*cs+8}" height="${cs+8}" rx="8" fill="#C8FF2E" opacity="${.45*flash}" filter="url(#soft)"/>`+[0,1,2,3].map(c=>spark(x0+c*cs+cs/2,y0+2*cs+cs/2,.7*flash,'#fff',flash)).join('');
     const pt=k(t,.7,1.4);
-    return o+`<text x="98" y="${26-16*pt}" text-anchor="middle" font-family="Unb" font-weight="900" font-size="16" fill="${LIME}" stroke="${INK}" stroke-width="4" paint-order="stroke" opacity="${pt>0?1-pt:0}">+1</text>`;},
+    if(pt>0&&pt<1)o+=`<g transform="translate(96 ${24-16*pt})" opacity="${1-pt}"><text text-anchor="middle" font-family="Unb" font-weight="900" font-size="17" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round">+1</text><text text-anchor="middle" font-family="Unb" font-weight="900" font-size="17" fill="url(#c5)" stroke="${INK}" stroke-width="3" paint-order="stroke">+1</text></g>`;
+    return o;},
 };
-window.render=(n,t)=>{S.innerHTML=E[n](t%2);};
+window.render=(n,t)=>{S.innerHTML=DEFS+E[n](t%2);};
 window.NAMES=Object.keys(E);
 </script></body></html>

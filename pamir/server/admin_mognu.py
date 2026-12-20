@@ -128,6 +128,10 @@ async def _ensure(conn):
         text TEXT NOT NULL, button_text TEXT, button_action TEXT, scheduled_at TIMESTAMP, status TEXT NOT NULL,
         total INTEGER NOT NULL DEFAULT 0, sent INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0,
         finished_at TIMESTAMP)""")
+    # цвет кнопки рассылки (style кнопки Telegram: primary — синий, success — зелёный, danger — красный)
+    cols = {r[1] for r in await (await conn.execute("PRAGMA table_info(pamir_broadcasts)")).fetchall()}
+    if "button_style" not in cols:
+        await conn.execute("ALTER TABLE pamir_broadcasts ADD COLUMN button_style TEXT")
     await conn.execute("""CREATE TABLE IF NOT EXISTS pamir_user_clients (
         user_id INTEGER NOT NULL, client TEXT NOT NULL, version TEXT, first_seen TIMESTAMP NOT NULL, last_seen TIMESTAMP NOT NULL,
         PRIMARY KEY (user_id, client))""")
@@ -184,8 +188,10 @@ async def _telegram(chat_id, text, button=None):
     body = {"chat_id": chat_id, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True}
     if button:
         kind = "web_app" if len(button) > 2 and button[2] == "web_app" else "url"
-        body["reply_markup"] = {"inline_keyboard": [[{"text": button[0], "web_app": {"url": button[1]}} if kind == "web_app"
-                                                     else {"text": button[0], "url": button[1]}]]}
+        btn = {"text": button[0], "web_app": {"url": button[1]}} if kind == "web_app" else {"text": button[0], "url": button[1]}
+        if len(button) > 3 and button[3] in BUTTON_STYLES:
+            btn["style"] = button[3]   # цветная кнопка; старые приложения Telegram покажут её обычной
+        body["reply_markup"] = {"inline_keyboard": [[btn]]}
     async with aiohttp.ClientSession() as s:
         for attempt in range(3):
             async with s.post(f"{TG_API}/bot{token}/sendMessage", json=body,
@@ -196,6 +202,10 @@ async def _telegram(chat_id, text, button=None):
             desc = str(data.get("description", ""))
             if r.status == 429:
                 await asyncio.sleep(int((data.get("parameters") or {}).get("retry_after", 2)) + 1)
+                continue
+            kb = (body.get("reply_markup") or {}).get("inline_keyboard") or [[{}]]
+            if "style" in kb[0][0] and ("style" in desc.lower() or "button" in desc.lower()):
+                kb[0][0].pop("style")   # Telegram не принял цвет кнопки — та же кнопка без цвета
                 continue
             if "can't parse" in desc and "parse_mode" in body:
                 body.pop("parse_mode")
@@ -959,15 +969,19 @@ class BroadcastIn(BaseModel):
     test: bool = False
     button_text: str = ""
     button_action: str = ""
+    button_style: str = ""
     scheduled_at: str = ""
 
 
+BUTTON_STYLES = {"primary", "success", "danger"}
+
+
 def _button(b):
-    action = b.get("button_action")
+    action, style = b.get("button_action"), (b.get("button_style") or "")
     if b.get("button_text") and action in WEB_APP_BUTTONS:
-        return (b["button_text"][:40], WEB_APP_BUTTONS[action], "web_app")
+        return (b["button_text"][:40], WEB_APP_BUTTONS[action], "web_app", style)
     if b.get("button_text") and action in BUTTONS:
-        return (b["button_text"][:40], BUTTONS[action])
+        return (b["button_text"][:40], BUTTONS[action], "url", style)
     return None
 
 
@@ -980,6 +994,8 @@ async def broadcast_send(payload: BroadcastIn, admin=Depends(auth.current_admin)
         raise HTTPException(400, "Текст от 1 до 4000 символов")
     if payload.button_action and payload.button_action not in BUTTONS and payload.button_action not in WEB_APP_BUTTONS:
         raise HTTPException(400, "Неизвестная кнопка")
+    if payload.button_style and payload.button_style not in BUTTON_STYLES:
+        raise HTTPException(400, "Неизвестный цвет кнопки")
     if payload.test:
         ok, _ = await _telegram(_tg(admin), text, _button(payload.dict()))
         if not ok:
@@ -1000,9 +1016,10 @@ async def broadcast_send(payload: BroadcastIn, admin=Depends(auth.current_admin)
             raise HTTPException(409, "Предыдущая рассылка ещё идёт — дождись её окончания")
         total = await _scalar(conn, f"SELECT COUNT(*) FROM users u WHERE {REACHABLE} AND ({SEGMENTS[payload.segment]})")
         cur = await conn.execute(
-            """INSERT INTO pamir_broadcasts (created_at, admin_tg, segment, text, button_text, button_action, scheduled_at, status, total)
-               VALUES (?, ?, ?, ?, ?, ?, ?, 'scheduled', ?)""",
-            (_now(), _tg(admin), payload.segment, text, payload.button_text.strip()[:40], payload.button_action,
+            """INSERT INTO pamir_broadcasts (created_at, admin_tg, segment, text, button_text, button_action, button_style,
+                                            scheduled_at, status, total)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', ?)""",
+            (_now(), _tg(admin), payload.segment, text, payload.button_text.strip()[:40], payload.button_action, payload.button_style,
              (when or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M:%S"), total))
         await conn.commit()
         bid = cur.lastrowid

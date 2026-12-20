@@ -630,6 +630,10 @@ def _ensure_snow_tables(conn) -> None:
         "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (user_id, season, ref))"
     )
     conn.execute(
+        "CREATE TABLE IF NOT EXISTS mognu_deals (user_id INTEGER NOT NULL, season INTEGER NOT NULL, day TEXT NOT NULL, "
+        "item TEXT NOT NULL, ref TEXT NOT NULL, PRIMARY KEY (user_id, season, day))"
+    )
+    conn.execute(
         "CREATE TABLE IF NOT EXISTS mognu_gift_codes (code TEXT PRIMARY KEY, season INTEGER NOT NULL, "
         "from_user INTEGER NOT NULL, ref TEXT NOT NULL, days INTEGER NOT NULL, redeemed_by INTEGER, redeemed_at TIMESTAMP, "
         "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
@@ -924,6 +928,9 @@ def _shop_state(conn, user_id: int | None, start: datetime.date) -> list[dict[st
                     'bought': bought, 'left': left, 'blocked': reason})
         if item == deal:
             row.update(deal=True, old_price=cfg['price'], deal_off=DEAL_OFF)
+            if user_id and conn.execute("SELECT 1 FROM mognu_deals WHERE user_id = ? AND season = ? AND day = ?",
+                                        (user_id, season_year, _day_key())).fetchone():
+                row.update(blocked='deal_taken', deal_taken=True)
         out.append(row)
     return out
 
@@ -1040,6 +1047,9 @@ async def shop_buy(telegram_id: int, item: str) -> dict[str, Any]:
         ref = f'buy:bag:{_day_key()}:{n}' if item == 'bag' else f'buy:{item}:{n}'
         if not _snow_add(conn, uid, year, ref, -price):
             return {'ok': False, 'reason': 'busy'}
+        if item == _deal_item(start):   # товар дня — один раз в день по скидке, дальше до полуночи недоступен
+            conn.execute("INSERT OR IGNORE INTO mognu_deals (user_id, season, day, item, ref) VALUES (?, ?, ?, ?, ?)",
+                         (uid, year, _day_key(), item, ref))
         bag = None
         if item == 'bag':
             prize, value, rarity = _bag_roll(conn, year)
@@ -1092,6 +1102,7 @@ async def shop_buy(telegram_id: int, item: str) -> dict[str, Any]:
             conn.execute("DELETE FROM mognu_snow WHERE user_id = ? AND season = ? AND ref = ?", (uid, year, ref))
             conn.execute("DELETE FROM mognu_bag WHERE user_id = ? AND season = ? AND ref = ?", (uid, year, ref))
             conn.execute("DELETE FROM mognu_gift_codes WHERE from_user = ? AND season = ? AND ref = ?", (uid, year, ref))
+            conn.execute("DELETE FROM mognu_deals WHERE user_id = ? AND season = ? AND ref = ?", (uid, year, ref))
         return {'ok': False, 'reason': 'failed' if note == 'failed' else note}
     with get_db() as conn:
         extras = _snow_extras(conn, uid, start, state)

@@ -1,0 +1,247 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Unb;font-weight:700 900;src:url(../../../pamir-miniapp/assets/fonts/unbounded-latin.woff2)}
+@font-face{font-family:Unb;font-weight:700 900;src:url(../../../pamir-miniapp/assets/fonts/unbounded-cyrillic.woff2);unicode-range:U+0400-045F}
+@font-face{font-family:Onest;font-weight:400 800;src:url(../../../pamir-miniapp/assets/fonts/onest-latin.woff2)}
+@font-face{font-family:Onest;font-weight:400 800;src:url(../../../pamir-miniapp/assets/fonts/onest-cyrillic.woff2);unicode-range:U+0400-045F}
+html,body{margin:0;width:1080px;height:1350px;overflow:hidden;background:#0F0B22}
+</style></head><body><svg id="s" width="1080" height="1350" viewBox="0 0 1080 1350" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+// Гифка к посту «Новый год с Могну», версия 2 — с Лавкой (20 с, 1080×1350, без звука — Telegram крутит её как GIF).
+// 0–3 заголовок; 3–6.5 шаг 1 «открой кабинет» → четыре вкладки; 6.5–10 шаг 2 «коробка каждый день»;
+// 10–13.2 шаг 3 «снежинки и Сугроб»; 13.2–17 шаг 4 «Лавка»: мешок раскрывается, товары; 17–20 финал: рейтинг и розыгрыш.
+const DURATION=20;
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)), k=(t,a,b)=>cl((t-a)/(b-a),0,1), eo=x=>1-Math.pow(1-cl(x,0,1),3);
+const back=x=>{x=cl(x,0,1);const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const win=(t,a,b,f=.35)=>Math.min(k(t,a,a+f),1-k(t,b-f,b));       // плавно появиться в a и исчезнуть к b
+let sd=9;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const SNOW=[];for(let i=0;i<90;i++)SNOW.push([R()*1080,R()*1350,R()*3+1.2,R()*.6+.3,R()]);
+const CONF=[];for(let i=0;i<40;i++)CONF.push([R()*2-1,R(),R(),["#C8FF2E","#FFC93C","#B79CFF","#7FE3FF","#FF6B9A","#E5323F"][i%6]]);
+const BULB=["#E5323F","#FFC93C","#C8FF2E","#7FE3FF","#FF6FB5","#B79CFF"];
+const T=(x,y,s,txt,o={})=>`<text x="${x}" y="${y}" font-family="${o.f||'Unb'}" font-weight="${o.w||800}" font-size="${s}" fill="${o.c||'#fff'}" text-anchor="${o.a||'middle'}" opacity="${o.op??1}" letter-spacing="${o.ls??0}">${txt}</text>`;
+
+function flake(x,y,r,c,op){ // своя снежинка
+  let p='';for(let i=0;i<3;i++){const a=i*Math.PI/3;p+=`M${x-Math.cos(a)*r} ${y-Math.sin(a)*r}L${x+Math.cos(a)*r} ${y+Math.sin(a)*r}`;}
+  return `<path d="${p}" stroke="${c}" stroke-width="${r*.22}" stroke-linecap="round" opacity="${op}"/>`;
+}
+function mognu(x,y,s,mood,t){ // Могну в новогодней шапке; mood: cool | happy
+  const b=Math.sin(t*4)*4;
+  let o=`<g transform="translate(${x} ${y+b}) scale(${s})">`;
+  o+=`<rect x="-102" y="-86" width="204" height="204" rx="58" fill="#080418" opacity=".45"/>`;
+  o+=`<rect x="-102" y="-102" width="204" height="204" rx="58" fill="#fff"/><rect x="-90" y="-90" width="180" height="180" rx="48" fill="#C8FF2E"/>`;
+  // корона
+  o+=`<polygon points="36,-86 40,-128 58,-110 72,-140 80,-108 98,-122 92,-82" fill="#FFC93C" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>`;
+  // шапка
+  o+=`<g transform="rotate(-12)"><path d="M-80 -86 C-70 -150 -10 -178 40 -168 C66 -162 84 -146 92 -126 C72 -134 54 -130 46 -114 C40 -102 42 -92 46 -86 Z" fill="#E5323F" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>`+
+     `<rect x="-96" y="-98" width="150" height="34" rx="17" fill="#fff"/><circle cx="98" cy="-128" r="20" fill="#fff"/></g>`;
+  if(mood==='happy'){
+    o+=`<path d="M-58 -2 q18 -18 36 0 M22 -2 q18 -18 36 0" fill="none" stroke="#14102A" stroke-width="9" stroke-linecap="round"/>`+
+       `<path d="M-30 34 Q0 70 30 34 Z" fill="#14102A"/><circle cx="-62" cy="28" r="10" fill="#FF6FB5" opacity=".7"/><circle cx="62" cy="28" r="10" fill="#FF6FB5" opacity=".7"/>`;
+  } else {
+    o+=`<path d="M-70 -22 L-8 -22 L0 -6 L8 -22 L70 -22 L66 -10 L56 16 Q50 22 40 22 L22 22 Q12 22 10 12 L4 -4 L-4 -4 L-10 12 Q-12 22 -22 22 L-40 22 Q-50 22 -56 16 L-66 -10 Z" fill="#14102A"/>`+
+       `<path d="M-22 52 q24 16 48 -8" fill="none" stroke="#14102A" stroke-width="8" stroke-linecap="round"/>`;
+  }
+  return o+`</g>`;
+}
+function gift(x,y,s,c1,c2,lid){ // коробка с бантом; lid 0..1 — крышка улетает
+  let o=`<g transform="translate(${x} ${y}) scale(${s})">`;
+  o+=`<rect x="-60" y="-30" width="120" height="96" rx="14" fill="${c1}"/><rect x="-11" y="-30" width="22" height="96" fill="${c2}"/>`;
+  o+=`<g transform="translate(0 ${-lid*90}) rotate(${-lid*25})"><rect x="-70" y="-58" width="140" height="34" rx="10" fill="${c1}" stroke="#fff" stroke-width="5"/><rect x="-11" y="-58" width="22" height="34" fill="${c2}"/>`+
+     `<path d="M0 -58 C-26 -92 -56 -70 -36 -58 Z M0 -58 C26 -92 56 -70 36 -58 Z" fill="${c2}" stroke="#fff" stroke-width="4"/></g>`;
+  return o+`</g>`;
+}
+function phone(x,y,s,inner){
+  return `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-200" y="-360" width="400" height="720" rx="56" fill="#fff"/>`+
+    `<rect x="-188" y="-348" width="376" height="696" rx="46" fill="#140E32"/><rect x="-50" y="-336" width="100" height="22" rx="11" fill="#000"/>${inner}</g>`;
+}
+function finger(x,y,press){
+  return `<g transform="translate(${x} ${y}) scale(${1-press*.08})"><circle r="${30+press*26}" fill="#fff" opacity="${.35*press}"/>`+
+    `<path d="M-6 0 L-6 -58 Q-6 -72 6 -72 Q18 -72 18 -58 L18 -18 Q30 -26 40 -14 Q52 -22 60 -8 Q72 -14 76 4 L76 40 Q76 76 44 84 L6 84 Q-20 84 -32 60 L-56 18 Q-62 4 -48 0 Q-38 -4 -30 8 L-6 30 Z" fill="#FFD9B8" stroke="#14102A" stroke-width="6" stroke-linejoin="round"/></g>`;
+}
+function step(n,title,sub,t,a,b){ // заголовок шага
+  const v=win(t,a,b), y=200-(1-eo(k(t,a,a+.4)))*30;
+  return `<g opacity="${v}"><circle cx="150" cy="${y-18}" r="46" fill="#C8FF2E"/>${T(150,y,46,n,{c:'#14102A',w:900})}`+
+    `${T(220,y-28,50,title,{a:'start',w:900})}${T(222,y+26,30,sub,{a:'start',f:'Onest',w:600,c:'#CFC4FF'})}</g>`;
+}
+
+window.render=function(t){
+  let o=`<defs><radialGradient id="bg" cx=".3" cy=".1" r="1"><stop offset="0" stop-color="#4E30D8"/><stop offset=".45" stop-color="#22175A"/><stop offset="1" stop-color="#0C0920"/></radialGradient>
+  <radialGradient id="bg2" cx="1" cy="1" r=".8"><stop offset="0" stop-color="#0FA595" stop-opacity=".55"/><stop offset="1" stop-color="#0FA595" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gl"><stop offset="0" stop-color="#C8FF2E" stop-opacity=".45"/><stop offset=".6" stop-color="#C8FF2E" stop-opacity=".08"/><stop offset="1" stop-color="#C8FF2E" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gold"><stop offset="0" stop-color="#FFC93C" stop-opacity=".6"/><stop offset="1" stop-color="#FFC93C" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1080" height="1350" fill="url(#bg)"/><rect width="1080" height="1350" fill="url(#bg2)"/>`;
+  // гирлянда сверху
+  let g='M-20 40';for(let i=0;i<=12;i++)g+=` Q${i*90+45} ${92} ${i*90+90} 40`;o+=`<path d="${g}" stroke="#2A2260" stroke-width="5" fill="none"/>`;
+  for(let i=0;i<12;i++){const bx=i*90+45,by=66,on=.45+.55*Math.abs(Math.sin(t*3+i*1.3));
+    o+=`<circle cx="${bx}" cy="${by+8}" r="26" fill="${BULB[i%6]}" opacity="${.25*on}"/><ellipse cx="${bx}" cy="${by+8}" rx="11" ry="15" fill="${BULB[i%6]}" opacity="${on}"/><rect x="${bx-6}" y="${by-12}" width="12" height="9" rx="2" fill="#7A6FB0"/>`;}
+  // снег
+  for(const [x,y,r,sp,p] of SNOW){const yy=(y+t*60*sp*2)%1390-20, xx=x+Math.sin(t*1.2+p*9)*14;o+=`<circle cx="${xx}" cy="${yy}" r="${r}" fill="#fff" opacity="${.35+.45*p}"/>`;}
+
+  // ---- 0–3: заголовок
+  if(t<3.3){
+    const v=1-k(t,2.8,3.3), m=back(k(t,.2,.9));
+    o+=`<g opacity="${v}">`;
+    o+=`<circle cx="540" cy="760" r="${330+20*Math.sin(t*2.4)}" fill="url(#gl)"/>`;
+    o+=T(540,300,40,'НОВОГОДНИЙ СЕЗОН',{f:'Onest',w:700,c:'#C8FF2E',ls:6,op:k(t,.1,.5)});
+    o+=`<g transform="translate(540 430) scale(${eo(k(t,.3,.8))})">${T(0,0,92,'Новый год',{w:900})}${T(0,104,92,'с Могну',{w:900,c:'#C8FF2E'})}</g>`;
+    o+=mognu(540,820,1.45*m,'happy',t);
+    // конфетти
+    const cf=k(t,.8,2.8);
+    if(cf>0&&cf<1)for(const [dx,s,r,c] of CONF){const x=540+dx*520*eo(cf),y=760-380*eo(cf)*s+900*cf*cf;o+=`<rect x="${x}" y="${y}" width="16" height="26" rx="4" fill="${c}" transform="rotate(${r*720*cf} ${x} ${y})" opacity="${1-cf}"/>`;}
+    o+=T(540,1180,38,'Как это работает →',{f:'Onest',w:700,c:'#CFC4FF',op:k(t,1.4,1.9)});
+    o+=`</g>`;
+  }
+
+  // ---- 3–6.5: шаг 1 — открой кабинет
+  if(t>3&&t<6.8){
+    o+=step('1','Открой кабинет','раздел «Новый год с Могну»',t,3,6.8);
+    const v=win(t,3,6.8), ph=back(k(t,3.1,3.7));
+    let inner=`<rect x="-188" y="-300" width="376" height="70" fill="#1E1650"/>`+
+      `<circle cx="-140" cy="-265" r="24" fill="#C8FF2E"/>${T(-140,-256,26,'M',{c:'#14102A',w:900})}`+
+      `${T(-100,-272,26,'Mognu VPN',{a:'start',f:'Onest',w:700})}${T(-100,-242,20,'бот',{a:'start',f:'Onest',w:500,c:'#9C93C9'})}`+
+      `<rect x="-160" y="-190" width="270" height="110" rx="22" fill="#2A2066"/>${T(-140,-148,24,'С Новым годом! 🎄',{a:'start',f:'Onest',w:600}).replace('🎄','')}`+
+      `<rect x="-140" y="-128" width="200" height="12" rx="6" fill="#4A3E92"/><rect x="-140" y="-106" width="150" height="12" rx="6" fill="#4A3E92"/>`;
+    const press=bumpP(t,5.0,5.6);
+    inner+=`<rect x="-170" y="250" width="340" height="74" rx="37" fill="${press>.5?'#C8FF2E':'#3A6BFF'}"/>`+
+      `${T(0,298,30,'Кабинет',{f:'Onest',w:800,c:press>.5?'#14102A':'#fff'})}`;
+    // после нажатия — открывается кабинет
+    const op=k(t,5.5,6.0);
+    if(op>0){
+      const tabs=['Календарь','Сугроб','Лавка','Рейтинг'], hi=Math.min(3,Math.floor(k(t,5.9,6.7)*4));
+      inner+=`<g opacity="${op}"><rect x="-188" y="-348" width="376" height="696" rx="46" fill="#140E32"/>`+
+        `${T(-160,-250,23,'Новый год с Могну',{a:'start',w:900})}<rect x="-168" y="-222" width="336" height="52" rx="16" fill="#fff" opacity=".08"/>`;
+      tabs.forEach((n,i)=>{const x=-126+i*84;inner+=(i===hi?`<rect x="${x-40}" y="-216" width="80" height="40" rx="12" fill="#C8FF2E"/>`:'')+T(x,-189,15,n,{f:'Onest',w:800,c:i===hi?'#14102A':'#CFC4FF'});});
+      inner+=`${T(-160,-120,18,'АДВЕНТ-КАЛЕНДАРЬ',{a:'start',f:'Onest',w:700,c:'#9C93C9',ls:2})}${T(-162,-40,96,'12',{a:'start',w:900})}${T(-160,0,21,'дней до Нового года',{a:'start',w:900})}`;
+      for(let i=0;i<6;i++){const cx=-112+(i%3)*112,cy=90+Math.floor(i/3)*112;inner+=i===0?`<rect x="${cx-48}" y="${cy-48}" width="96" height="96" rx="20" fill="#C8FF2E"/>${T(cx,cy+12,34,20+i,{c:'#14102A',w:900})}`
+        :`<rect x="${cx-48}" y="${cy-48}" width="96" height="96" rx="20" fill="#fff" opacity=".07"/>${T(cx,cy+12,34,20+i,{c:'#fff',op:.45,w:900})}`;}
+      inner+=`</g>`;
+    }
+    o+=`<g opacity="${v}">`+phone(540,780,1.3*ph,inner);
+    const fx=540+140*ph, fy=780+390*ph+40;
+    o+=finger(fx+(1-k(t,4.4,5.0))*160,fy+(1-k(t,4.4,5.0))*120,press)+`</g>`;
+    o+=T(540,1290,32,'или сайт mognu.app — работает и без VPN',{f:'Onest',w:600,c:'#CFC4FF',op:v*k(t,5.6,6.0)});
+  }
+
+  // ---- 6.5–10: шаг 2 — коробка каждый день
+  if(t>6.5&&t<10.3){
+    o+=step('2','Открывай коробку','каждый день с 20 по 31 декабря',t,6.5,10.3);
+    const v=win(t,6.5,10.3);
+    o+=`<g opacity="${v}">`;
+    // сетка календаря
+    for(let i=0;i<12;i++){
+      const cx=255+(i%4)*190, cy=380+Math.floor(i/4)*190, day=20+i, today=day===21, done=day===20;
+      const pop=back(k(t,6.6+i*.05,7.0+i*.05));
+      o+=`<g transform="translate(${cx} ${cy}) scale(${pop})">`;
+      if(today){ const pulse=1+.05*Math.sin(t*8); o+=`<g transform="scale(${pulse})"><rect x="-80" y="-80" width="160" height="160" rx="30" fill="#C8FF2E"/>${T(0,10,52,day,{c:'#14102A',w:900})}${T(0,52,18,'ОТКРЫТЬ',{f:'Onest',w:800,c:'#14102A',ls:2})}</g>`; }
+      else if(done) o+=`<rect x="-80" y="-80" width="160" height="160" rx="30" fill="#C8FF2E" opacity=".12" stroke="#C8FF2E" stroke-opacity=".5" stroke-width="3"/>${T(0,0,40,day,{c:'#9C93C9',w:900})}${T(0,44,22,'✓',{f:'Onest',c:'#C8FF2E'})}`;
+      else o+=`<rect x="-80" y="-80" width="160" height="160" rx="30" fill="#fff" opacity=".06" stroke="#fff" stroke-opacity=".18" stroke-width="3"/>${T(0,14,52,day,{c:'#fff',op:.45,w:900})}`;
+      o+=`</g>`;
+    }
+    // тап по 21 и коробка открывается в центре
+    const tap=bumpP(t,8.0,8.5), open=k(t,8.4,9.2);
+    o+=finger(445+60,380+60+(1-k(t,7.6,8.0))*200,tap);
+    if(open>0){
+      o+=`<rect width="1080" height="1350" fill="#0C0920" opacity="${.7*open}"/>`;
+      o+=`<circle cx="540" cy="820" r="${260*open}" fill="url(#gold)"/>`;
+      o+=gift(540,880,1.9*back(k(t,8.4,8.8)),'#E5323F','#FFC93C',k(t,8.8,9.3));
+      const q=back(k(t,9.0,9.5));
+      o+=`<g transform="translate(540 700) scale(${q})"><circle r="80" fill="#C8FF2E"/>${T(0,32,96,'?',{c:'#14102A',w:900})}</g>`;
+      o+=T(540,1120,40,'Что внутри — сюрприз!',{w:900,op:k(t,9.2,9.5)});
+      o+=T(540,1175,30,'не пропускай: пропущенная коробка сгорает',{f:'Onest',w:600,c:'#CFC4FF',op:k(t,9.3,9.6)});
+    }
+    o+=`</g>`;
+  }
+
+  // ---- 10–13.2: шаг 3 — снежинки и Сугроб
+  if(t>10&&t<13.5){
+    o+=step('3','Копи снежинки','коробки, серия дней, друзья, игра',t,10,13.5);
+    const v=win(t,10,13.5);
+    o+=`<g opacity="${v}">`;
+    // счётчик снежинок
+    const n=Math.round(eo(k(t,10.3,12.8))*236);
+    o+=`<g transform="translate(540 380)">${flake(-110,-32,44,'#C8FF2E',1)}${T(-50,0,104,n,{w:900,a:'start'})}</g>`;
+    // мини-поле «Сугроба»: ряд собирается и вспыхивает
+    const bx=300,by=500,cs=60;
+    const fill=["ff.ffff.","f..ff.f.",".ff..fff","fffffff.","f.f..ff.","..ff.f.f"];
+    const flash=k(t,11.6,11.9), gone=k(t,11.9,12.3), drop=eo(k(t,10.9,11.6));
+    o+=`<rect x="${bx-14}" y="${by-14}" width="${8*cs+24}" height="${6*cs+24}" rx="24" fill="#fff" opacity=".06"/>`;
+    for(let r=0;r<6;r++)for(let c=0;c<8;c++){
+      let on=fill[r][c]==='f'; const row3=r===3;
+      const x=bx+c*cs, y=by+r*cs;
+      if(row3&&c===7){ // падающий подарок, который собирает ряд
+        const yy=by-200+(y-by+200)*drop; o+=`<rect x="${x+3}" y="${yy+3}" width="${cs-6}" height="${cs-6}" rx="9" fill="#FF6FB5"/><rect x="${x+cs/2-4}" y="${yy+3}" width="8" height="${cs-6}" fill="#fff" opacity=".5"/>`; if(gone>0) continue; else continue; }
+      if(row3&&gone>0){ o+=`<rect x="${x+3}" y="${y+3}" width="${cs-6}" height="${cs-6}" rx="9" fill="#fff" opacity="${.06+(1-gone)*.6}"/>`; continue; }
+      const col=["#E5323F","#FFC93C","#A6E800","#7B55FF","#14B8A6","#FF6FB5"][(r*3+c)%6];
+      o+= on ? `<rect x="${x+3}" y="${y+3}" width="${cs-6}" height="${cs-6}" rx="9" fill="${row3&&flash>0?'#fff':col}"/><rect x="${x+cs/2-4}" y="${y+3}" width="8" height="${cs-6}" fill="#fff" opacity=".45"/>`
+             : `<rect x="${x+3}" y="${y+3}" width="${cs-6}" height="${cs-6}" rx="9" fill="#fff" opacity=".06"/>`;
+    }
+    if(flash>0){ const p=k(t,11.7,12.6); o+=T(540,by+3*cs-20-60*p,56,'+160',{w:900,c:'#C8FF2E',op:1-p})+T(800,by-10-40*p,44,'+1',{w:900,op:1-p})+flake(860,by-26-40*p,20,'#C8FF2E',1-p); }
+    o+=T(540,by+6*cs+80,38,'«Сугроб» — игра в кабинете',{w:900});
+    o+=T(540,by+6*cs+130,30,'1 снежинка за каждые 100 очков',{f:'Onest',w:600,c:'#CFC4FF'});
+    // лавка
+    o+=T(540,by+6*cs+190,30,'ещё — за серию дней, друзей и оплаты',{f:'Onest',w:600,c:'#CFC4FF'});
+    o+=`</g>`;
+  }
+
+  // ---- 13.2–17: шаг 4 — Лавка: мешок трясётся, раскрывается, вылетает легендарный приз; ниже товары
+  if(t>13.2&&t<17.3){
+    o+=step('4','Трать в Лавке','снежинки → подарки',t,13.2,17.3);
+    const v=win(t,13.2,17.3);
+    o+=`<g opacity="${v}">`;
+    const open=k(t,14.6,14.8), card=back(k(t,14.7,15.3));
+    o+=`<circle cx="540" cy="600" r="${(open>0?340:200)+20*Math.sin(t*3)}" fill="url(#gold)" opacity="${.5+.5*open}"/>`;
+    if(open>0){let rays='';for(let i=0;i<18;i++){const a=i*20+t*12;rays+=`<path transform="translate(540 600) rotate(${a})" d="M-14 0 L0 -560 L14 0Z" fill="#FFE27A" opacity=".08"/>`;}o+=rays;}
+    // мешок
+    const sh=open>0?0:Math.sin(t*28)*7*k(t,13.6,14.0), sy=open>0?820+120*eo(k(t,14.6,15.0)):580, ss=open>0?1.4:3;
+    o+=`<g transform="translate(540 ${sy}) rotate(${sh}) scale(${ss}) translate(-60 -64)">${open>0?sackOpen():sack()}</g>`;
+    if(open===0) o+=T(540,900,40,'Мешок Деда Могну',{w:900,op:k(t,13.5,13.8)})+T(540,950,28,'случайный подарок · до 3 в день',{f:'Onest',w:600,c:'#CFC4FF',op:k(t,13.6,13.9)});
+    // легендарная карточка
+    if(card>0){
+      o+=`<g transform="translate(540 ${560-40*(1-card)}) rotate(-3) scale(${card})"><rect x="-190" y="-200" width="380" height="380" rx="40" fill="#FFC93C" stroke="#fff" stroke-width="8"/>`+
+        `<rect x="-190" y="-200" width="380" height="190" rx="40" fill="#FFF1A6" opacity=".55"/>`+
+        `${T(0,-150,20,'ЛЕГЕНДАРНЫЙ!',{f:'Onest',w:800,c:'#2A1700',ls:4})}${cup(0,-40,1.1)}${T(0,110,48,'Месяц',{w:900,c:'#2A1700'})}${T(0,160,48,'бесплатно',{w:900,c:'#2A1700'})}</g>`;
+      const cf=k(t,14.7,16.8);
+      if(cf>0&&cf<1)for(const [dx,s2,r,c] of CONF){const x=540+dx*520*eo(cf),y=520-300*eo(cf)*s2+900*cf*cf;o+=`<rect x="${x}" y="${y}" width="16" height="26" rx="4" fill="${c}" transform="rotate(${r*720*cf} ${x} ${y})" opacity="${1-cf}"/>`;}
+    }
+    // товары
+    const items=[['Товар дня','−30% до полуночи','#C8FF2E','#14102A'],['Месяц Могну','всего 3 на всех','#FFC93C','#2A1700'],['+7 дней другу','ссылка-подарок','#FF6FB5','#fff'],['Золотое имя','с короной в рейтинге','#7B55FF','#fff']];
+    items.forEach(([a,b2,bg,fg],i)=>{const p=back(k(t,15.4+i*.18,15.8+i*.18)), x=290+(i%2)*500, y=1060+Math.floor(i/2)*120;
+      o+=`<g transform="translate(${x} ${y}) scale(${p})"><rect x="-235" y="-50" width="470" height="100" rx="26" fill="${bg}"/>${T(-205,-4,32,a,{a:'start',w:900,c:fg})}${T(-205,32,22,b2,{a:'start',f:'Onest',w:700,c:fg,op:.8})}</g>`;});
+    o+=`</g>`;
+  }
+
+  // ---- 17–20: финал — рейтинг и розыгрыш
+  if(t>17){
+    const v=k(t,17,17.4);
+    o+=`<g opacity="${v}">`;
+    o+=T(540,250,40,'1 ЯНВАРЯ',{f:'Onest',w:800,c:'#C8FF2E',ls:6});
+    o+=T(540,340,68,'Топ-3 по снежинкам —',{w:900})+T(540,420,68,'подписка на год',{w:900,c:'#FFC93C'});
+    const rows=[['1','alina','2 480',true],['2','Игрок #12','1 930',false],['3','Ты','1 870',true]], medal=['#FFC93C','#D9DDE8','#E3A06B'];
+    rows.forEach(([pl,nm,val,gold],i)=>{const p=back(k(t,17.4+i*.2,17.8+i*.2)), y=540+i*118;
+      o+=`<g transform="translate(540 ${y}) scale(${p})"><rect x="-380" y="-48" width="760" height="96" rx="26" fill="${i===2?'#C8FF2E':'#fff'}" opacity="${i===2?.16:.07}"/>`+
+        `<circle cx="-320" cy="0" r="30" fill="${medal[i]}"/>${T(-320,12,32,pl,{c:'#14102A',w:900})}`+
+        (gold?crown(-250,-4,.55):'')+T(gold?-205:-260,12,36,nm,{a:'start',f:'Onest',w:800,c:gold?'#FFD447':'#fff'})+
+        T(330,12,36,val+' ❄',{a:'end',w:900,c:i===2?'#C8FF2E':'#fff'}).replace(' ❄','')+flake(352,0,16,i===2?'#C8FF2E':'#fff',1)+`</g>`;});
+    o+=T(540,960,40,'+ ещё 3 подписки на год',{w:900,op:k(t,18.2,18.5)})+T(540,1010,30,'разыграем по билетам',{f:'Onest',w:600,c:'#CFC4FF',op:k(t,18.3,18.6)});
+    o+=T(540,1130,40,'@pamirlink_bot · mognu.app',{f:'Onest',w:800,c:'#fff',op:k(t,18.6,18.9)});
+    o+=mognu(880,1230,.55,'cool',t);
+    o+=`</g>`;
+  }
+  document.getElementById('s').innerHTML=o;
+};
+function sack(){return `<circle cx="60" cy="64" r="56" fill="#FFD447" opacity=".18"/>`+
+  `<path d="M36 46 C14 64 14 110 60 112 C106 110 106 64 84 46Z" fill="#E8283E" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>`+
+  `<path d="M30 70 C28 90 36 104 52 108" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".45"/>`+
+  `<path d="M44 34 C36 16 52 8 60 18 C68 8 84 16 76 34Z" fill="#FF6B78" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>`+
+  `<path d="M38 44 Q60 54 82 44 L80 34 Q60 42 40 34Z" fill="#FFC93C" stroke="#1A1233" stroke-width="2.5"/><circle cx="60" cy="44" r="6" fill="#FFC93C" stroke="#1A1233" stroke-width="2"/>`+
+  `<circle cx="60" cy="84" r="13" fill="#FFC93C" stroke="#1A1233" stroke-width="3"/><text x="60" y="91" text-anchor="middle" font-family="Unb" font-weight="900" font-size="19" fill="#1A1233">?</text>`;}
+function sackOpen(){return `<path d="M30 52 C10 70 16 110 60 112 C104 110 110 70 90 52Z" fill="#E8283E" stroke="#fff" stroke-width="6"/>`+
+  `<path d="M22 52 Q60 30 98 52 Q60 66 22 52Z" fill="#4A0816" stroke="#fff" stroke-width="5"/><ellipse cx="60" cy="50" rx="30" ry="7" fill="#FFE680"/>`+
+  `<path d="M24 54 Q60 70 96 54 L96 62 Q60 78 24 62Z" fill="#FFC93C" stroke="#1A1233" stroke-width="2.5"/>`;}
+function cup(x,y,s){return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-60 -60 H60 V-20 Q60 40 0 50 Q-60 40 -60 -20Z" fill="#FFD447" stroke="#1A1233" stroke-width="6"/>`+
+  `<path d="M-60 -44 H-90 Q-92 4 -48 12 M60 -44 H90 Q92 4 48 12" fill="none" stroke="#1A1233" stroke-width="10"/><path d="M-60 -44 H-90 Q-92 4 -48 12 M60 -44 H90 Q92 4 48 12" fill="none" stroke="#FFD447" stroke-width="5"/>`+
+  `<rect x="-14" y="48" width="28" height="22" fill="#FFD447" stroke="#1A1233" stroke-width="5"/><rect x="-44" y="68" width="88" height="22" rx="6" fill="#4B3A9E" stroke="#1A1233" stroke-width="5"/>`+
+  `<text x="0" y="12" text-anchor="middle" font-family="Unb" font-weight="900" font-size="54" fill="#1A1233">?</text></g>`;}
+function crown(x,y,s){return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-36 24 L-42 -22 L-18 -2 L0 -36 L18 -2 L42 -22 L36 24Z" fill="#FFD447" stroke="#1A1233" stroke-width="5" stroke-linejoin="round"/><circle cy="8" r="6" fill="#E5323F"/></g>`;}
+function bumpP(t,a,b){return Math.sin(Math.PI*k(t,a,b));}
+window.DURATION=DURATION;
+</script></body></html>

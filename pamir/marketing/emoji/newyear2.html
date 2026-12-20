@@ -1,0 +1,134 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Unb;font-weight:700 900;src:url(../../../../pamir-miniapp/assets/fonts/unbounded-latin.woff2)}
+html,body{margin:0;background:transparent}
+</style></head><body><svg id="s" width="100" height="100" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+// Новогодние эмодзи Mognu, версия 2: объём (градиенты, блики, тени), больше деталей.
+// Белая «наклейка» по краю и тёмная тонкая обводка — как во всём наборе. Петля 2 с. Рендер — render-newyear.js.
+const INK="#1A1233";
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)), k=(t,a,b)=>cl((t-a)/(b-a),0,1), bump=(t,a,b)=>Math.sin(Math.PI*k(t,a,b));
+const S=document.getElementById('s'), q=new URLSearchParams(location.search);
+if(q.get('size')){S.setAttribute('width',q.get('size'));S.setAttribute('height',q.get('size'));}
+
+// --- градиенты: lg(id, [[offset,color],...], x1,y1,x2,y2), rg(id, stops, cx,cy,r)
+const stops=a=>a.map(([o,c,op=1])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${op}"/>`).join('');
+const lg=(id,a,x1=0,y1=0,x2=0,y2=1)=>`<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops(a)}</linearGradient>`;
+const rg=(id,a,cx=.35,cy=.3,r=.75)=>`<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}">${stops(a)}</radialGradient>`;
+const DEFS=`<defs>
+${lg('gold',[[0,'#FFF3B0'],[.35,'#FFD447'],[.75,'#F2A90F'],[1,'#C97E06']])}
+${lg('goldH',[[0,'#C98A0B'],[.3,'#FFD447'],[.5,'#FFF1A6'],[.7,'#FFD447'],[1,'#C98A0B']],0,0,1,0)}
+${lg('red',[[0,'#FF6470'],[.55,'#E8283E'],[1,'#A50E26']])}
+${lg('redL',[[0,'#FF8A93'],[1,'#E02238']])}
+${lg('lime',[[0,'#EEFF9A'],[.45,'#C8FF2E'],[1,'#86C80C']])}
+${lg('green',[[0,'#6BF08F'],[.5,'#22B04F'],[1,'#0F7436']])}
+${lg('snow',[[0,'#FFFFFF'],[1,'#D6E6FA']])}
+${lg('wood',[[0,'#B8763A'],[1,'#6E3F17']],0,0,1,0)}
+${lg('lilac',[[0,'#D9C9FF'],[.5,'#A98BFF'],[1,'#6E4FD8']])}
+${rg('glowY',[[0,'#FFF6C2',.95],[.4,'#FFD447',.55],[1,'#FFD447',0]],.5,.5,.5)}
+${rg('blush',[[0,'#FF7AA2',.75],[1,'#FF7AA2',0]],.5,.5,.5)}
+${['#FF3B4E','#FFC93C','#7FE3FF','#FF6BB5','#B79CFF','#C8FF2E'].map((c,i)=>rg('b'+i,[[0,'#fff'],[.18,'#fff',.9],[.45,c],[1,shade(c)]],.35,.3,.8)).join('')}
+<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+</defs>`;
+function shade(c){const n=parseInt(c.slice(1),16),f=.55;return '#'+[n>>16,(n>>8)&255,n&255].map(v=>Math.round(v*f).toString(16).padStart(2,'0')).join('');}
+const BALL=['b0','b1','b2','b3','b4','b5'];
+
+// белая наклейка + тонкая тёмная обводка вокруг силуэта
+const sticker=d=>`<path d="${d}" fill="#fff" stroke="#fff" stroke-width="11" stroke-linejoin="round"/>`;
+const ink=(d,fill,w=3.5,extra='')=>`<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${extra}/>`;
+const shadow=(cx,cy,rx,op=.28)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${rx*.18}" fill="#0B0620" opacity="${op}" filter="url(#soft)"/>`;
+const spark=(x,y,s,c='#fff',op=1)=>op<=0?'':`<path transform="translate(${x} ${y}) scale(${s})" d="M0 -10 C1 -3 3 -1 10 0 C3 1 1 3 0 10 C-1 3 -3 1 -10 0 C-3 -1 -1 -3 0 -10Z" fill="${c}" opacity="${op}"/>`;
+const gloss=(x,y,w,h,r=4,op=.5)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#fff" opacity="${op}"/>`;
+const fluff=(pts,r,fill)=>pts.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${r*(i%2?0.9:1)}" fill="${fill}"/>`).join('');
+
+const E={
+  // 1. Могну в шапке Деда Мороза: прыжок со сжатием, подмигивает, помпон качается, падает снег
+  santa:t=>{const hop=bump(t,.15,.6), land=bump(t,.6,.8), wink=bump(t,1.05,1.4), sw=Math.sin(t*Math.PI*2);
+    const sy=1-.08*land+.04*hop, sx=1+.07*land-.03*hop, dy=-10*hop;
+    const tile="M30 36 H90 Q106 36 106 52 V96 Q106 112 90 112 H30 Q14 112 14 96 V52 Q14 36 30 36Z";
+    const hat=`M18 46 C20 14 52 -2 80 4 C98 8 110 18 ${112+sw*3} 34 C${106+sw*2} 28 96 30 92 44 Z`;
+    const eye=(x,o)=>o>.2?`<ellipse cx="${x}" cy="72" rx="6.5" ry="${9*o}" fill="${INK}"/><circle cx="${x+2.2}" cy="${69-2*o}" r="2.6" fill="#fff"/><circle cx="${x-2}" cy="${75}" r="1.1" fill="#fff" opacity=".8"/>`
+      :`<path d="M${x-7} 73 q7 5 14 0" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
+    let o=`<g transform="translate(9 14) scale(.84)">`+shadow(60,114,38*(1-.25*hop));
+    o+=`<g transform="translate(60 112) scale(${sx} ${sy}) translate(-60 ${-112+dy})">`+
+      sticker(tile)+sticker(hat)+`<circle cx="${112+sw*5}" cy="${36+sw*2}" r="11" fill="#fff" stroke="#fff" stroke-width="11"/>`+
+      ink(tile,'url(#lime)')+
+      `<path d="M18 92 Q18 108 32 108 H88 Q102 108 102 92 V100 Q102 110 88 110 H32 Q18 110 18 100Z" fill="#5E9A06" opacity=".35"/>`+
+      gloss(22,52,6,22,3,.55)+
+      `<circle cx="34" cy="88" r="10" fill="url(#blush)"/><circle cx="86" cy="88" r="10" fill="url(#blush)"/>`+
+      eye(44,1)+eye(76,1-wink)+
+      `<path d="M50 88 Q60 101 70 88 Q60 92 50 88Z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M55 93 Q60 98 65 93 Q60 92 55 93Z" fill="#FF6B8A"/>`+
+      // шапка
+      ink(hat,'url(#red)')+
+      `<path d="M34 22 C48 8 68 4 84 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".45"/>`+
+      `<path d="M66 40 C74 26 88 20 100 26" fill="none" stroke="#8A0A1F" stroke-width="3" stroke-linecap="round" opacity=".5"/>`+
+      // меховой отворот
+      `<rect x="12" y="38" width="88" height="17" rx="8.5" fill="url(#snow)" stroke="${INK}" stroke-width="3.5"/>`+
+      fluff([[20,42],[30,40],[40,42],[50,40],[60,42],[70,40],[80,42],[90,40]],3.2,'#fff')+
+      fluff([[22,51],[34,52],[46,51],[58,52],[70,51],[82,52],[92,51]],2.4,'#C9DBF2')+
+      // помпон
+      `<g transform="translate(${112+sw*5} ${36+sw*2})"><circle r="10" fill="url(#snow)" stroke="${INK}" stroke-width="3.5"/>${fluff([[-4,-5],[3,-6],[6,1],[0,5],[-6,2]],2.6,'#fff')}<circle cx="-3" cy="-3" r="3" fill="#fff"/></g>`+
+      `</g>`;
+    for(let i=0;i<5;i++){const p=(t/2+i*.2)%1, x=10+i*24+Math.sin(p*6+i)*4; o+=spark(x,4+p*30,.28,'#fff',bump(p,0,1)*.9);}
+    return o+'</g>';},
+
+  // 2. Подарок: подпрыгивает, крышка приоткрывается — изнутри золотое сияние, блик бежит по коробке
+  gift:t=>{const hop=bump(t,.05,.45), land=bump(t,.45,.6), lid=bump(t,.55,1.35), g=k(t,1.2,1.9);
+    const body="M24 58 H96 V100 Q96 108 88 108 H32 Q24 108 24 100Z", lidP="M17 42 Q17 38 21 38 H99 Q103 38 103 42 V56 Q103 60 99 60 H21 Q17 60 17 56Z";
+    const bow="M60 38 C48 18 28 20 32 32 C34 38 46 40 60 38Z M60 38 C72 18 92 20 88 32 C86 38 74 40 60 38Z";
+    let o=shadow(60,112,40*(1-.2*hop));
+    const sy=1-.07*land, sx=1+.06*land;
+    o+=`<g transform="translate(60 108) scale(${sx} ${sy}) translate(-60 ${-108-9*hop})">`;
+    // сияние из щели
+    o+=lid>0?`<ellipse cx="60" cy="52" rx="${34+10*lid}" ry="${10+16*lid}" fill="url(#glowY)" opacity="${lid}"/>`+
+      [-50,-25,0,25,50].map((a,i)=>`<path transform="translate(60 52) rotate(${a})" d="M-3 0 L0 ${-22-26*lid} L3 0Z" fill="#FFE680" opacity="${.8*lid}"/>`).join(''):'';
+    o+=sticker(body)+`<g transform="translate(0 ${-12*lid}) rotate(${-7*lid} 20 50)">${sticker(lidP)}${sticker(bow)}</g>`;
+    o+=ink(body,'url(#red)')+
+      `<path d="M84 60 H96 V100 Q96 108 88 108 H84Z" fill="#7A0618" opacity=".28"/>`+
+      [[32,68],[44,96],[78,70],[88,94],[36,84],[82,82]].map(([x,y])=>`<g transform="translate(${x} ${y})" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".55"><path d="M0 -3.5V3.5M-3 -1.8L3 1.8M-3 1.8L3 -1.8"/></g>`).join('')+
+      ink("M24 76 H96 V88 H24Z",'url(#gold)',3)+ink("M53 58 H67 V108 H53Z",'url(#goldH)',3)+
+      gloss(29,63,4,30,2,.45)+
+      `<clipPath id="gc"><path d="${body}"/></clipPath><rect clip-path="url(#gc)" x="${-30+150*g}" y="40" width="10" height="90" fill="#fff" opacity=".45" transform="rotate(25 60 80)"/>`;
+    o+=`<g transform="translate(0 ${-12*lid}) rotate(${-7*lid} 20 50)">`+
+      ink(lidP,'url(#redL)')+
+      // снег на крышке
+      `<path d="M19 40 Q19 36 24 36 H96 Q101 36 101 40 Q101 45 96 44 Q92 48 88 44 Q83 49 78 44 Q72 47 66 44 H54 Q48 48 42 44 Q36 49 31 44 Q26 48 22 44 Q19 44 19 40Z" fill="url(#snow)" stroke="${INK}" stroke-width="2.5"/>`+
+      ink("M53 38 H67 V60 H53Z",'url(#goldH)',3)+
+      ink(bow,'url(#gold)',3)+
+      `<path d="M58 36 C50 26 40 25 38 30 M62 36 C70 26 80 25 82 30" fill="none" stroke="#A86A04" stroke-width="2.5" stroke-linecap="round" opacity=".6"/>`+
+      `<path d="M37 27 C40 23 46 23 50 27" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>`+
+      ink("M54 31 Q60 28 66 31 V40 Q60 43 54 40Z",'url(#gold)',3)+
+      `</g></g>`;
+    return o+spark(104,20,.55,'#FFF3B0',bump(t,.7,1.3))+spark(14,28,.4,'#fff',bump(t,.9,1.5))+spark(108,72,.35,'#fff',bump(t,1.3,1.9));},
+
+  // 3. Ёлка: огоньки бегут волной, бусы, снег на лапах, корона на макушке светится, подарки под ёлкой
+  tree:t=>{
+    const tier=(yt,yb,w,cx=60)=>`M${cx} ${yt} C${cx+w*.18} ${yt+(yb-yt)*.35} ${cx+w*.36} ${yb-(yb-yt)*.3} ${cx+w/2} ${yb-2} Q${cx+w/2} ${yb+3} ${cx+w*.36} ${yb+2} Q${cx+w*.18} ${yb+6} ${cx} ${yb+3} Q${cx-w*.18} ${yb+6} ${cx-w*.36} ${yb+2} Q${cx-w/2} ${yb+3} ${cx-w/2} ${yb-2} C${cx-w*.36} ${yb-(yb-yt)*.3} ${cx-w*.18} ${yt+(yb-yt)*.35} ${cx} ${yt}Z`;
+    const T=[[18,48,46],[34,72,70],[54,98,96]];
+    let o=shadow(60,112,44);
+    const trunk="M53 96 H67 V108 H53Z";
+    o+=sticker(trunk)+T.map(([a,b,w])=>sticker(tier(a,b,w))).join('')+sticker("M76 96 h20 v14 h-20z")+sticker("M22 100 h16 v10 h-16z");
+    o+=ink(trunk,'url(#wood)',3);
+    T.slice().reverse().forEach(([a,b,w],ri)=>{const d=tier(a,b,w);
+      o+=ink(d,'url(#green)')+
+        `<path d="M${60-w*.44} ${b-1} Q${60-w*.3} ${b+3} ${60-w*.18} ${b+1} Q${60} ${b+5} ${60+w*.18} ${b+1} Q${60+w*.3} ${b+3} ${60+w*.44} ${b-1}" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>`+
+        `<path d="M${60-6} ${a+8} Q${60-w*.2} ${a+(b-a)*.5} ${60-w*.34} ${b-6}" fill="none" stroke="#B6FFC9" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>`;});
+    // бусы-гирлянды
+    const bead=(x1,y1,x2,y2,c)=>{let s='';for(let i=0;i<=8;i++){const p=i/8,x=x1+(x2-x1)*p,y=y1+(y2-y1)*p+Math.sin(p*Math.PI)*5;s+=`<circle cx="${x}" cy="${y}" r="1.6" fill="#FFE680"/>`;}return s;};
+    o+=bead(44,38,74,44)+bead(36,60,84,66)+bead(26,84,94,90);
+    // шары
+    const B=[[52,46,0],[70,40,2],[40,66,3],[64,62,1],[84,68,4],[32,90,1],[54,86,5],[78,88,0],[92,82,2]];
+    B.forEach(([x,y,c],i)=>{const on=Math.max(0,Math.sin(t*Math.PI*2-i*.7));
+      o+=`<circle cx="${x}" cy="${y}" r="${9*on}" fill="url(#glowY)" opacity="${.7*on}"/><rect x="${x-1.6}" y="${y-6.5}" width="3.2" height="2.5" fill="#E0B23A"/><circle cx="${x}" cy="${y}" r="4.6" fill="url(#${BALL[c]})" stroke="${INK}" stroke-width="1.8"/>`;});
+    // подарки
+    o+=ink("M76 96 h20 v14 h-20z",'url(#lilac)',2.5)+`<rect x="84" y="96" width="4" height="14" fill="#FFE680"/>`+
+       ink("M22 100 h16 v10 h-16z",'url(#red)',2.5)+`<rect x="28" y="100" width="4" height="10" fill="#FFE680"/>`;
+    // корона
+    const pulse=.5+.5*Math.sin(t*Math.PI*2);
+    o+=`<circle cx="60" cy="14" r="${14+4*pulse}" fill="url(#glowY)" opacity="${.6+.4*pulse}"/>`+
+      sticker("M47 20 L45 6 L53 12 L60 1 L67 12 L75 6 L73 20Z")+ink("M47 20 L45 6 L53 12 L60 1 L67 12 L75 6 L73 20Z",'url(#gold)',3)+
+      `<circle cx="60" cy="14" r="2.4" fill="#FF3B4E"/><circle cx="52" cy="16" r="1.6" fill="#7FE3FF"/><circle cx="68" cy="16" r="1.6" fill="#7FE3FF"/>`;
+    return o+spark(98,30,.4,'#fff',bump(t,.3,.9))+spark(20,46,.35,'#fff',bump(t,1.1,1.7));},
+};
+window.render=(n,t)=>{S.innerHTML=DEFS+E[n](t%2);};
+window.NAMES=Object.keys(E);
+</script></body></html>

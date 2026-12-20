@@ -1,4 +1,4 @@
-// Кадры новогодних эмодзи: node render-newyear.js <папка для кадров> — по 60 PNG (2 с, 30 к/с) на каждый, с прозрачностью.
+// Кадры новогодних эмодзи: node render-newyear.js <папка для кадров> [html] — по 60 PNG (2 с, 30 к/с) на каждый, с прозрачностью.
 // Потом webm для @Stickers (100×100, VP9 с альфой, до 64 КБ):
 //   ffmpeg -framerate 30 -i <кадры>/<имя>/f%03d.png -c:v libvpx-vp9 -pix_fmt yuva420p -b:v 0 -crf 34 -an mognu-ny-<имя>.webm
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
@@ -6,7 +6,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const path
   const out = process.argv[2] || 'fi-ny';
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 100, height: 100 } });
   p.on('pageerror', e => console.log('ERR', e.message));
-  await p.goto('file://' + path.join(__dirname, 'newyear.html')); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300);
+  await p.goto('file://' + path.join(__dirname, process.argv[3] || 'newyear.html')); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300);
   const names = await p.evaluate(() => NAMES);
   for (const n of names) {
     const dir = path.join(out, n); fs.mkdirSync(dir, { recursive: true });

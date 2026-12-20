@@ -89,6 +89,10 @@ SEGMENTS = {
 REACHABLE = "u.telegram_id > 0 AND COALESCE(u.is_banned, 0) = 0 AND COALESCE(u.is_bot_blocked, 0) = 0"
 BUTTONS = {"renew": f"{SITE}/?screen=subscriptions", "cabinet": f"{SITE}/", "app": f"{SITE}/android.html",
            "support": f"https://t.me/{BOT_USERNAME}"}
+# Эти кнопки открывают кабинет мини-приложением прямо в Telegram (index.html входит по initData, без пароля),
+# а не сайтом в браузере. Кнопка web_app работает в личном чате с ботом — рассылки идут туда.
+WEB_APP_BUTTONS = {"renew": f"{SITE}/index.html?screen=tariffs", "cabinet": f"{SITE}/index.html",
+                   "advent": f"{SITE}/index.html?screen=advent"}
 
 
 def _now() -> str:
@@ -179,7 +183,9 @@ async def _telegram(chat_id, text, button=None):
         raise HTTPException(500, "BOT_TOKEN не настроен на сервере")
     body = {"chat_id": chat_id, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True}
     if button:
-        body["reply_markup"] = {"inline_keyboard": [[{"text": button[0], "url": button[1]}]]}
+        kind = "web_app" if len(button) > 2 and button[2] == "web_app" else "url"
+        body["reply_markup"] = {"inline_keyboard": [[{"text": button[0], "web_app": {"url": button[1]}} if kind == "web_app"
+                                                     else {"text": button[0], "url": button[1]}]]}
     async with aiohttp.ClientSession() as s:
         for attempt in range(3):
             async with s.post(f"{TG_API}/bot{token}/sendMessage", json=body,
@@ -957,8 +963,11 @@ class BroadcastIn(BaseModel):
 
 
 def _button(b):
-    if b.get("button_text") and b.get("button_action") in BUTTONS:
-        return (b["button_text"][:40], BUTTONS[b["button_action"]])
+    action = b.get("button_action")
+    if b.get("button_text") and action in WEB_APP_BUTTONS:
+        return (b["button_text"][:40], WEB_APP_BUTTONS[action], "web_app")
+    if b.get("button_text") and action in BUTTONS:
+        return (b["button_text"][:40], BUTTONS[action])
     return None
 
 
@@ -969,7 +978,7 @@ async def broadcast_send(payload: BroadcastIn, admin=Depends(auth.current_admin)
         raise HTTPException(400, "Неизвестный сегмент")
     if not text or len(text) > 4000:
         raise HTTPException(400, "Текст от 1 до 4000 символов")
-    if payload.button_action and payload.button_action not in BUTTONS:
+    if payload.button_action and payload.button_action not in BUTTONS and payload.button_action not in WEB_APP_BUTTONS:
         raise HTTPException(400, "Неизвестная кнопка")
     if payload.test:
         ok, _ = await _telegram(_tg(admin), text, _button(payload.dict()))

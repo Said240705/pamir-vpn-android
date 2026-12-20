@@ -688,24 +688,26 @@ _SYNC_ALL: dict[str, float] = {'at': 0.0}
 
 
 def _snow_sync_all(conn, start: datetime.date) -> None:
-    """Перед таблицей сезона — дозачесть оплаты и друзей всем платившим в сезон (не чаще раза в 5 минут)."""
+    """Перед таблицей сезона — дозачесть оплаты и друзей всем платившим в сезон (не чаще раза в 5 минут).
+    Двумя общими запросами, а не по человеку: обработчики бота синхронные, и долгий пересчёт останавливал бы весь бот."""
     if time.time() - _SYNC_ALL['at'] < 300:
         return
     _SYNC_ALL['at'] = time.time()
     first, last = _earn_window(start)
     lo, hi = _utc(first), _utc(last + datetime.timedelta(days=1))
+    year = start.year
     try:
-        ids = {r[0] for r in conn.execute("SELECT DISTINCT user_id FROM payments WHERE status = 'paid' "
-                                          "AND payable_amount_minor > 0 AND paid_at >= ? AND paid_at < ?", (lo, hi))}
-        ids |= {r[0] for r in conn.execute(
-            "SELECT DISTINCT u.referred_by FROM payments p JOIN users u ON u.id = p.user_id WHERE u.referred_by IS NOT NULL "
-            "AND p.status = 'paid' AND p.payable_amount_minor > 0 AND p.paid_at >= ? AND p.paid_at < ?", (lo, hi))}
+        pays = [(int(uid), year, f'pay:{pid}', int(amount) // 100 // SNOW_RUB_PER) for pid, uid, amount in conn.execute(
+            "SELECT id, user_id, payable_amount_minor FROM payments WHERE status = 'paid' AND payable_amount_minor > 0 "
+            "AND paid_at >= ? AND paid_at < ?", (lo, hi))]
+        friends = [(int(ref), year, f'friend:{fid}', SNOW_FRIEND) for ref, fid in conn.execute(
+            "SELECT DISTINCT u.referred_by, p.user_id FROM payments p JOIN users u ON u.id = p.user_id "
+            "WHERE u.referred_by IS NOT NULL AND p.status = 'paid' AND p.payable_amount_minor > 0 "
+            "AND p.paid_at >= ? AND p.paid_at < ?", (lo, hi))]
+        conn.executemany("INSERT OR IGNORE INTO mognu_snow (user_id, season, ref, delta) VALUES (?, ?, ?, ?)",
+                         [r for r in pays + friends if r[3] > 0 and r[0]])
     except Exception as error:  # noqa: BLE001
         logger.warning('mognu_season: snow sync all failed: %s', error)
-        return
-    for uid in ids:
-        if uid:
-            _snow_sync(conn, int(uid), start)
 
 
 def _hidden_user_ids(conn) -> set[int]:

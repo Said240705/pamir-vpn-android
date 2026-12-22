@@ -91,8 +91,11 @@ BUTTONS = {"renew": f"{SITE}/?screen=subscriptions", "cabinet": f"{SITE}/", "app
            "support": f"https://t.me/{BOT_USERNAME}"}
 # Эти кнопки открывают кабинет мини-приложением прямо в Telegram (index.html входит по initData, без пароля),
 # а не сайтом в браузере. Кнопка web_app работает в личном чате с ботом — рассылки идут туда.
-WEB_APP_BUTTONS = {"renew": f"{SITE}/index.html?screen=tariffs", "cabinet": f"{SITE}/index.html",
-                   "advent": f"{SITE}/index.html?screen=advent"}
+# Мини-приложение открывается через CDN Яндекса: он доступен и при «белых списках» у мобильных операторов,
+# когда mognu.app закрыт (тот же сайт и API, setup_cdn_cabinet.sh). Обычные ссылки (BUTTONS) остаются на mognu.app.
+CABINET = (os.getenv("MOGNU_CABINET_URL") or "https://yacdn.pamirlink.ru").rstrip("/")
+WEB_APP_BUTTONS = {"renew": f"{CABINET}/index.html?screen=tariffs", "cabinet": f"{CABINET}/index.html",
+                   "advent": f"{CABINET}/index.html?screen=advent"}
 
 
 def _now() -> str:

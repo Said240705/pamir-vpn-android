@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Мини-приложение бота — через CDN Яндекса: https://mognu.app/index.html → https://yacdn.pamirlink.ru/index.html.
+"""Мини-приложение бота — через CDN Яндекса: https://mognu.app/{tg,index}.html → https://yacdn.pamirlink.ru/….
 
 Зачем: при «белых списках» у мобильных операторов mognu.app закрыт (и с VPN тоже — российские адреса приложение
 отправляет напрямую), а CDN Яндекса открыт. На yacdn.pamirlink.ru тот же кабинет, вход, оплата и админка
-(setup_cdn_cabinet.sh). Меняется только адрес кабинета (index.html) в строках кода бота и бэкенда — кнопки
-«Кабинет», web_app-кнопки. Лендинг, страницы установки, письма и ссылки «Веб-версия» остаются на mognu.app.
+(setup_cdn_cabinet.sh). Меняется только адрес кабинета (tg.html — вход мини-приложения, index.html) в строках кода
+бота и бэкенда — кнопки «Кабинет», web_app-кнопки. Лендинг, страницы установки, письма и ссылки «Веб-версия» остаются на mognu.app.
 
     python3 mognu_cabinet_host.py           показать замены (файл:строка, было → стало) и прочие упоминания
                                             mognu.app для сведения; ничего не меняет
@@ -22,7 +22,8 @@ import tokenize
 from pathlib import Path
 
 ROOTS = [Path('/root/YadrenoVPN/bot'), Path('/root/pamir-vpn-miniapp/backend')]
-OLD, NEW = 'https://mognu.app/index.html', 'https://yacdn.pamirlink.ru/index.html'
+PAIRS = [('https://mognu.app/tg.html', 'https://yacdn.pamirlink.ru/tg.html'),
+         ('https://mognu.app/index.html', 'https://yacdn.pamirlink.ru/index.html')]
 BAK = '.bak-cdnhost'
 
 
@@ -32,6 +33,12 @@ def strings(src: str):
                 if t.type == tokenize.STRING or getattr(tokenize, 'FSTRING_MIDDLE', -1) == t.type]
     except (tokenize.TokenError, SyntaxError):
         return []
+
+
+def swap(text: str) -> str:
+    for a, b in PAIRS:
+        text = text.replace(a, b)
+    return text
 
 
 def files():
@@ -56,19 +63,19 @@ def main():
     todo, other = [], []
     for p in files():
         src = p.read_text(encoding='utf-8')
-        hits = [t for t in strings(src) if OLD in t.string]
+        hits = [t for t in strings(src) if swap(t.string) != t.string]
         if hits:
             todo.append(p)
             for t in hits:
-                print(f'{p}:{t.start[0]}\n   было:  {t.string[:140]}\n   стало: {t.string.replace(OLD, NEW)[:140]}')
+                print(f'{p}:{t.start[0]}\n   было:  {t.string[:140]}\n   стало: {swap(t.string)[:140]}')
         for t in strings(src):
-            if 'mognu.app' in t.string and OLD not in t.string:
+            if 'mognu.app' in t.string and swap(t.string) == t.string:
                 other.append(f'{p}:{t.start[0]}  {t.string[:110]}')
     if other:
         print('\nДругие упоминания mognu.app (не меняются, для сведения):')
         print('\n'.join(other[:60]) + ('\n   …' if len(other) > 60 else ''))
     if not todo:
-        print('\nЗаменять нечего: адреса кабинета https://mognu.app/index.html в коде нет.')
+        print('\nЗаменять нечего: адресов кабинета (tg.html, index.html) на mognu.app в коде нет.')
         return
     if mode != 'apply':
         print(f'\nЭто проверка, файлов к замене: {len(todo)}. Применить: python3 {sys.argv[0]} apply')
@@ -76,7 +83,7 @@ def main():
     for p in todo:
         src = p.read_text(encoding='utf-8')
         shutil.copy2(p, str(p) + BAK)
-        p.write_text(src.replace(OLD, NEW), encoding='utf-8')
+        p.write_text(swap(src), encoding='utf-8')
         try:
             py_compile.compile(str(p), doraise=True)
         except py_compile.PyCompileError as error:

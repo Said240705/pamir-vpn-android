@@ -39,10 +39,24 @@ APPLY, UNDO = "--apply" in sys.argv, "--undo" in sys.argv
 
 
 def resolves(name):
+    """Адреса имени. Локальный резолвер сервера может ещё помнить «нет такого имени» (спрашивали до создания
+    записи) — тогда спрашиваем напрямую DNS-серверы Cloudflare, где записи и живут."""
     try:
-        return sorted(set(socket.gethostbyname_ex(name)[2]))
+        got = sorted(set(socket.gethostbyname_ex(name)[2]))
+        if got:
+            return got
     except OSError:
-        return []
+        pass
+    for ns in ("harvey.ns.cloudflare.com", "hadlee.ns.cloudflare.com"):
+        try:
+            out = subprocess.run(["dig", "+short", "+time=3", "+tries=2", f"@{ns}", name, "A"],
+                                 capture_output=True, text=True, timeout=15).stdout.split()
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        got = sorted({x for x in out if x.count(".") == 3 and x.replace(".", "").isdigit()})
+        if got:
+            return got
+    return []
 
 
 def plan(conn):

@@ -295,6 +295,7 @@ def _season_extras(telegram_id: int, season_year: int) -> dict[str, Any]:
                                                   (uid, season_year)).fetchone()[0])
                 _ensure_snow_tables(conn)
                 out['outfit'] = _has_outfit(conn, uid, season_year)
+                out['banned'] = _banned(conn, uid, season_year)   # исключён в админке — кабинет покажет окно
             rows = conn.execute("SELECT place, user_id FROM mognu_raffle WHERE season = ? ORDER BY place", (season_year,)).fetchall()
             if rows:
                 out['raffle'] = {'drawn': True, 'winners': len(rows), 'won': any(uid and int(r['user_id']) == uid for r in rows)}

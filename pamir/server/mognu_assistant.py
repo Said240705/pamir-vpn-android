@@ -390,6 +390,26 @@ def account_note(db, user_id):
     return '\n'.join(lines)
 
 
+def season_note(db, user_id):
+    """Новогодний сезон этого человека: снежинки, коробки, билеты и исключён ли он (mognu_season_bans)."""
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'mognu_%'")}
+    if 'mognu_snow' not in tables:
+        return ''
+    year = dt.datetime.now(MSK).year if dt.datetime.now(MSK).month == 12 else dt.datetime.now(MSK).year - 1
+    q = lambda sql: db.execute(sql, (user_id, year)).fetchone()
+    snow = q('SELECT COALESCE(SUM(delta), 0), COALESCE(SUM(CASE WHEN delta > 0 THEN delta END), 0) FROM mognu_snow '
+             'WHERE user_id = ? AND season = ?')
+    boxes = q('SELECT COUNT(*) FROM mognu_advent WHERE user_id = ? AND season = ?')[0] if 'mognu_advent' in tables else 0
+    tickets = q('SELECT COUNT(*) FROM mognu_tickets WHERE user_id = ? AND season = ?')[0] if 'mognu_tickets' in tables else 0
+    ban = q('SELECT at FROM mognu_season_bans WHERE user_id = ? AND season = ?') if 'mognu_season_bans' in tables else None
+    line = (f'Новогодний сезон: снежинок на балансе {snow[0]}, заработано всего {snow[1]}; открыто коробок {boxes}; '
+            f'билетов в розыгрыш {tickets}.')
+    if ban:
+        line += (f' УЧАСТИЕ В СЕЗОНЕ ПРИОСТАНОВЛЕНО администратором ({msk(ban[0])}): снежинки не начисляются, лавка закрыта, '
+                 'в рейтинге и розыгрыше человека нет; VPN работает как обычно. Причину не называй, позови админа.')
+    return line
+
+
 def service_note(db):
     """Service state for answering «не работает»: the site watchdog and the bot's own server/location health."""
     lines = []
@@ -462,6 +482,11 @@ def context_note(db, thread_id, first=False):
         parts.append(account_note(db, t['user_id']) if t else 'Аккаунт: не найден.')
     except sqlite3.Error as e:
         log.warning('account note: %s', e)
+    if t and ny:
+        try:
+            parts.append(season_note(db, t['user_id']))
+        except sqlite3.Error as e:
+            log.warning('season note: %s', e)
     parts.append(service_note(db))
     return '\n'.join(p for p in parts if p)
 

@@ -27,6 +27,9 @@ os.chdir(ROOT)
 from bot.services import mognu_season as ms  # noqa: E402
 from database.connection import get_db  # noqa: E402
 
+if not ms.load_settings_standalone():
+    sys.exit("Не нашёл настройки сезона (custom_extensions/mognu_newyear.py) — без них не знаю даты и тестовые аккаунты.")
+
 APPLY = "--apply" in sys.argv
 CMD = next((a for a in sys.argv[1:] if not a.startswith("--")), "show")
 SKIP_GAME = {int(x) for a in sys.argv[1:] if a.startswith("--skip-game=") for x in a.split("=", 1)[1].split(",") if x.strip()}

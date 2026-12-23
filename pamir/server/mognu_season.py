@@ -283,7 +283,8 @@ def _season_extras(telegram_id: int, season_year: int) -> dict[str, Any]:
     """Билеты, золотая шапка и итоги розыгрыша — для кабинета."""
     from database.connection import get_db
     out: dict[str, Any] = {'tickets': 0, 'outfit': False, 'raffle': None,
-                           'raffle_winners': RAFFLE_WINNERS, 'raffle_days': RAFFLE_PRIZE_DAYS, 'ref_days': REF_DAYS_SEASON}
+                           'raffle_winners': RAFFLE_WINNERS, 'raffle_days': RAFFLE_PRIZE_DAYS, 'ref_days': REF_DAYS_SEASON,
+                           'game_prize_days': GAME_PRIZE_DAYS}
     try:
         with get_db() as conn:
             _ensure_advent_table(conn)
@@ -584,7 +585,8 @@ async def gift_open(telegram_id: int) -> dict[str, Any]:
 # Снежинки копятся 20–31 декабря: в коробках календаря (SNOW_BOX), за серию дней подряд, за друга, оплатившего
 # подписку в сезон, за оплаты в сезон (1 ❄ за 10 ₽) и в игре «Сугроб» (1 ❄ за каждые 100 очков партии,
 # не больше GAME_DAY_CAP в день). Таблица сезона — по заработанным (траты места не снижают); 1 января топ-SEASON_TOP
-# получают по году подписки (mognu_raffle.py draw), остальные разыгрывают RAFFLE_WINNERS призов по билетам.
+# получают по году подписки (mognu_raffle.py draw), лучший игрок «Сугроба» — тоже год (GAME_PRIZE_DAYS),
+# остальные разыгрывают RAFFLE_WINNERS призов по билетам.
 # Журнал mognu_snow: одна строка на начисление/трату, ref — что это было (повтор того же ref ничего не даёт).
 SNOW_BOX = {20: 20, 21: 10, 22: 10, 23: 10, 24: 30, 25: 15, 26: 10, 27: 15, 28: 10, 29: 15, 30: 20, 31: 50}
 SNOW_STREAK_STEP, SNOW_STREAK_MAX = 5, 25     # 2-й день подряд +5, 3-й +10 … не больше +25
@@ -593,6 +595,7 @@ SNOW_RUB_PER = 10                             # 1 ❄ за каждые 10 ₽ �
 GAME_DAY_CAP, GAME_POINTS_PER_SNOW = 40, 100    # 1 ❄ за каждые 100 очков партии, не больше 40 ❄ в день
 GAME_SCORE_MAX = 200000
 SEASON_TOP, SEASON_TOP_DAYS = 3, 365
+GAME_PRIZE_DAYS = 365                         # лучшему игроку «Сугроба» за сезон (рекорд на 31.12 23:59 МСК), mognu_raffle.py
 SHOP = {
     # цена, сколько раз за сезон на человека (None — без ограничения); day — в день; stock — всего на всех
     'bag': {'price': 70, 'limit': None, 'day': 3, 'title': 'Мешок Деда Могну'},
@@ -830,6 +833,20 @@ def _game_records(conn, season_year: int, user_id: int | None) -> dict[str, Any]
                    'me': bool(user_id and uid == user_id)}
             break
     return {'game_best': mine, 'game_record': top}
+
+
+def game_champions(conn, season_year: int, limit: int = 10) -> list[dict[str, Any]]:
+    """Лучшие игроки «Сугроба» за сезон: по лучшей партии, при равенстве — кто раньше её сыграл. Партии пишутся
+    только 20–31 декабря (_earning), так что после 31.12 23:59 МСК таблица не меняется. Тестовые и исключённые — нет."""
+    hidden = _hidden_user_ids(conn)
+    rows = conn.execute(
+        "SELECT g.user_id, g.score AS best, MIN(g.id) AS first_id, "
+        "(SELECT COUNT(*) FROM mognu_games c WHERE c.season = g.season AND c.user_id = g.user_id) AS games "
+        "FROM mognu_games g WHERE g.season = ? AND g.score = (SELECT MAX(score) FROM mognu_games m "
+        "WHERE m.season = g.season AND m.user_id = g.user_id) GROUP BY g.user_id ORDER BY best DESC, first_id ASC",
+        (season_year,)).fetchall()
+    return [{'user_id': int(r['user_id']), 'best': int(r['best']), 'games': int(r['games'])}
+            for r in rows if int(r['user_id']) not in hidden][:limit]
 
 
 def _game_day_snow(conn, user_id: int, season_year: int, day: str) -> int:

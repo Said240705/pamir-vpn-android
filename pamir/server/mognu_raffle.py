@@ -8,7 +8,10 @@
   cd /root/YadrenoVPN && venv/bin/python /root/mognu_raffle.py cleanup         после 10 января: что снимется
   cd /root/YadrenoVPN && venv/bin/python /root/mognu_raffle.py cleanup --apply снять подаренные устройства
 Розыгрыш один за сезон: повторный draw --apply ничего не делает. Сначала топ-SEASON_TOP таблицы сезона
-(по заработанным снежинкам) получают по SEASON_TOP_DAYS дней — места 1…3 без жребия; потом среди остальных
+(по заработанным снежинкам) получают по SEASON_TOP_DAYS дней — места 1…3 без жребия; следующее место — лучшему
+игроку «Сугроба» за сезон (GAME_PRIZE_DAYS дней; если он уже в топе снежинок — следующему по рекорду). Перед
+--apply проверь его в админке «Новый год» (флаги читов); не засчитать: --skip-game=<user_id>[,<user_id>…],
+и приз уйдёт следующему. Потом среди остальных
 по билетам разыгрываются RAFFLE_WINNERS призов по RAFFLE_PRIZE_DAYS дней (шанс пропорционален билетам,
 один человек выигрывает не больше одного раза). Тестовые аккаунты («видят заранее») не участвуют.
 """
@@ -26,6 +29,7 @@ from database.connection import get_db  # noqa: E402
 
 APPLY = "--apply" in sys.argv
 CMD = next((a for a in sys.argv[1:] if not a.startswith("--")), "show")
+SKIP_GAME = {int(x) for a in sys.argv[1:] if a.startswith("--skip-game=") for x in a.split("=", 1)[1].split(",") if x.strip()}
 
 
 def who(conn, user_id):
@@ -77,13 +81,23 @@ async def main():
         return
     with get_db() as conn:
         top = leaders(conn, year)
-        pool = tickets(conn, year, exclude=[u for u, _ in top])
+        top_ids = {u for u, _ in top}
+        players = ms.game_champions(conn, year, 10)
+        champ = next((p for p in players if p['user_id'] not in top_ids and p['user_id'] not in SKIP_GAME), None)
+        pool = tickets(conn, year, exclude=list(top_ids) + ([champ['user_id']] if champ else []))
         drawn = conn.execute("SELECT place, user_id, tickets, prize_days, note FROM mognu_raffle WHERE season = ? ORDER BY place",
                              (year,)).fetchall()
         print(f"Сезон {year}: топ таблицы снежинок (по {ms.SEASON_TOP_DAYS} дн. без жребия):")
         for place, (uid, earned) in enumerate(top, 1):
             print(f"  {place}. {who(conn, uid)} — {earned} ❄")
-        print(f"Розыгрыш по билетам (кроме топа): участников {len(pool)}, билетов {sum(t for _, t in pool)}")
+        print(f"Лучший игрок «Сугроба» (+{ms.GAME_PRIZE_DAYS} дн.; проверь в админке «Новый год»):")
+        for i, p in enumerate(players[:5], 1):
+            mark = ("  ← приз" if champ and p['user_id'] == champ['user_id'] else
+                    "  (уже в топе снежинок)" if p['user_id'] in top_ids else "  (не засчитан: --skip-game)" if p['user_id'] in SKIP_GAME else "")
+            print(f"  {i}. {who(conn, p['user_id'])} — рекорд {p['best']}, партий {p['games']}{mark}")
+        if not players:
+            print("  никто не играл")
+        print(f"Розыгрыш по билетам (кроме топа и игрока): участников {len(pool)}, билетов {sum(t for _, t in pool)}")
         if CMD == "show":
             for uid, t in pool[:30]:
                 print(f"  {t} бил. — {who(conn, uid)}")
@@ -102,13 +116,14 @@ async def main():
         drawn_pool = pick(pool, ms.RAFFLE_WINNERS)
         # места 1…N — топ таблицы снежинок, дальше — выигравшие по билетам; (user, билеты, дней, как получил)
         winners = [(uid, 0, ms.SEASON_TOP_DAYS, "top") for uid, _ in top] + \
+                  ([(champ['user_id'], 0, ms.GAME_PRIZE_DAYS, "game")] if champ else []) + \
                   [(uid, t, ms.RAFFLE_PRIZE_DAYS, "tickets") for uid, t in drawn_pool]
         if not winners:
             print("Ни снежинок, ни билетов — разыгрывать нечего.")
             return
         print("Победители:")
         for place, (uid, t, days, how) in enumerate(winners, 1):
-            print(f"  {place}. {who(conn, uid)} — " + ("топ таблицы" if how == "top" else f"{t} бил.") + f", +{days} дн.")
+            print(f"  {place}. {who(conn, uid)} — " + ({"top": "топ таблицы", "game": "рекорд «Сугроба»"}.get(how) or f"{t} бил.") + f", +{days} дн.")
         if not APPLY:
             print("Это проба (жребий каждый запуск новый). По-настоящему: ... mognu_raffle.py draw --apply")
             return
@@ -121,7 +136,7 @@ async def main():
         try:
             res = await grant_days_to_first_active_key(
                 uid, days, source="mognu_raffle",
-                reason=f"Новый год {year}: " + ("топ снежинок" if how == "top" else "розыгрыш") + f", {place} место",
+                reason=f"Новый год {year}: " + {"top": "топ снежинок", "game": "рекорд «Сугроба»"}.get(how, "розыгрыш") + f", {place} место",
                 reference_type="mognu_raffle", reference_id=f"{year}:{place}")
             note = "applied" if res.get("ok") else f"not_granted: {res.get('reason') or res.get('status')}"
         except Exception as error:  # noqa: BLE001

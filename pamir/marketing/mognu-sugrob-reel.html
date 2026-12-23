@@ -1,0 +1,184 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Unb;font-weight:700 900;src:url(../../../pamir-miniapp/assets/fonts/unbounded-latin.woff2)}
+@font-face{font-family:Unb;font-weight:700 900;src:url(../../../pamir-miniapp/assets/fonts/unbounded-cyrillic.woff2);unicode-range:U+0400-045F}
+@font-face{font-family:Onest;font-weight:400 800;src:url(../../../pamir-miniapp/assets/fonts/onest-latin.woff2)}
+@font-face{font-family:Onest;font-weight:400 800;src:url(../../../pamir-miniapp/assets/fonts/onest-cyrillic.woff2);unicode-range:U+0400-045F}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0F0B22}
+</style></head><body><svg id="s" width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"></svg>
+<script>
+// Рилс «Выиграй год VPN, играя в Сугроб» под озвучку ElevenLabs (29,8 с). Каждая фраза — своя сцена.
+// Кадры: cap.js (как у гифки), звук: mognu-sugrob-reel-audio.py (музыка «Сугроба» + звуки) и голос.
+const DURATION=30.6;
+const INK="#14102A",LIME="#C8FF2E",GOLD="#FFC93C",LILAC="#B79CFF",MINT="#7FE3FF",PINK="#FF6B9A",RED="#FF4D5E";
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)), k=(t,a,b)=>cl((t-a)/(b-a),0,1), eo=x=>1-Math.pow(1-cl(x,0,1),3);
+const back=x=>{x=cl(x,0,1);const c=1.8;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const bump=(t,a,b)=>Math.sin(Math.PI*k(t,a,b));
+let sd=7;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const SNOW=[];for(let i=0;i<110;i++)SNOW.push([R()*1080,R()*1920,R()*3.4+1.2,R()*.6+.3,R()]);
+const CONF=[];for(let i=0;i<70;i++)CONF.push([R()*2-1,R(),R(),[LIME,GOLD,LILAC,MINT,PINK,RED][i%6]]);
+const BULB=[RED,GOLD,LIME,MINT,PINK,LILAC];
+const T=(x,y,s,txt,o={})=>`<text x="${x}" y="${y}" font-family="${o.f||'Unb'}" font-weight="${o.w||900}" font-size="${s}" fill="${o.c||'#fff'}" text-anchor="${o.a||'middle'}" opacity="${o.op??1}" letter-spacing="${o.ls??0}"${o.st?` stroke="${o.st}" stroke-width="${o.sw||10}" stroke-linejoin="round" paint-order="stroke"`:''}>${txt}</text>`;
+const IMG=(n,x,y,s,rot=0,op=1)=>`<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" opacity="${op}"><image href="reel/${n}.webp" x="-450" y="-450" width="900" height="900"/></g>`;
+// фразы по паузам в озвучке
+const SC=[[0,3.12],[3.12,4.2],[4.2,8.15],[8.15,12.45],[12.45,17.0],[17.0,18.05],[18.05,20.02],[20.02,23.95],[23.95,26.8],[26.8,30.6]];
+const HITS=[3.18,9.86,10.86,12.5,19.0,21.5,24.2,26.85];
+function scene(t){for(let i=0;i<SC.length;i++)if(t<SC[i][1])return i;return SC.length-1;}
+const pill=(x,y,w,h,fill,txt,s,c)=>`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="${h/2}" fill="${fill}"/>${T(x,y+s*.36,s,txt,{c})}`;
+const sticker=(x,y,w,h,r,fill,inner='')=>`<rect x="${x-w/2-10}" y="${y-h/2-10}" width="${w+20}" height="${h+20}" rx="${r+10}" fill="#fff"/><rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${INK}" stroke-width="6"/>${inner}`;
+
+// поле «Сугроба»: 8×8, блоки-подарки
+const COLS=[RED,GOLD,LILAC,MINT,PINK,LIME];
+const BOARD=["..r.g...","l.mm..p.","rrg.ll..","g.pp.mrr","lmm.gg.p","pp.rr.g.","mm.l.pp.","..gg.rr."];
+const CM={r:RED,g:GOLD,l:LILAC,m:MINT,p:PINK,y:LIME};
+function cell(x,y,s,col,op=1,flash=0){
+  return `<g opacity="${op}"><rect x="${x+3}" y="${y+3}" width="${s-6}" height="${s-6}" rx="${s*.18}" fill="${flash?'#fff':col}" stroke="${INK}" stroke-width="3"/>`+
+    (flash?'':`<rect x="${x+s*.2}" y="${y+s*.12}" width="${s*.6}" height="${s*.13}" rx="${s*.06}" fill="#fff" opacity=".6"/><rect x="${x+s/2-3}" y="${y+3}" width="6" height="${s-6}" fill="#fff" opacity=".35"/>`)+`</g>`;
+}
+function board(cx,cy,s,t,mode){ // mode: rows to clear etc.
+  const n=8, w=n*s, x0=cx-w/2, y0=cy-w/2;
+  let o=sticker(cx,cy,w+40,w+40,44,"#241A66")+`<rect x="${x0-6}" y="${y0-6}" width="${w+12}" height="${w+12}" rx="30" fill="#1A1250"/>`;
+  // снег на краю
+  let snow=`M${x0-24} ${y0-4}`;const bumps=9, bw=(w+48)/bumps;for(let j=0;j<bumps;j++)snow+=` q${bw/2} ${-22-(j%3)*6} ${bw} 0`;
+  o+=`<path d="${snow} v14 h-${w+48} Z" fill="#fff" opacity=".95"/>`;
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    const ch=(mode.grid||BOARD)[r][c], X=x0+c*s, Y=y0+r*s;
+    o+=`<rect x="${X+4}" y="${Y+4}" width="${s-8}" height="${s-8}" rx="${s*.16}" fill="#fff" opacity=".05"/>`;
+    if(ch!=='.'){const cleared=mode.clear&&mode.clear(r,c); if(cleared===-1)continue; o+=cell(X,Y,s,CM[ch],1,cleared===1);}
+  }
+  return {svg:o,x0,y0};
+}
+
+window.render=function(t){
+  const i=scene(t),[a,b]=SC[i], lt=t-a;
+  let shake=0;for(const h of HITS){const x=t-h;if(x>=0&&x<.3)shake=Math.max(shake,(1-x/.3)*12);}
+  const sx=shake*Math.sin(t*90), sy=shake*Math.cos(t*77);
+  let o=`<defs><radialGradient id="bg" cx=".3" cy=".08" r="1.1"><stop offset="0" stop-color="#5134E0"/><stop offset=".45" stop-color="#241866"/><stop offset="1" stop-color="#0C0920"/></radialGradient>
+   <radialGradient id="bg2" cx="1" cy="1" r=".8"><stop offset="0" stop-color="#0FA595" stop-opacity=".5"/><stop offset="1" stop-color="#0FA595" stop-opacity="0"/></radialGradient>
+   <radialGradient id="glow"><stop offset="0" stop-color="#FFE27A" stop-opacity=".75"/><stop offset=".55" stop-color="#FFC93C" stop-opacity=".18"/><stop offset="1" stop-color="#FFC93C" stop-opacity="0"/></radialGradient>
+   <radialGradient id="glowL"><stop offset="0" stop-color="#C8FF2E" stop-opacity=".55"/><stop offset="1" stop-color="#C8FF2E" stop-opacity="0"/></radialGradient></defs>
+   <rect width="1080" height="1920" fill="url(#bg)"/><rect width="1080" height="1920" fill="url(#bg2)"/>`;
+  // гирлянда сверху
+  let g='M-20 60';for(let j=0;j<=12;j++)g+=` Q${j*90+45} 118 ${j*90+90} 60`;o+=`<path d="${g}" stroke="#2A2260" stroke-width="6" fill="none"/>`;
+  for(let j=0;j<12;j++){const bx=j*90+45,on=.45+.55*Math.abs(Math.sin(t*3+j*1.3));o+=`<circle cx="${bx}" cy="96" r="30" fill="${BULB[j%6]}" opacity="${.25*on}"/><ellipse cx="${bx}" cy="96" rx="13" ry="18" fill="${BULB[j%6]}" opacity="${on}"/><rect x="${bx-7}" y="68" width="14" height="10" rx="2" fill="#7A6FB0"/>`;}
+  for(const [x,y,r,sp,p] of SNOW){const yy=(y+t*70*sp*2)%1960-20,xx=x+Math.sin(t*1.2+p*9)*16;o+=`<circle cx="${xx}" cy="${yy}" r="${r}" fill="#fff" opacity="${.3+.45*p}"/>`;}
+  o+=`<g transform="translate(${sx} ${sy})">`;
+  const inT=k(lt,0,.3);
+
+  if(i===0){ // Тс-с… хочешь год VPN бесплатно?
+    const up=eo(k(t,0,.6));
+    o+=`<circle cx="540" cy="1250" r="${420+20*Math.sin(t*3)}" fill="url(#glowL)" opacity=".7"/>`;
+    o+=IMG('santa',540,1920-560*up,1.25,-6+4*Math.sin(t*2));
+    // пузырь «Тс-с…»
+    const bub=back(k(t,.15,.5))*(1-k(t,.95,1.15));
+    o+=`<g transform="translate(300 1040) scale(${bub})">${sticker(0,0,300,140,60,"#fff")}${T(0,22,64,'Тс-с…',{c:INK})}</g>`;
+    const q=back(k(t,1.0,1.35)), q2=back(k(t,1.45,1.8));
+    o+=`<g transform="translate(540 520) scale(${q})">${T(0,0,150,'ГОД VPN',{st:INK,sw:16})}</g>`;
+    o+=`<g transform="translate(540 700) scale(${q2}) rotate(-3)">${pill(0,0,860,190,LIME,'БЕСПЛАТНО?',84,INK)}</g>`;
+  }
+  if(i===1){ // Тогда играй!
+    const z=back(k(lt,0,.25));
+    o+=`<g transform="translate(540 560) scale(${z}) rotate(-4)">${T(0,-40,128,'ТОГДА',{st:INK,sw:16})}${T(0,110,172,'ИГРАЙ!',{c:LIME,st:INK,sw:18})}</g>`;
+    const fy=-600+eo(k(lt,.05,.4))*(1250+600);
+    o+=board(540,fy,92,t,{}).svg;
+  }
+  if(i===2){ // Это Сугроб — новогодняя игра прямо в Mognu VPN
+    o+=`<g transform="translate(540 380) scale(${back(k(lt,0,.35))})">${T(0,0,150,'СУГРОБ',{c:'#fff',st:INK,sw:18})}</g>`;
+    o+=`<g opacity="${k(lt,.4,.8)}">${T(540,500,46,'новогодняя игра в Mognu VPN',{f:'Onest',w:800,c:'#CFC4FF'})}</g>`;
+    const bob=Math.sin(t*2)*8;
+    o+=`<g transform="translate(0 ${bob})">${board(540,1120,92,t,{}).svg}</g>`;
+    o+=IMG('tree',880,1660,.42,8+3*Math.sin(t*2))+IMG('flake',170,1620,.3,t*20);
+  }
+  if(i===3){ // Собирай ряды из подарков… комбо! ещё комбо!
+    const s=92, cx=540, cy=1080, x0=cx-4*s, y0=cy-4*s;
+    // ряды 3 и 5 собираются: недостающие клетки «падают»
+    const g1=BOARD.map(r=>r.split(''));
+    const fill1=k(t,8.3,9.6), f2=k(t,9.95,10.7);
+    const clear1=t>=9.86&&t<10.25?1:(t>=10.25?-1:0), clear2=t>=10.86&&t<11.25?1:(t>=11.25?-1:0);
+    const rowA=2,rowB=5;
+    const grid=BOARD.map((r,ri)=>ri===rowA?(fill1>=1?"rrgylllg":r):ri===rowB?(f2>=1?"pprrygpg":r):r);
+    const res=board(cx,cy,s,t,{grid,clear:(r,c)=>r===rowA?clear1:r===rowB?clear2:0});
+    o+=res.svg;
+    // падающая фигура для ряда A
+    if(fill1<1){const yy=y0-260+(rowA*s+260)*eo(fill1);o+=cell(x0+3*s,yy,s,LIME)+cell(x0+7*s,yy,s,GOLD);}
+    if(t>9.86&&f2<1){const yy=y0-260+(rowB*s+260)*eo(f2);o+=cell(x0+4*s,yy,s,LIME)+cell(x0+5*s,yy,s,GOLD);}
+    // вспышки рядов
+    if(clear1===1)o+=`<rect x="${x0-10}" y="${y0+rowA*s-10}" width="${8*s+20}" height="${s+20}" rx="20" fill="${LIME}" opacity=".5"/>`;
+    if(clear2===1)o+=`<rect x="${x0-10}" y="${y0+rowB*s-10}" width="${8*s+20}" height="${s+20}" rx="20" fill="${LIME}" opacity=".5"/>`;
+    // счёт
+    const score=Math.round(1240+1560*eo(k(t,9.86,10.4))+2020*eo(k(t,10.86,11.5)));
+    o+=sticker(540,420,560,150,40,"#241A66",T(540,456,92,score.toLocaleString('ru-RU'),{c:'#fff'}));
+    o+=T(540,330,38,'ОЧКИ',{f:'Onest',w:800,c:'#CFC4FF',ls:6});
+    o+=`<g opacity="${k(lt,0,.3)*(1-k(t,9.8,10))}">${T(540,1660,58,'собирай ряды из подарков',{f:'Onest',w:800})}</g>`;
+    const c1=back(k(t,9.86,10.15))*(1-k(t,10.75,10.86)), c2=back(k(t,10.86,11.15));
+    if(c1>0)o+=`<g transform="translate(790 640) rotate(10) scale(${c1})">${pill(0,0,420,130,PINK,'×2 КОМБО',50,'#fff')}</g>`;
+    if(c2>0)o+=`<g transform="translate(300 1640) rotate(-8) scale(${c2})">${pill(0,0,500,150,LIME,'×3 КОМБО!',56,INK)}</g>`;
+    const cf=k(t,10.86,12.3);
+    if(cf>0&&cf<1)for(const [dx,s2,r,c] of CONF){const x=540+dx*560*eo(cf),y=900-500*eo(cf)*s2+1200*cf*cf;o+=`<rect x="${x}" y="${y}" width="18" height="30" rx="4" fill="${c}" transform="rotate(${r*720*cf} ${x} ${y})" opacity="${1-cf}"/>`;}
+  }
+  if(i===4){ // Лучший игрок до 31 декабря забирает подписку на целый год
+    let rays='';for(let j=0;j<20;j++){rays+=`<path transform="translate(540 820) rotate(${j*18+t*14})" d="M-22 0 L0 -900 L22 0Z" fill="#FFE27A" opacity=".08"/>`;}o+=rays;
+    o+=`<circle cx="540" cy="820" r="${460+20*Math.sin(t*3)}" fill="url(#glow)"/>`;
+    o+=IMG('cup',540,820,1.05*back(k(lt,0,.45)),-4+3*Math.sin(t*2.5));
+    o+=`<g transform="translate(540 1370) scale(${back(k(lt,.5,.9))}) rotate(-2)">${pill(0,0,960,190,GOLD,'ГОД БЕСПЛАТНО',72,INK)}</g>`;
+    o+=`<g opacity="${k(lt,1.0,1.4)}">${T(540,1560,58,'лучшему игроку «Сугроба»',{f:'Onest',w:800})}${T(540,1640,52,'до 31 декабря',{f:'Onest',w:800,c:LIME})}</g>`;
+    const cf=k(t,12.6,15.5);
+    if(cf>0&&cf<1)for(const [dx,s2,r,c] of CONF){const x=540+dx*600*eo(cf),y=700-600*eo(cf)*s2+1500*cf*cf;o+=`<rect x="${x}" y="${y}" width="18" height="30" rx="4" fill="${c}" transform="rotate(${r*720*cf} ${x} ${y})" opacity="${1-cf}"/>`;}
+  }
+  if(i===5){ // А сам Mognu?
+    o+=IMG('santa',540,960,1.1*back(k(lt,0,.35)),Math.sin(t*6)*5);
+    o+=`<g transform="translate(800 640) scale(${back(k(lt,.15,.45))})">${sticker(0,0,180,180,90,LIME,T(0,44,130,'?',{c:INK}))}</g>`;
+    o+=`<g transform="translate(540 1580) scale(${back(k(lt,.1,.4))})">${T(0,0,86,'А сам Mognu?',{st:INK,sw:16})}</g>`;
+  }
+  if(i===6){ // VPN, который просто работает
+    const on=k(t,18.95,19.15);
+    o+=sticker(540,1020,520,980,90,"#1C1450");
+    o+=`<rect x="460" y="560" width="160" height="22" rx="11" fill="#0C0920"/>`;
+    o+=`<circle cx="540" cy="1000" r="${200+30*on}" fill="${on?'url(#glowL)':'none'}"/>`;
+    o+=`<circle cx="540" cy="1000" r="170" fill="${on?LIME:'#2A2066'}" stroke="${INK}" stroke-width="8"/>`;
+    o+=`<path d="M490 940 a85 85 0 1 0 100 0 M540 905 v95" fill="none" stroke="${on?INK:'#8A80C8'}" stroke-width="26" stroke-linecap="round"/>`;
+    o+=T(540,1300,52,on?'ПОДКЛЮЧЕНО':'ПОДКЛЮЧИТЬ',{f:'Onest',w:800,c:on?LIME:'#CFC4FF',ls:4});
+    o+=`<g transform="translate(540 1660) scale(${back(k(t,19.0,19.35))})">${pill(0,0,900,150,LIME,'просто работает',62,INK)}</g>`;
+    o+=`<g opacity="${k(lt,0,.3)}">${T(540,330,96,'Mognu VPN',{st:INK,sw:14})}</g>`;
+  }
+  if(i===7){ // Быстро, без обрывов — даже когда на мобильном включают белые списки
+    // спидометр
+    const sp=eo(k(t,20.05,20.9));
+    const ang=-115+175*sp+Math.sin(t*14)*2*sp;
+    o+=`<g transform="translate(540 760)">${sticker(0,0,640,480,240,"#1C1450")}
+      <path d="M-230 90 A250 250 0 1 1 230 90" fill="none" stroke="#2A2066" stroke-width="40" stroke-linecap="round"/>
+      <path d="M-230 90 A250 250 0 1 1 230 90" fill="none" stroke="${LIME}" stroke-width="40" stroke-linecap="round" stroke-dasharray="${1100*sp} 2000"/>
+      <g transform="rotate(${ang})"><path d="M-12 0 L0 -200 L12 0Z" fill="#fff" stroke="${INK}" stroke-width="4"/></g><circle r="34" fill="#fff" stroke="${INK}" stroke-width="6"/></g>`;
+    o+=`<g transform="translate(540 1130) scale(${back(k(t,20.05,20.4))})">${T(0,0,60,'Быстро · без обрывов',{st:INK,sw:14})}</g>`;
+    // белые списки → работает
+    const w=back(k(t,21.45,21.8)), stp=back(k(t,22.3,22.55));
+    o+=`<g transform="translate(540 1430) scale(${w}) rotate(-2)">${sticker(0,0,860,190,50,"#2A2066",T(-100,20,54,'БЕЛЫЕ СПИСКИ?',{})+`<g transform="translate(330 0)">${pill(0,0,150,90,MINT,'LTE',44,INK)}</g>`)}</g>`;
+    if(stp>0)o+=`<g transform="translate(560 1640) rotate(-8) scale(${stp})">${sticker(0,0,640,150,40,LIME,T(0,24,64,'РАБОТАЕТ ✓',{c:INK}))}</g>`;
+  }
+  if(i===8){ // И каждый день — новая коробка с подарком
+    const op=t>=24.2;
+    o+=`<circle cx="540" cy="980" r="${op?480:300}" fill="url(#glow)" opacity="${op?1:.5}"/>`;
+    const sh=op?0:Math.sin(t*40)*6;
+    o+=IMG(op?'giftopen':'gift',540,1000,1.0*back(k(lt,0,.3))*(op?1.06:1),sh);
+    const cf=k(t,24.2,26.6);
+    if(cf>0&&cf<1)for(const [dx,s2,r,c] of CONF){const x=540+dx*600*eo(cf),y=800-600*eo(cf)*s2+1300*cf*cf;o+=`<rect x="${x}" y="${y}" width="18" height="30" rx="4" fill="${c}" transform="rotate(${r*720*cf} ${x} ${y})" opacity="${1-cf}"/>`;}
+    o+=`<g transform="translate(540 430) scale(${back(k(lt,.1,.4))})">${T(0,0,78,'Каждый день —',{st:INK,sw:14})}</g>`;
+    o+=`<g transform="translate(540 1590) scale(${back(k(t,24.3,24.6))}) rotate(-2)">${pill(0,0,980,160,LILAC,'новая коробка с подарком',46,INK)}</g>`;
+  }
+  if(i===9){ // Открывай Mognu в Telegram — и забери свой год!
+    o+=`<circle cx="540" cy="820" r="${440+20*Math.sin(t*3)}" fill="url(#glowL)" opacity=".8"/>`;
+    o+=IMG('santa',540,740,.95*back(k(lt,0,.4)),-4+3*Math.sin(t*2.4));
+    o+=IMG('cup',870,1040,.4*back(k(lt,.3,.6)),12);
+    o+=`<g transform="translate(540 1300) scale(${back(k(lt,.2,.5))})">${T(0,0,68,'Забери свой год!',{st:INK,sw:14})}</g>`;
+    o+=`<g transform="translate(540 1480) scale(${back(k(lt,.5,.8))})">${pill(0,0,880,160,LIME,'@pamirlink_bot',62,INK)}</g>`;
+    o+=`<g opacity="${k(lt,.9,1.2)}">${T(540,1660,48,'Mognu VPN · mognu.app',{f:'Onest',w:800,c:'#CFC4FF'})}</g>`;
+    const cf=k(t,26.9,30);
+    if(cf>0&&cf<1)for(const [dx,s2,r,c] of CONF){const x=540+dx*600*eo(cf),y=600-500*eo(cf)*s2+1600*cf*cf;o+=`<rect x="${x}" y="${y}" width="18" height="30" rx="4" fill="${c}" transform="rotate(${r*720*cf} ${x} ${y})" opacity="${1-cf}"/>`;}
+  }
+  o+=`</g>`;
+  // быстрая вспышка на смене сцены
+  const cut=SC.map(x=>x[0]).filter(x=>x>0).reduce((m,x)=>Math.min(m,Math.abs(t-x)),9);
+  if(cut<.06)o+=`<rect width="1080" height="1920" fill="#fff" opacity="${.18*(1-cut/.06)}"/>`;
+  document.getElementById('s').innerHTML=o;
+};
+window.DURATION=DURATION;
+</script></body></html>

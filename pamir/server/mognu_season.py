@@ -835,7 +835,7 @@ def _game_records(conn, season_year: int, user_id: int | None) -> dict[str, Any]
     return {'game_best': mine, 'game_record': top}
 
 
-def game_champions(conn, season_year: int, limit: int = 10) -> list[dict[str, Any]]:
+def game_champions(conn, season_year: int, limit: int | None = 10) -> list[dict[str, Any]]:
     """Лучшие игроки «Сугроба» за сезон: по лучшей партии, при равенстве — кто раньше её сыграл. Партии пишутся
     только 20–31 декабря (_earning), так что после 31.12 23:59 МСК таблица не меняется. Тестовые и исключённые — нет."""
     hidden = _hidden_user_ids(conn)
@@ -847,6 +847,18 @@ def game_champions(conn, season_year: int, limit: int = 10) -> list[dict[str, An
         (season_year,)).fetchall()
     return [{'user_id': int(r['user_id']), 'best': int(r['best']), 'games': int(r['games'])}
             for r in rows if int(r['user_id']) not in hidden][:limit]
+
+
+def _game_season_board(conn, season_year: int, me: int | None, limit: int = 10) -> dict[str, Any]:
+    """Рейтинг «Сугроба» за сезон (лучшая партия каждого) — тот же порядок, что у приза в mognu_raffle.py."""
+    players = game_champions(conn, season_year, None)
+    board = _board(conn, players[:limit], 'best', me, 0)
+    board['place'] = None
+    for i, p in enumerate(players):
+        if me and p['user_id'] == me:
+            board['me'], board['place'] = p['best'], i + 1
+            break
+    return board
 
 
 def _game_day_snow(conn, user_id: int, season_year: int, day: str) -> int:
@@ -1021,7 +1033,8 @@ def _snow_extras(conn, user_id: int | None, start: datetime.date, state: str) ->
             'shop': _shop_state(conn, user_id, start), 'deal_ends': _deal_ends(),
             'purchases': _purchases(conn, user_id, year) if user_id else [],
             'season_board': board, 'season_top': SEASON_TOP, 'season_top_days': SEASON_TOP_DAYS,
-            'game_board': _game_day_board(conn, year, day, user_id), **_game_records(conn, year, user_id)}
+            'game_board': _game_day_board(conn, year, day, user_id), 'game_season_board': _game_season_board(conn, year, user_id),
+            **_game_records(conn, year, user_id)}
 
 
 def _bag_roll(conn, season_year: int) -> tuple[str, int, str]:

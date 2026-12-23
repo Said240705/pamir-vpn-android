@@ -70,8 +70,6 @@ def buttons(*rows):
                       ensure_ascii=False)
 
 
-MUTE = ("🔕 Не напоминать", "advent-notify")
-
 
 def send(token, chat_id, text, markup):
     data = urllib.parse.urlencode({"chat_id": chat_id, "text": text, "parse_mode": "HTML",
@@ -161,7 +159,7 @@ def daily_box(c, now):
         burn = "В полночь она сгорит" + (" — и серия дней подряд обнулится." if streak >= 2 else ".")
         text = (f"🎁 <b>Коробка {today.day} декабря ещё не открыта</b>\n\n"
                 f"Внутри снежинки, а может, и что-то посерьёзнее. {burn}\n\n{line}")
-        c.add(uid, "box", today.isoformat(), text, buttons(("🎄 Открыть коробку", "advent"), MUTE))
+        c.add(uid, "box", today.isoformat(), text, buttons(("🎄 Открыть коробку", "advent")))
 
 
 def game_overtake(c, earning):
@@ -177,7 +175,7 @@ def game_overtake(c, earning):
             prize = (" У кого рекорд в 23:59 31 декабря, тот получит год подписки." if getattr(ms, "GAME_PRIZE_DAYS", 0) else "")
             text = (f"😱 <b>Твой рекорд Могну побит</b>\n\n{c.name(cur['user_id'])} — <b>{fmt(cur['best'])}</b> в «Сугробе»"
                     + (f", на {fmt(gap)} больше тебя." if gap > 0 else ".") + prize + "\n\nОтыграешься?")
-            c.add(uid, "game_over", f"{cur['user_id']}:{cur['best']}", text, buttons(("🎮 Играть в Сугроб", "advent-game"), MUTE))
+            c.add(uid, "game_over", f"{cur['user_id']}:{cur['best']}", text, buttons(("🎮 Играть в Сугроб", "advent-game")))
     if cur:
         c.state("game_holder", cur)
 
@@ -199,7 +197,7 @@ def snow_top_out(c, earning):
             text = (f"📉 <b>Тебя выбили из топ-{n}</b>\n\nТеперь ты <b>№{place}</b> по снежинкам, до {n}-го места "
                     f"<b>{fmt(need)} ❄</b>. Топ-{n} 1 января получат подписку на год.")
             c.add(uid, "top_out", f"{now_top[-1]}:{leaders[n - 1]['earned']}", text,
-                  buttons(("❄️ Вернуть место", "advent"), MUTE))
+                  buttons(("❄️ Вернуть место", "advent")))
     c.state("snow_top", now_top)
 
 
@@ -210,7 +208,7 @@ def snow_hour(c):
     ends = datetime.datetime.strptime(h["ends_at"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=datetime.timezone.utc).astimezone(ms.MSK)
     text = (f"⚡ <b>Снежный час начался!</b>\n\nДо {ends:%H:%M} все снежинки ×2 — в коробке, в «Сугробе» и в задании дня.")
     for uid in c.tg:
-        c.add(uid, "hour", str(h["id"]), text, buttons(("🎮 Успеть", "advent-game"), MUTE))
+        c.add(uid, "hour", str(h["id"]), text, buttons(("🎮 Успеть", "advent-game")))
     if not c.dry:
         c.conn.execute("UPDATE mognu_snow_hours SET announced = 1 WHERE id = ?", (h["id"],))
 
@@ -237,7 +235,7 @@ def final_night(c, now):
             game = (f"\n\nРекорд Могну в «Сугробе» — {who}" + (f", {fmt(rec[0]['best'])}" if rec[0]["user_id"] == uid else "") +
                     ". Кто удержит его до полуночи, получит год подписки.")
         text = (f"⏳ <b>Последние {left} {plural(left, 'час', 'часа', 'часов')} сезона</b>\n\nВ 23:59 рейтинг замрёт. {where}{game}")
-        c.add(uid, "final", str(c.year), text, buttons(("🎄 Ворваться в топ", "advent-rate"), MUTE))
+        c.add(uid, "final", str(c.year), text, buttons(("🎄 Ворваться в топ", "advent-rate")))
 
 
 def collect(conn, dry):
@@ -288,7 +286,7 @@ def test():
     token, admins = bot_token(), sorted(admin_ids())
     if not admins:
         sys.exit("нет ADMIN_IDS в config.py")
-    m = lambda *r: buttons(*r, MUTE)  # noqa: E731
+    m = lambda *r: buttons(*r)  # noqa: E731
     samples = [
         ("🎁 <b>Коробка 24 декабря ещё не открыта</b>\n\nВнутри снежинки, а может, и что-то посерьёзнее. В полночь она сгорит"
          " — и серия дней подряд обнулится.\n\nУ тебя <b>410 ❄</b> и серия <b>3 дня</b> подряд.", m(("🎄 Открыть коробку", "advent"))),

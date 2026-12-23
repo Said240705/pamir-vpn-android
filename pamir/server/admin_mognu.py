@@ -2333,6 +2333,9 @@ async def newyear_overview(admin=Depends(auth.current_admin)):
             for r in await _rows(conn, f"SELECT id, telegram_id, username, first_name, email, is_banned FROM users WHERE id IN ({','.join('?' * len(ids))})", ids):
                 info[str(r["id"])] = r
         rows = sorted(people.values(), key=lambda x: (-len(x["flags"]), -x["earned"], -x["best"]))
+        out["snow_hour"] = await _ny_snow_hour(conn)
+        out["notify_off"] = (await (await conn.execute("SELECT COUNT(*) FROM mognu_notify WHERE off = 1")).fetchone())[0] \
+            if "mognu_notify" in t else 0
         out.update(people=rows, users=info, median_best=median, totals={
             "participants": len(people), "boxes": sum(x["boxes"] for x in people.values()),
             "players": sum(1 for x in people.values() if x["games"]), "games": len(games),
@@ -2396,6 +2399,54 @@ async def newyear_exclude(user_id: int, payload: NyBanIn, admin=Depends(auth.cur
     await _audit(admin, "newyear_exclude" if payload.exclude else "newyear_return", user_id,
                  ("обнулён; " if payload.reset else "") + (payload.reason or ""))
     return {"ok": True}
+
+
+# Снежный час: та же таблица, что в bot/services/mognu_season.py (время в UTC); бот удваивает снежинки, пока час идёт,
+# а mognu_season_notify.py сам рассылает «Снежный час начался» участникам.
+NY_HOURS_SQL = ("CREATE TABLE IF NOT EXISTS mognu_snow_hours (id INTEGER PRIMARY KEY AUTOINCREMENT, season INTEGER NOT NULL, "
+                "starts_at TEXT NOT NULL, ends_at TEXT NOT NULL, admin_tg INTEGER, announced INTEGER NOT NULL DEFAULT 0, "
+                "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
+
+
+def _utc_now(minutes: int = 0) -> str:
+    return (datetime.now(timezone.utc) + timedelta(minutes=minutes)).strftime("%Y-%m-%d %H:%M:%S")
+
+
+async def _ny_snow_hour(conn):
+    await conn.execute(NY_HOURS_SQL)
+    now = _utc_now()
+    r = await (await conn.execute("SELECT id, starts_at, ends_at FROM mognu_snow_hours WHERE starts_at <= ? AND ends_at > ? "
+                                  "ORDER BY id DESC LIMIT 1", (now, now))).fetchone()
+    return {"id": r[0], "starts_at": r[1].replace(" ", "T") + "Z", "ends_at": r[2].replace(" ", "T") + "Z"} if r else None
+
+
+class NySnowHourIn(BaseModel):
+    minutes: int = 60
+    stop: bool = False
+
+
+@router.post("/newyear/snowhour")
+async def newyear_snow_hour(payload: NySnowHourIn, admin=Depends(auth.current_admin)):
+    """Включить снежный час на minutes минут с этой минуты (идущий — продлить до нового конца) или выключить."""
+    conn = await db.get_db()
+    try:
+        cur = await _ny_snow_hour(conn)
+        if payload.stop:
+            if cur:
+                await conn.execute("UPDATE mognu_snow_hours SET ends_at = ? WHERE id = ?", (_utc_now(), cur["id"]))
+        else:
+            ends = _utc_now(max(10, min(180, int(payload.minutes))))
+            if cur:
+                await conn.execute("UPDATE mognu_snow_hours SET ends_at = ? WHERE id = ?", (ends, cur["id"]))
+            else:
+                await conn.execute("INSERT INTO mognu_snow_hours (season, starts_at, ends_at, admin_tg) VALUES (?, ?, ?, ?)",
+                                   (NY_SEASON, _utc_now(), ends, _tg(admin)))
+        await conn.commit()
+        hour = await _ny_snow_hour(conn)
+    finally:
+        await conn.close()
+    await _audit(admin, "newyear_snow_hour", None, "выключен" if payload.stop else f"{payload.minutes} мин")
+    return {"ok": True, "snow_hour": hour}
 
 
 # ---------- утренний отчёт ----------

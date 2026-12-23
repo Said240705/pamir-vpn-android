@@ -67,6 +67,31 @@ def _config() -> dict[str, Any]:
         return {}
 
 
+def load_settings_standalone() -> bool:
+    """Для скриптов вне бота (mognu_raffle.py, mognu_season_notify.py): поля настроек регистрирует сам бот, когда
+    загружает расширение custom_extensions/mognu_newyear.py, — без этого _config() пуст (выключено, нет «Видят
+    заранее»). Читаем список полей из файла расширения как данные (ast, код не выполняется) и регистрируем;
+    сохранённые в админке значения бот хранит отдельно — они подхватываются как есть."""
+    import ast
+    import os
+    from bot.utils import extension_settings as es
+    if es.EXTENSION_SETTINGS.get(es.normalize_extension_id(EXT_ID)):
+        return True
+    path = os.path.join(os.getcwd(), 'custom_extensions', f'{EXT_ID}.py')
+    try:
+        tree = ast.parse(open(path, encoding='utf-8').read())
+    except OSError as error:
+        logger.warning('mognu_season: no extension file %s: %s', path, error)
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and getattr(node.func, 'id', None) == 'register_extension_settings':
+            arg = next((k.value for k in node.keywords if k.arg == 'fields'), node.args[0] if node.args else None)
+            if arg is not None:
+                es.register_extension_settings(EXT_ID, ast.literal_eval(arg))
+                return True
+    return False
+
+
 def _date(value: Any, fallback: datetime.date) -> datetime.date:
     try:
         return datetime.date.fromisoformat(str(value).strip())

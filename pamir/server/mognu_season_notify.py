@@ -37,6 +37,9 @@ os.chdir(ROOT)
 from bot.services import mognu_season as ms  # noqa: E402
 from database.connection import get_db  # noqa: E402
 
+if not ms.load_settings_standalone():
+    sys.exit("Не нашёл настройки сезона (custom_extensions/mognu_newyear.py) — без них не знаю даты и тестовые аккаунты.")
+
 CONFIG_PY = os.path.join(ROOT, "config.py")
 # кнопки открывают кабинет мини-приложением прямо в Telegram, через CDN Яндекса (работает и при «белых списках»)
 CABINET = (os.getenv("MOGNU_CABINET_URL") or "https://yacdn.pamirlink.ru").rstrip("/")

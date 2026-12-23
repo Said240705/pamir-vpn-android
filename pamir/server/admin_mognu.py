@@ -2225,6 +2225,179 @@ async def suspicious(admin=Depends(auth.current_admin)):
         await conn.close()
 
 
+# ---------- Новый год: кто что сделал, признаки читерства, исключение из сезона ----------
+# Данные сезона пишет бот (bot/services/mognu_season.py) в таблицы mognu_* общей базы. Исключённые из сезона
+# (mognu_season_bans) не видны в таблицах и розыгрыше и больше не получают снежинки — это проверяет сам бот.
+
+NY_SEASON = int(os.getenv("MOGNU_NY_SEASON", "2026"))
+NY_BANS_SQL = ("CREATE TABLE IF NOT EXISTS mognu_season_bans (user_id INTEGER NOT NULL, season INTEGER NOT NULL, "
+               "reason TEXT, admin_tg INTEGER, at TIMESTAMP NOT NULL, PRIMARY KEY (user_id, season))")
+NY_FAST_PPS = 300        # очков в секунду между двумя партиями — быстрее вручную не набрать
+NY_HOUR_GAMES = 40       # партий за один час
+NY_BIG_SCORE = 20000     # рекорд выше этого и втрое выше медианы — проверить
+
+
+def _ny_ts(s):
+    try:
+        return datetime.strptime(str(s)[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc).timestamp()
+    except ValueError:
+        return None
+
+
+async def _ny_tables(conn):
+    return {r[0] for r in await (await conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'mognu_%'")).fetchall()}
+
+
+@router.get("/newyear")
+async def newyear_overview(admin=Depends(auth.current_admin)):
+    conn = await db.get_db()
+    try:
+        await conn.execute(NY_BANS_SQL)
+        await conn.commit()
+        t, S = await _ny_tables(conn), NY_SEASON
+        people = {}
+
+        def u(uid):
+            return people.setdefault(int(uid), {"user_id": int(uid), "boxes": 0, "games": 0, "best": 0, "earned": 0, "balance": 0,
+                                                "spent": 0, "buys": 0, "game_snow": 0, "tickets": 0, "bags": 0, "legendary": 0,
+                                                "gifts_sent": 0, "flags": [], "banned": None})
+        out = {"season": S, "boxes_by_day": [], "shop": [], "bags": [], "gift_codes": {"made": 0, "redeemed": 0}}
+        if "mognu_advent" in t:
+            for r in await _rows(conn, "SELECT user_id, COUNT(*) AS n FROM mognu_advent WHERE season = ? GROUP BY user_id", (S,)):
+                u(r["user_id"])["boxes"] = r["n"]
+            out["boxes_by_day"] = await _rows(conn, "SELECT day, COUNT(*) AS n FROM mognu_advent WHERE season = ? GROUP BY day ORDER BY day", (S,))
+        games = []
+        if "mognu_games" in t:
+            games = await _rows(conn, "SELECT user_id, score, created_at FROM mognu_games WHERE season = ? ORDER BY user_id, created_at, id", (S,))
+            for g in games:
+                x = u(g["user_id"])
+                x["games"] += 1
+                x["best"] = max(x["best"], int(g["score"] or 0))
+        if "mognu_snow" in t:
+            for r in await _rows(conn, """SELECT user_id, SUM(CASE WHEN delta > 0 THEN delta ELSE 0 END) AS earned, SUM(delta) AS bal,
+                    -SUM(CASE WHEN delta < 0 THEN delta ELSE 0 END) AS spent, SUM(CASE WHEN ref LIKE 'buy:%' THEN 1 ELSE 0 END) AS buys,
+                    SUM(CASE WHEN ref LIKE 'game:%' THEN delta ELSE 0 END) AS game_snow
+                    FROM mognu_snow WHERE season = ? GROUP BY user_id""", (S,)):
+                u(r["user_id"]).update(earned=r["earned"] or 0, balance=r["bal"] or 0, spent=r["spent"] or 0,
+                                       buys=r["buys"] or 0, game_snow=r["game_snow"] or 0)
+            out["shop"] = await _rows(conn, """SELECT substr(ref, 5, instr(substr(ref, 5), ':') - 1) AS item, COUNT(*) AS n,
+                    COUNT(DISTINCT user_id) AS people, -SUM(delta) AS snow FROM mognu_snow
+                    WHERE season = ? AND ref LIKE 'buy:%' GROUP BY 1 ORDER BY 2 DESC""", (S,))
+        if "mognu_tickets" in t:
+            for r in await _rows(conn, "SELECT user_id, COUNT(*) AS n FROM mognu_tickets WHERE season = ? GROUP BY user_id", (S,)):
+                u(r["user_id"])["tickets"] = r["n"]
+        if "mognu_bag" in t:
+            for r in await _rows(conn, """SELECT user_id, COUNT(*) AS n, SUM(rarity = 'legendary') AS leg
+                    FROM mognu_bag WHERE season = ? GROUP BY user_id""", (S,)):
+                u(r["user_id"]).update(bags=r["n"], legendary=r["leg"] or 0)
+            out["bags"] = await _rows(conn, """SELECT rarity, prize, value, COUNT(*) AS n FROM mognu_bag WHERE season = ?
+                    GROUP BY 1, 2, 3 ORDER BY n DESC""", (S,))
+        if "mognu_gift_codes" in t:
+            for r in await _rows(conn, "SELECT from_user, COUNT(*) AS n FROM mognu_gift_codes WHERE season = ? GROUP BY from_user", (S,)):
+                u(r["from_user"])["gifts_sent"] = r["n"]
+            out["gift_codes"] = {"made": await _scalar(conn, "SELECT COUNT(*) FROM mognu_gift_codes WHERE season = ?", (S,)) or 0,
+                                 "redeemed": await _scalar(conn, "SELECT COUNT(*) FROM mognu_gift_codes WHERE season = ? AND redeemed_by IS NOT NULL", (S,)) or 0}
+        for r in await _rows(conn, "SELECT user_id, reason, at FROM mognu_season_bans WHERE season = ?", (S,)):
+            u(r["user_id"])["banned"] = {"reason": r["reason"], "at": r["at"]}
+
+        # признаки читерства по партиям «Сугроба»
+        bests = sorted(x["best"] for x in people.values() if x["best"] > 0)
+        median = bests[len(bests) // 2] if bests else 0
+        by_user = {}
+        for g in games:
+            by_user.setdefault(int(g["user_id"]), []).append(g)
+        for uid, gs in by_user.items():
+            x, hours, fast, prev = people[uid], {}, 0, None
+            for g in gs:
+                ts = _ny_ts(g["created_at"])
+                if ts is None:
+                    continue
+                hours[int(ts // 3600)] = hours.get(int(ts // 3600), 0) + 1
+                sc = int(g["score"] or 0)
+                if prev is not None and sc >= 3000 and sc / max(1.0, ts - prev) > NY_FAST_PPS:
+                    fast += 1
+                prev = ts
+            if x["best"] > max(NY_BIG_SCORE, 3 * median):
+                x["flags"].append(f"рекорд {x['best']} — втрое выше обычного ({median})")
+            if hours and max(hours.values()) >= NY_HOUR_GAMES:
+                x["flags"].append(f"{max(hours.values())} партий за час")
+            if fast:
+                x["flags"].append(f"очки набраны слишком быстро: {fast} {'партия' if fast == 1 else 'партий'}")
+        for x in people.values():
+            if x["legendary"] > 1:
+                x["flags"].append(f"легендарных призов из мешков: {x['legendary']}")
+        ids = list(people)
+        info = {}
+        if ids:
+            for r in await _rows(conn, f"SELECT id, telegram_id, username, first_name, email, is_banned FROM users WHERE id IN ({','.join('?' * len(ids))})", ids):
+                info[str(r["id"])] = r
+        rows = sorted(people.values(), key=lambda x: (-len(x["flags"]), -x["earned"], -x["best"]))
+        out.update(people=rows, users=info, median_best=median, totals={
+            "participants": len(people), "boxes": sum(x["boxes"] for x in people.values()),
+            "players": sum(1 for x in people.values() if x["games"]), "games": len(games),
+            "record": bests[-1] if bests else 0, "buyers": sum(1 for x in people.values() if x["buys"]),
+            "buys": sum(x["buys"] for x in people.values()), "spent": sum(x["spent"] for x in people.values()),
+            "earned": sum(x["earned"] for x in people.values()), "tickets": sum(x["tickets"] for x in people.values()),
+            "flagged": sum(1 for x in people.values() if x["flags"] and not x["banned"]),
+            "banned": sum(1 for x in people.values() if x["banned"])})
+        return out
+    finally:
+        await conn.close()
+
+
+@router.get("/newyear/user/{user_id}")
+async def newyear_user(user_id: int, admin=Depends(auth.current_admin)):
+    conn = await db.get_db()
+    try:
+        t, S = await _ny_tables(conn), NY_SEASON
+        q = lambda name, sql: _rows(conn, sql, (user_id, S)) if name in t else _none()
+        return {
+            "games": await q("mognu_games", "SELECT score, day, created_at FROM mognu_games WHERE user_id = ? AND season = ? ORDER BY id DESC LIMIT 300"),
+            "snow": await q("mognu_snow", "SELECT ref, delta, created_at FROM mognu_snow WHERE user_id = ? AND season = ? ORDER BY rowid DESC LIMIT 300"),
+            "boxes": await q("mognu_advent", "SELECT day, prize, value, opened_at FROM mognu_advent WHERE user_id = ? AND season = ? ORDER BY day"),
+            "bags": await q("mognu_bag", "SELECT prize, value, rarity, created_at FROM mognu_bag WHERE user_id = ? AND season = ? ORDER BY created_at DESC"),
+            "tickets": await q("mognu_tickets", "SELECT reason FROM mognu_tickets WHERE user_id = ? AND season = ?"),
+        }
+    finally:
+        await conn.close()
+
+
+async def _none():
+    return []
+
+
+class NyBanIn(BaseModel):
+    exclude: bool = True
+    reset: bool = False
+    reason: str = ""
+
+
+@router.post("/newyear/user/{user_id}/exclude")
+async def newyear_exclude(user_id: int, payload: NyBanIn, admin=Depends(auth.current_admin)):
+    """Исключить из сезона (не в таблицах и розыгрыше, снежинки больше не начисляются) или вернуть.
+    reset — заодно удалить снежинки, партии и билеты этого сезона (покупки и выданные призы остаются)."""
+    conn = await db.get_db()
+    try:
+        await conn.execute(NY_BANS_SQL)
+        t, S = await _ny_tables(conn), NY_SEASON
+        if payload.exclude:
+            await conn.execute("INSERT OR REPLACE INTO mognu_season_bans (user_id, season, reason, admin_tg, at) VALUES (?, ?, ?, ?, ?)",
+                               (user_id, S, payload.reason.strip()[:200] or None, _tg(admin), _now()))
+        else:
+            await conn.execute("DELETE FROM mognu_season_bans WHERE user_id = ? AND season = ?", (user_id, S))
+        if payload.reset:
+            for name in ("mognu_snow", "mognu_games", "mognu_tickets"):
+                if name in t:
+                    await conn.execute(f"DELETE FROM {name} WHERE user_id = ? AND season = ?", (user_id, S))
+        await conn.commit()
+    finally:
+        await conn.close()
+    await _audit(admin, "newyear_exclude" if payload.exclude else "newyear_return", user_id,
+                 ("обнулён; " if payload.reset else "") + (payload.reason or ""))
+    return {"ok": True}
+
+
 # ---------- утренний отчёт ----------
 
 REPORT_HOUR = int(os.getenv("PAMIR_REPORT_HOUR", "6"))  # по Москве

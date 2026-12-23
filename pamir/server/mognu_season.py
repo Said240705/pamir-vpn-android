@@ -643,6 +643,8 @@ def _ensure_snow_tables(conn) -> None:
 def _snow_add(conn, user_id: int, season_year: int, ref: str, delta: int) -> bool:
     if not delta:
         return False
+    if delta > 0 and _banned(conn, user_id, season_year):   # исключён из сезона — новых снежинок нет
+        return False
     cur = conn.execute("INSERT OR IGNORE INTO mognu_snow (user_id, season, ref, delta) VALUES (?, ?, ?, ?)",
                        (user_id, season_year, ref, int(delta)))
     return cur.rowcount > 0
@@ -708,19 +710,35 @@ def _snow_sync_all(conn, start: datetime.date) -> None:
             "SELECT DISTINCT u.referred_by, p.user_id FROM payments p JOIN users u ON u.id = p.user_id "
             "WHERE u.referred_by IS NOT NULL AND p.status = 'paid' AND p.payable_amount_minor > 0 "
             "AND p.paid_at >= ? AND p.paid_at < ?", (lo, hi))]
+        banned = _banned_ids(conn, year)
         conn.executemany("INSERT OR IGNORE INTO mognu_snow (user_id, season, ref, delta) VALUES (?, ?, ?, ?)",
-                         [r for r in pays + friends if r[3] > 0 and r[0]])
+                         [r for r in pays + friends if r[3] > 0 and r[0] and r[0] not in banned])
     except Exception as error:  # noqa: BLE001
         logger.warning('mognu_season: snow sync all failed: %s', error)
 
 
+_BANS_SQL = ("CREATE TABLE IF NOT EXISTS mognu_season_bans (user_id INTEGER NOT NULL, season INTEGER NOT NULL, "
+             "reason TEXT, admin_tg INTEGER, at TIMESTAMP NOT NULL, PRIMARY KEY (user_id, season))")
+
+
+def _banned_ids(conn, season_year: int) -> set[int]:
+    """Исключённые из сезона в админке (раздел «Новый год»): не в таблицах и розыгрыше, снежинки не начисляются."""
+    conn.execute(_BANS_SQL)
+    return {int(r[0]) for r in conn.execute("SELECT user_id FROM mognu_season_bans WHERE season = ?", (season_year,))}
+
+
+def _banned(conn, user_id: int, season_year: int) -> bool:
+    return user_id in _banned_ids(conn, season_year)
+
+
 def _hidden_user_ids(conn) -> set[int]:
-    """Тестовые аккаунты («видят заранее») в таблицы и розыгрыш не попадают."""
+    """Тестовые аккаунты («видят заранее») и исключённые из сезона в таблицы и розыгрыш не попадают."""
+    hidden = _banned_ids(conn, _window(_config())[0].year)
     ids = _preview_telegram_ids(_config())
     if not ids:
-        return set()
+        return hidden
     marks = ','.join('?' * len(ids))
-    return {int(r[0]) for r in conn.execute(f"SELECT id FROM users WHERE telegram_id IN ({marks})", tuple(ids))}
+    return hidden | {int(r[0]) for r in conn.execute(f"SELECT id FROM users WHERE telegram_id IN ({marks})", tuple(ids))}
 
 
 def _display_name(row) -> str:
@@ -1031,6 +1049,8 @@ async def shop_buy(telegram_id: int, item: str) -> dict[str, Any]:
         if not user:
             return {'ok': False, 'reason': 'no_user'}
         uid = int(user['id'])
+        if _banned(conn, uid, year):
+            return {'ok': False, 'reason': 'banned'}
         _snow_sync(conn, uid, start)
         blocked = next((s['blocked'] for s in _shop_state(conn, uid, start) if s['id'] == item), None)
         if blocked:

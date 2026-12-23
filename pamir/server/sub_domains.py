@@ -7,8 +7,9 @@
 
 Что меняет в панели x-ui (/etc/x-ui/x-ui.db):
   • External proxy входа (inbounds.stream_settings → externalProxy): адрес IP → имя (порт тот же);
-    у входа без External proxy — добавляет его с портом входа;
-  • адрес для подписки в hosts (если вход ведёт оттуда): IP → имя.
+  • адрес для подписки в hosts (если вход ведёт оттуда): IP → имя;
+  • у входа без того и другого (вход на ноде: External proxy панель стирает при синхронизации с нодой) —
+    добавляет запись в hosts с именем и портом входа (как у Германии); --undo её удаляет.
 Перед записью проверяет, что каждое имя уже указывает на тот IP, который сейчас в подписке (иначе ничего не меняет).
 Копия базы — /etc/x-ui/x-ui.db.bak-names-<время>. Панель останавливается на время записи и запускается снова
 (подключения прервутся на несколько секунд).
@@ -19,6 +20,7 @@
 """
 import datetime
 import json
+import secrets
 import shutil
 import socket
 import sqlite3
@@ -73,10 +75,10 @@ def plan(conn):
             got = resolves(name)
             if got != [ip]:
                 problems.append(f"{name} указывает на {got or 'ничего'}, а нужно {ip} — проверь запись в Cloudflare")
-        hosts = conn.execute("SELECT id, address FROM hosts WHERE inbound_id = ? AND COALESCE(is_disabled, 0) = 0",
-                             (inbound_id,)).fetchall()
-        for hid, addr in hosts:
-            if addr == old:
+        hosts = conn.execute("SELECT id, address, COALESCE(group_id, '') FROM hosts WHERE inbound_id = ? "
+                             "AND COALESCE(is_disabled, 0) = 0", (inbound_id,)).fetchall()
+        for hid, addr, group in hosts:
+            if addr == old and not (UNDO and group.startswith("names")):   # свою запись --undo просто удалит
                 out.append((f"{remark}: адрес в hosts #{hid} {old} → {new}", "hosts", hid, "address", new))
         ext = stream.get("externalProxy") or []
         changed = False
@@ -85,15 +87,13 @@ def plan(conn):
                 e["dest"] = new
                 changed = True
         if not ext and not hosts and not UNDO:
-            ext = [{"forceTls": "same", "dest": name, "port": port, "remark": ""}]
-            stream["externalProxy"] = ext
-            changed = True
-        if UNDO and inbound_id == 34 and ext == [{"forceTls": "same", "dest": ip, "port": port, "remark": ""}]:
-            stream.pop("externalProxy", None)     # у Польши External proxy добавлял этот скрипт — убрать совсем
-            changed = True
+            out.append((f"{remark}: новая запись в hosts {name}:{port}", "insert", inbound_id, port, name))
+        if UNDO:
+            for (hid,) in conn.execute("SELECT id FROM hosts WHERE inbound_id = ? AND address = ? AND group_id LIKE 'names%'",
+                                       (inbound_id, name)):
+                out.append((f"{remark}: убрать запись hosts #{hid} ({name})", "delete", hid, None, None))
         if changed:
-            out.append((f"{remark}: External proxy → {new}:{port}" if not (UNDO and inbound_id == 34)
-                        else f"{remark}: убрать External proxy", "inbounds", inbound_id, "stream_settings",
+            out.append((f"{remark}: External proxy → {new}", "inbounds", inbound_id, "stream_settings",
                         json.dumps(stream, ensure_ascii=False)))
     return out, problems
 
@@ -125,8 +125,19 @@ def main():
         shutil.copy2(DB, bak)
         conn = sqlite3.connect(DB)
         with conn:
+            now_ms = int(time.time() * 1000)
             for _, table, rid, col, value in todo:
-                conn.execute(f'UPDATE "{table}" SET "{col}" = ? WHERE id = ?', (value, rid))
+                if table == "insert":      # rid — вход, col — порт, value — имя; group_id «names…» — пометка скрипта
+                    conn.execute("INSERT INTO hosts (group_id, inbound_id, sort_order, remark, server_description, "
+                                 "is_disabled, is_hidden, tags, address, port, security, pinned_peer_cert_sha256, "
+                                 "exclude_from_sub_types, node_guids, created_at, updated_at) "
+                                 "SELECT ?, id, 0, trim(remark), '', 0, 0, '[]', ?, ?, 'same', '[]', '[]', '[]', ?, ? "
+                                 "FROM inbounds WHERE id = ?",
+                                 ("names" + secrets.token_hex(6), value, col, now_ms, now_ms, rid))
+                elif table == "delete":
+                    conn.execute("DELETE FROM hosts WHERE id = ?", (rid,))
+                else:
+                    conn.execute(f'UPDATE "{table}" SET "{col}" = ? WHERE id = ?', (value, rid))
         conn.close()
         print("Записал. Копия базы:", bak)
     finally:

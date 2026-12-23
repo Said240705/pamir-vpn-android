@@ -46,7 +46,7 @@ _TG_LINK_TABLE = "''' + TABLE + '''"
 async def telegram_link_start(request: Request, user=Depends(auth.current_user)):
     """Одноразовая ссылка в бота, чтобы привязать Telegram к аккаунту, в который вошли по почте."""
     enforce_rate_limit(request, "telegram_link_start", max_requests=10, window_seconds=3600)
-    if user.get("telegram_id"):
+    if (user.get("telegram_id") or 0) > 0:   # у почтовых аккаунтов здесь отрицательная заглушка
         raise HTTPException(400, "Telegram уже привязан")
     import secrets as _secrets
     token = _secrets.token_hex(16)
@@ -117,7 +117,7 @@ def _mognu_tg_link(token, tg_user):
                 conn.execute("UPDATE tg_link_tokens SET status = ?, telegram_id = ? WHERE token = ?", (status, tid, token))
                 conn.commit()
 
-            if target[1]:
+            if target[1] and int(target[1]) > 0:   # email accounts keep a negative placeholder id
                 if int(target[1]) == tid:
                     done('linked')
                     return f"✅ Этот Telegram уже привязан к аккаунту {masked}. Вернись в кабинет."
@@ -152,9 +152,31 @@ def _mognu_tg_link(token, tg_user):
 '''
 
 
+FIXES = [  # первая версия считала отрицательную заглушку почтовых аккаунтов привязанным Telegram
+    (SITE, '''    if user.get("telegram_id"):
+        raise HTTPException(400, "Telegram уже привязан")''',
+     '''    if (user.get("telegram_id") or 0) > 0:   # у почтовых аккаунтов здесь отрицательная заглушка
+        raise HTTPException(400, "Telegram уже привязан")'''),
+    (BOT, '''            if target[1]:
+                if int(target[1]) == tid:''',
+     '''            if target[1] and int(target[1]) > 0:   # email accounts keep a negative placeholder id
+                if int(target[1]) == tid:'''),
+]
+
+
 def edits():
     out = []
     site = open(SITE, encoding='utf-8').read()
+    bot = open(BOT, encoding='utf-8').read()
+    if MARK[2:] in site and MARK in bot:   # уже стоит — только исправления первой версии
+        for path, src in ((SITE, site), (BOT, bot)):
+            new = src
+            for fpath, old, fixed in FIXES:
+                if fpath == path:
+                    new = new.replace(old, fixed)
+            if new != src:
+                out.append((path, src, new))
+        return out
     if MARK[2:] not in site:
         if site.count(SITE_ANCHOR) != 1:
             sys.exit('Бэкенд (auth_router.py): не нашёл вход через Telegram — пришли файл Claude.')
@@ -162,7 +184,6 @@ def edits():
             if need not in site:
                 sys.exit(f'Бэкенд (auth_router.py): нет «{need}» — пришли файл Claude.')
         out.append((SITE, site, site.replace(SITE_ANCHOR, SITE_CODE + SITE_ANCHOR)))
-    bot = open(BOT, encoding='utf-8').read()
     if MARK not in bot:
         if bot.count(BOT_ANCHOR) != 1:
             sys.exit('Бот (start.py): не нашёл обработчик weblogin_ — пришли файл Claude.')

@@ -1,0 +1,199 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700;800&family=Unbounded:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#0A0914}
+#s{position:absolute;inset:0;overflow:hidden;font-family:Onest,sans-serif;color:#F4F2FF;
+background:radial-gradient(130% 55% at 15% 0%,rgba(85,55,235,.85) 0%,rgba(75,47,214,.3) 40%,transparent 75%),radial-gradient(120% 50% at 100% 100%,rgba(15,165,149,.5) 0%,rgba(15,165,149,.12) 45%,transparent 75%),#0A0914}
+.a{position:absolute}
+.em{position:absolute;transform:translate(-50%,-50%)}
+.big{font:900 96px/1.02 Unbounded;letter-spacing:-.045em;text-align:center}
+.mid{font:900 70px/1.06 Unbounded;letter-spacing:-.04em;text-align:center}
+.lime{color:#C8FF2E}.gold{color:#FFC93C}.mint{color:#7FE3FF}.pink{color:#FF6FB5}
+.cm{position:absolute;left:80px;right:80px;display:flex;gap:26px;align-items:flex-start;padding:34px 38px;border-radius:44px;background:#F4F2FF;color:#14102A;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.cm .av{flex:none;width:88px;height:88px;border-radius:50%;background:linear-gradient(135deg,#B79CFF,#7B55FF);display:grid;place-items:center;font:800 40px Onest;color:#fff}
+.cm .l{font:700 28px Onest;color:#6F6890;margin-bottom:6px}
+.cm .t{font:800 50px/1.2 Onest;letter-spacing:-.01em}
+.cm .hr{position:absolute;right:36px;bottom:30px;font:700 28px Onest;color:#E5323F}
+.dots{position:absolute;left:0;right:0;top:120px;display:flex;justify-content:center;gap:18px}
+.dots i{width:120px;height:14px;border-radius:9px;background:rgba(244,242,255,.18)}
+.dots i.on{background:#C8FF2E;box-shadow:0 0 20px rgba(200,255,46,.6)}
+.qn{position:absolute;left:0;right:0;top:170px;text-align:center;font:800 34px Onest;letter-spacing:.2em;color:rgba(244,242,255,.6)}
+.pill{position:absolute;padding:24px 40px;border-radius:999px;font:800 44px Onest;white-space:nowrap;transform:translate(-50%,-50%)}
+.ph{position:absolute;width:560px;height:900px;border-radius:80px;background:#14102A;border:14px solid #2A2350;box-shadow:0 40px 100px rgba(0,0,0,.5);overflow:hidden}
+.ph .bar{height:100px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;font:700 26px Onest;color:rgba(244,242,255,.55)}
+.row{display:flex;align-items:center;gap:18px;margin:16px 26px;padding:22px 24px;border-radius:26px;background:rgba(244,242,255,.07);font:700 32px Onest}
+.row .d{width:22px;height:22px;border-radius:50%}
+.stamp{position:absolute;padding:20px 50px;border:10px solid #E5323F;border-radius:24px;color:#E5323F;font:900 120px Unbounded;letter-spacing:-.03em;transform:translate(-50%,-50%) rotate(-10deg)}
+.chip{position:absolute;padding:22px 34px;border-radius:30px;background:rgba(244,242,255,.1);border:2px solid rgba(244,242,255,.16);font:800 40px Onest;white-space:nowrap;transform:translate(-50%,-50%)}
+.bub{position:absolute;max-width:640px;padding:26px 34px;border-radius:36px;font:700 40px/1.3 Onest}
+.cap{position:absolute;left:60px;right:60px;text-align:center;font:800 52px/1.2 Onest}
+</style></head><body><div id="s"></div>
+<script>
+window.DURATION = 60.0;
+function cl(x, a, b) { return Math.max(a, Math.min(b, x)); }
+function k(t, a, d) { return cl((t - a) / (d || .35), 0, 1); }
+function ease(x) { x = cl(x, 0, 1); return 1 - Math.pow(1 - x, 3); }
+function back(x) { x = cl(x, 0, 1); var c1 = 1.6, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+function pop(t, a, d) { return back(k(t, a, d || .4)); }
+function fade(t, a, b) { return Math.min(ease(k(t, a, .3)), 1 - ease(k(t, b - .3, .3))); }
+function em(n, t, x, y, size, extra) {
+  var f = Math.floor((t * 30) % 60), s = size || 420;
+  return '<img class="em" src="em/' + n + '/f' + (f < 10 ? "0" : "") + f + '.png" style="left:' + x + "px;top:" + y + "px;width:" + s + "px;height:" + s + "px;" + (extra || "") + '">';
+}
+function tr(o, sc, dy, rot) { return "opacity:" + cl(o, 0, 1) + ";transform:translate(-50%,-50%) translateY(" + (dy || 0) + "px) scale(" + sc + ")" + (rot ? " rotate(" + rot + "deg)" : "") + ";"; }
+function comment(t, at, n, text, top) {
+  var p = pop(t, at, .45);
+  return '<div class="cm" style="top:' + top + "px;opacity:" + cl(p * 1.4, 0, 1) + ";transform:translateY(" + (1 - p) * 120 + "px) scale(" + (.85 + .15 * p) + ')">' +
+    '<div class="av">?</div><div><div class="l">Вопрос из комментариев · ' + n + "/6</div><div class=\"t\">" + text + '</div></div><div class="hr">♥</div></div>';
+}
+function dots(n) { var o = '<div class="dots">'; for (var i = 1; i <= 6; i++) o += "<i" + (i <= n ? ' class="on"' : "") + "></i>"; return o + "</div>"; }
+function rnd(i) { var x = Math.sin(i * 91.7) * 43758.5453; return x - Math.floor(x); }
+
+// сцены по озвучке: [начало, конец]
+var SC = [[0, 6.45], [6.45, 14.45], [14.45, 22.1], [22.1, 31.85], [31.85, 38.55], [38.55, 47.35], [47.35, 56.25], [56.25, 60.0]];
+
+window.render = function (t) {
+  var si = 0; for (var i = 0; i < SC.length; i++) if (t >= SC[i][0]) si = i;
+  var a = SC[si][0], b = SC[si][1], lt = t - a, op = si === 7 ? ease(k(t, a, .3)) : fade(t, a, b), o = [];
+  if (si >= 1 && si <= 6) o.push(dots(si));
+
+  if (si === 0) {                                   // крючок: Могну и комментарии летят со всех сторон
+    var qs = ["При белых списках работает?", "А сколько стоит?", "Банк за границей не пускает", "Кто ответит ночью?", "Год бесплатно — правда?", "???"];
+    qs.forEach(function (q, j) {
+      var at = .25 + j * .32, p = pop(t, at, .4), x = [330, 760, 320, 770, 330, 800][j], y = [440, 570, 1350, 1470, 1600, 1220][j];
+      var lock = j === 5;
+      o.push('<div class="chip" style="font-size:34px;left:' + x + "px;top:" + y + "px;" + tr(p * (t < 3.9 ? 1 : 1 - k(t, 3.9, .4)), p, Math.sin(t * 2 + j) * 8, (j % 2 ? 4 : -4)) +
+        (lock ? "background:#FFC93C;color:#14102A;" : "") + '">' + q + "</div>");
+    });
+    o.push(em("wow", t, 540, 950, 520, tr(1, pop(t, 0, .5))));
+    o.push('<div class="big" style="position:absolute;left:0;right:0;top:170px;' + "opacity:" + ease(k(t, .1)) + '">6 вопросов<br><span class="lime">про VPN</span></div>');
+    if (t >= 3.95) {
+      o.push('<div class="mid" style="position:absolute;left:0;right:0;top:1250px;opacity:' + ease(k(t, 3.95)) + '">Последний —</div>');
+      o.push('<div class="mid pink" style="position:absolute;left:0;right:0;top:1340px;' + tr(1, pop(t, 4.98, .45)).replace("translate(-50%,-50%) ", "") + '">самый странный</div>');
+      o.push(em("eyes", t, 540, 1620, 300, tr(1, pop(t, 5.1, .45))));
+    }
+  }
+
+  if (si === 1) {                                   // белые списки
+    o.push('<div class="qn">ВОПРОС ПЕРВЫЙ</div>');
+    o.push(comment(t, 7.3, 1, "А при белых списках работает?", 260));
+    if (t >= 9.2) {
+      o.push('<div class="big lime" style="position:absolute;left:0;right:0;top:640px;font-size:170px;' + tr(1, pop(t, 9.2, .4)).replace("translate(-50%,-50%) ", "") + '">ДА</div>');
+      o.push(em("check", t, 860, 720, 230, tr(1, pop(t, 9.35, .4))));
+    }
+    if (t >= 9.85) {
+      var pp = ease(k(t, 9.85, .5)), on = k(t, 12.55, .5);
+      o.push('<div class="ph" style="left:260px;top:' + (980 + (1 - pp) * 300) + "px;opacity:" + pp + '"><div class="bar">Только разрешённые сайты</div>' +
+        ["Видео", "Мессенджеры", "Игры", "Почта", "Новости"].map(function (n, j) {
+          var g = k(t, 12.6 + j * .18, .25);
+          return '<div class="row"><span class="d" style="background:' + (g > .5 ? "#C8FF2E" : "#E5323F") + '"></span>' + n + '<span style="margin-left:auto;color:' + (g > .5 ? "#C8FF2E" : "rgba(244,242,255,.45)") + '">' +
+            (g > .5 ? "работает" : "закрыто") + "</span></div>";
+        }).join("") +
+        '<div style="margin:34px 26px;padding:26px;border-radius:30px;text-align:center;font:900 32px Unbounded;white-space:nowrap;background:' + (on > .5 ? "#C8FF2E;color:#14102A" : "rgba(244,242,255,.08);color:rgba(244,242,255,.5)") + '">' +
+        (on > .5 ? "Mognu включён" : "Mognu выключен") + "</div></div>");
+    }
+    if (t >= 12.6) o.push(em("cool", t, 900, 1500, 300, tr(1, pop(t, 12.6, .45), 0, -8)));
+  }
+
+  if (si === 2) {                                   // цена
+    o.push('<div class="qn">ВОПРОС ВТОРОЙ</div>');
+    o.push(comment(t, 15.35, 2, "Сколько стоит?", 260));
+    if (t >= 16.45) {
+      var pr = pop(t, 16.45, .45);
+      o.push('<div class="a" style="left:540px;top:820px;' + tr(1, pr) + 'text-align:center"><div style="font:900 190px/1 Unbounded;letter-spacing:-.06em;color:#C8FF2E;white-space:nowrap">270 ₽</div>' +
+        '<div style="font:800 56px Onest;margin-top:10px">за 3 месяца</div></div>');
+      o.push(em("card", t, 200, 640, 230, tr(1, pop(t, 16.6, .4), 0, -12)));
+    }
+    if (t >= 19.1) {
+      var c1 = pop(t, 19.1, .4), c2 = pop(t, 19.6, .4);
+      o.push('<div class="a" style="left:290px;top:1290px;width:420px;' + tr(1, c1) + 'padding:40px 30px;border-radius:44px;background:rgba(244,242,255,.08);text-align:center">' +
+        '<div style="font-size:120px">☕</div><div style="font:800 40px Onest;margin-top:6px;color:rgba(244,242,255,.7)">чашка кофе</div><div style="font:900 70px Unbounded;margin-top:8px">≈ 250 ₽</div></div>');
+      o.push('<div class="a" style="left:790px;top:1290px;width:420px;' + tr(1, c2) + 'padding:40px 30px;border-radius:44px;background:#C8FF2E;color:#14102A;text-align:center;box-shadow:0 0 80px rgba(200,255,46,.45)">' +
+        '<div style="font:900 120px/1.2 Unbounded">M</div><div style="font:800 40px Onest;margin-top:6px">Mognu в месяц</div><div style="font:900 70px Unbounded;margin-top:8px">90 ₽</div></div>');
+      o.push(em("laugh", t, 540, 1680, 280, tr(1, pop(t, 20.2, .45))));
+    }
+  }
+
+  if (si === 3) {                                   // за границей
+    o.push('<div class="qn">ВОПРОС ТРЕТИЙ · ПОСЕРЬЁЗНЕЕ</div>');
+    o.push(comment(t, 24.05, 3, "Я за границей, а банк меня не пускает", 260));
+    var ok = k(t, 30.2, .4) > .5, sw = k(t, 26.95, .35);
+    var pb = ease(k(t, 22.4, .5));
+    o.push('<div class="ph" style="left:110px;top:' + (720 + (1 - pb) * 200) + "px;opacity:" + pb + ';width:500px;height:820px">' +
+      '<div class="bar">Банк</div><div style="text-align:center;margin-top:90px">' +
+      (ok ? '<div style="width:200px;height:200px;margin:0 auto;border-radius:50%;background:#C8FF2E;color:#14102A;display:grid;place-items:center;font:900 120px Unbounded">✓</div>' +
+            '<div style="font:900 50px/1.2 Unbounded;margin:50px 30px 0">Добро пожаловать!</div>'
+          : '<div style="width:200px;height:200px;margin:0 auto;border-radius:50%;background:rgba(229,50,63,.18);display:grid;place-items:center;font:900 110px Unbounded;color:#E5323F">!</div>' +
+            '<div style="font:800 40px/1.3 Onest;margin:50px 30px 0;color:rgba(244,242,255,.8)">Недоступно<br>в вашем регионе</div>') + "</div></div>");
+    if (t >= 26.95) {
+      var tp = pop(t, 26.95, .45);
+      o.push('<div class="a" style="left:820px;top:1000px;width:440px;' + tr(1, tp) + 'padding:34px;border-radius:44px;background:rgba(244,242,255,.1);border:3px solid ' + (sw > .5 ? "#C8FF2E" : "rgba(244,242,255,.2)") + ';text-align:center">' +
+        '<div style="font:800 34px Onest;color:rgba(244,242,255,.6)">сервер</div><div style="font:900 58px Unbounded;margin:10px 0">Домой</div>' +
+        '<div style="font:700 32px Onest;color:#7FE3FF">российский IP</div><div style="margin:30px auto 0;width:150px;height:84px;border-radius:99px;position:relative;background:' + (sw > .5 ? "#C8FF2E" : "rgba(244,242,255,.2)") + '">' +
+        '<i style="position:absolute;top:9px;left:' + (9 + 66 * sw) + 'px;width:66px;height:66px;border-radius:50%;background:#fff"></i></div></div>');
+      o.push(em("home", t, 820, 700, 260, tr(1, pop(t, 27.1, .45))));
+    }
+    if (t >= 30.2) o.push('<div class="cap" style="top:1640px;opacity:' + ease(k(t, 30.2)) + '">Банк думает, что ты <span class="lime">дома</span></div>');
+  }
+
+  if (si === 4) {                                   // 3 часа ночи
+    o.push('<div class="qn">ВОПРОС ЧЕТВЁРТЫЙ</div>');
+    o.push(comment(t, 32.8, 4, "А кто ответит в три часа ночи?", 260));
+    o.push('<div class="a" style="left:540px;top:760px;' + tr(ease(k(t, 32.0, .5)), 1) + 'font:900 200px Unbounded;letter-spacing:-.05em;color:rgba(244,242,255,.9)">03:00</div>');
+    if (t >= 34.8) o.push(em("support", t, 300, 1180, 420, tr(1, pop(t, 34.8, .4))));
+    if (t >= 34.8) o.push('<div class="mid" style="position:absolute;left:520px;top:1000px;text-align:left;' + "opacity:" + ease(k(t, 34.8)) + '">Я.</div>');
+    if (t >= 35.45) o.push('<div class="mid lime" style="position:absolute;left:520px;top:1090px;text-align:left;' + "opacity:" + ease(k(t, 35.45)) + '">Могну.</div>');
+    if (t >= 36.15) {
+      o.push('<div class="bub" style="right:80px;top:1440px;background:#7B55FF;' + "opacity:" + ease(k(t, 36.15)) + '">Ключ не подключается 😩</div>');
+      o.push('<div class="bub" style="left:80px;top:1580px;background:#F4F2FF;color:#14102A;' + "opacity:" + ease(k(t, 36.9)) + ";transform:translateY(" + (1 - ease(k(t, 36.9))) * 30 + 'px)">Уже смотрю! Обнови подписку — вот так 👇</div>');
+      o.push('<div class="pill" style="left:540px;top:1810px;background:#C8FF2E;color:#14102A;' + "opacity:" + ease(k(t, 37.4)) + '">ответ за 2 секунды · 24/7</div>');
+    }
+  }
+
+  if (si === 5) {                                   // выиграть год
+    o.push('<div class="qn">ВОПРОС ПЯТЫЙ</div>');
+    o.push(comment(t, 39.35, 5, "Правда, что можно выиграть год бесплатно?", 260));
+    if (t >= 41.65) o.push('<div class="stamp" style="left:540px;top:770px;' + "opacity:" + cl(k(t, 41.65, .15) * 1.5, 0, 1) + ";transform:translate(-50%,-50%) rotate(-10deg) scale(" + (2.2 - 1.2 * ease(k(t, 41.65, .2))) + ')">ПРАВДА!</div>');
+    if (t >= 42.3) {
+      o.push(em("sugrob", t, 300, 1180, 400, tr(1, pop(t, 42.3, .45), 0, -6)));
+      o.push('<div class="a" style="left:780px;top:1130px;' + tr(ease(k(t, 42.4)), 1) + 'text-align:center;font:900 64px/1.1 Unbounded">«Сугроб»<div style="font:700 36px Onest;color:rgba(244,242,255,.7);margin-top:12px">игра в нашем боте</div></div>');
+    }
+    if (t >= 44.1) {
+      o.push(em("cup", t, 780, 1530, 380, tr(1, pop(t, 44.1, .45))));
+      o.push('<div class="a" style="left:300px;top:1540px;' + tr(ease(k(t, 44.2)), 1) + 'text-align:center;font:800 40px/1.3 Onest">рекорд<br>31 декабря<div style="font:900 90px Unbounded;color:#FFC93C;margin-top:8px">= 1 год</div></div>');
+    }
+  }
+
+  if (si === 6) {                                   // самый странный
+    o.push('<div class="qn">ВОПРОС ШЕСТОЙ · САМЫЙ СТРАННЫЙ</div>');
+    o.push(comment(t, 48.6, 6, "Ты вообще… настоящий?", 260));
+    if (t < 48.6) o.push(em("eyes", t, 540, 700, 340, tr(ease(k(t, 47.5)), 1)));
+    if (t >= 48.6 && t < 50.7) o.push(em("think", t, 540, 860, 520, tr(1 - k(t, 50.4, .3), pop(t, 48.7, .45))));
+    if (t >= 50.7) {
+      o.push(em("wink", t, 540, 830, 560, tr(1, pop(t, 50.7, .5), Math.sin(t * 3) * 10)));
+      o.push('<div class="cap" style="top:1160px;opacity:' + ease(k(t, 50.9)) + '">Я — зелёный квадрат <span class="gold">в короне</span></div>');
+    }
+    if (t >= 53.6) {
+      o.push('<div class="mid" style="position:absolute;left:0;right:0;top:1330px;' + "opacity:" + ease(k(t, 53.6)) + '">Но VPN —<br><span class="lime">самый настоящий</span></div>');
+      [["Белые списки ✓", 270, 1620], ["Без обрывов", 790, 1620], ["Домой · RU IP", 300, 1760], ["Могну ИИ 24/7", 780, 1760]].forEach(function (c, j) {
+        o.push('<div class="chip" style="left:' + c[1] + "px;top:" + c[2] + "px;" + tr(1, pop(t, 54.1 + j * .22, .4)) + '">' + c[0] + "</div>");
+      });
+    }
+  }
+
+  if (si === 7) {                                   // финал
+    o.push(em("crown", t, 540, 560, 360, tr(1, pop(t, 56.3, .45))));
+    o.push('<div class="big" style="position:absolute;left:0;right:0;top:800px;font-size:130px;opacity:' + ease(k(t, 56.35)) + '">Mognu<span class="lime"> VPN</span></div>');
+    o.push('<div class="pill" style="left:540px;top:1120px;background:#C8FF2E;color:#14102A;font-size:58px;padding:34px 60px;' + "opacity:" + ease(k(t, 56.4)) + ";transform:translate(-50%,-50%) scale(" + pop(t, 56.4, .45) + ')">Пробуй бесплатно</div>');
+    o.push('<div class="cap" style="top:1300px;opacity:' + ease(k(t, 57.5)) + '">Ссылка в профиле ↑</div>');
+    for (var n = 0; n < 40; n++) {
+      var q = k(t, 56.4, 3.2), x = 540 + (rnd(n) - .5) * 1400 * q, y = 1000 - (500 + rnd(n + 3) * 700) * q + 1300 * q * q;
+      o.push('<div class="a" style="left:' + x + "px;top:" + y + "px;width:22px;height:13px;border-radius:4px;background:" + ["#C8FF2E", "#FFC93C", "#FF6FB5", "#7FE3FF", "#B79CFF"][n % 5] +
+        ";transform:rotate(" + (n * 47 + q * 600) + "deg);opacity:" + (1 - q * .7) + '"></div>');
+    }
+  }
+  document.getElementById("s").innerHTML = '<div class="a" style="inset:0;opacity:' + op + '">' + o.join("") + "</div>";
+};
+window.render(0);
+</script></body></html>

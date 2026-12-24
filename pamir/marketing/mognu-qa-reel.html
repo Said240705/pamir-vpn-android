@@ -30,7 +30,7 @@ background:radial-gradient(130% 55% at 15% 0%,rgba(85,55,235,.85) 0%,rgba(75,47,
 .cap{position:absolute;left:60px;right:60px;text-align:center;font:800 52px/1.2 Onest}
 </style></head><body><div id="s"></div>
 <script>
-window.DURATION = 60.0;
+window.DURATION = 61.5;
 function cl(x, a, b) { return Math.max(a, Math.min(b, x)); }
 function k(t, a, d) { return cl((t - a) / (d || .35), 0, 1); }
 function ease(x) { x = cl(x, 0, 1); return 1 - Math.pow(1 - x, 3); }
@@ -51,7 +51,7 @@ function dots(n) { var o = '<div class="dots">'; for (var i = 1; i <= 6; i++) o 
 function rnd(i) { var x = Math.sin(i * 91.7) * 43758.5453; return x - Math.floor(x); }
 
 // сцены по озвучке: [начало, конец]
-var SC = [[0, 6.45], [6.45, 14.45], [14.45, 22.1], [22.1, 31.85], [31.85, 38.55], [38.55, 47.35], [47.35, 56.25], [56.25, 60.0]];
+var SC = [[0, 6.45], [6.45, 14.45], [14.45, 22.1], [22.1, 31.85], [31.85, 38.55], [38.55, 47.35], [47.35, 56.25], [56.25, 61.5]];
 
 window.render = function (t) {
   var si = 0; for (var i = 0; i < SC.length; i++) if (t >= SC[i][0]) si = i;
@@ -183,12 +183,19 @@ window.render = function (t) {
   }
 
   if (si === 7) {                                   // финал
-    o.push(em("crown", t, 540, 560, 360, tr(1, pop(t, 56.3, .45))));
-    o.push('<div class="big" style="position:absolute;left:0;right:0;top:800px;font-size:130px;opacity:' + ease(k(t, 56.35)) + '">Mognu<span class="lime"> VPN</span></div>');
-    o.push('<div class="pill" style="left:540px;top:1120px;background:#C8FF2E;color:#14102A;font-size:58px;padding:34px 60px;' + "opacity:" + ease(k(t, 56.4)) + ";transform:translate(-50%,-50%) scale(" + pop(t, 56.4, .45) + ')">Пробуй бесплатно</div>');
-    o.push('<div class="cap" style="top:1300px;opacity:' + ease(k(t, 57.5)) + '">Ссылка в профиле ↑</div>');
+    // финал: всегда Telegram-бот и сайт (как в прошлых роликах)
+    var TGI = '<svg viewBox="0 0 24 24" width="64" height="64" style="vertical-align:-14px;margin-right:18px" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6.1 1.9l4.6 1.5 1.8 5.6c.2.7 1.1.9 1.6.4l2.6-2.4 4.9 3.6c.6.4 1.4.1 1.6-.6l3.2-15.3c.2-1-.8-1.8-1.7-1.4z"/></svg>';
+    o.push(em("crown", t, 540, 420, 320, tr(1, pop(t, 56.3, .45))));
+    o.push('<div class="big" style="position:absolute;left:0;right:0;top:620px;font-size:130px;opacity:' + ease(k(t, 56.35)) + '">Mognu<span class="lime"> VPN</span></div>');
+    o.push('<div class="pill" style="left:540px;top:920px;background:#C8FF2E;color:#14102A;font-size:58px;padding:34px 60px;' + "opacity:" + ease(k(t, 56.4)) + ";transform:translate(-50%,-50%) scale(" + pop(t, 56.4, .45) + ')">Пробуй бесплатно</div>');
+    o.push('<div class="pill" style="left:540px;top:1170px;background:#2AABEE;color:#fff;font:900 66px Unbounded;letter-spacing:-.03em;padding:38px 64px;box-shadow:0 0 70px rgba(42,171,238,.55);' +
+      "opacity:" + ease(k(t, 56.9)) + ";transform:translate(-50%,-50%) scale(" + pop(t, 56.9, .45) + ')">' + TGI + "@pamirlink_bot</div>");
+    o.push('<div class="pill" style="left:540px;top:1370px;background:rgba(244,242,255,.1);border:3px solid rgba(244,242,255,.35);font:900 62px Unbounded;letter-spacing:-.03em;padding:30px 64px;' +
+      "opacity:" + ease(k(t, 57.4)) + ";transform:translate(-50%,-50%) scale(" + pop(t, 57.4, .45) + ')">mognu.app</div>');
+    o.push('<div class="cap" style="top:1530px;font-size:40px;color:rgba(244,242,255,.6);opacity:' + ease(k(t, 57.6)) + '">ссылка в профиле ↑</div>');
     for (var n = 0; n < 40; n++) {
-      var q = k(t, 56.4, 3.2), x = 540 + (rnd(n) - .5) * 1400 * q, y = 1000 - (500 + rnd(n + 3) * 700) * q + 1300 * q * q;
+      var q = k(t, 56.4, 3.6), x = 540 + (rnd(n) - .5) * 1400 * q, y = 1000 - (500 + rnd(n + 3) * 700) * q + 1300 * q * q;
       o.push('<div class="a" style="left:' + x + "px;top:" + y + "px;width:22px;height:13px;border-radius:4px;background:" + ["#C8FF2E", "#FFC93C", "#FF6FB5", "#7FE3FF", "#B79CFF"][n % 5] +
         ";transform:rotate(" + (n * 47 + q * 600) + "deg);opacity:" + (1 - q * .7) + '"></div>');
     }

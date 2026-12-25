@@ -83,6 +83,16 @@ def send(token, chat_id, text, markup):
         return f"error {type(error).__name__}"
 
 
+def prizes_line():
+    """«1-е место — полгода, 2-е — 2 месяца, 3-е — промокод −50%» из SEASON_PLACE_PRIZES (старый сезон — «подписку на год»)."""
+    pp = getattr(ms, "SEASON_PLACE_PRIZES", None)
+    if not pp:
+        return f"Топ-{ms.SEASON_TOP} 1 января получат подписку на год."
+    dur = {365: "год", 180: "полгода", 90: "3 месяца", 60: "2 месяца", 30: "месяц"}
+    parts = [(f"промокод −{v}%" if k == "promo" else dur.get(v, f"{v} дн.")) for k, v in pp]
+    return "Призы 1 января: " + ", ".join(f"{i + 1}-е место — {x}" for i, x in enumerate(parts)) + "."
+
+
 def plural(n, one, few, many):
     n = abs(int(n)) % 100
     if 11 <= n <= 19:
@@ -197,7 +207,7 @@ def snow_top_out(c, earning):
             mine = next(int(r["earned"]) for r in leaders if int(r["user_id"]) == uid)
             need = int(leaders[n - 1]["earned"]) - mine + 1
             text = (f"📉 <b>Тебя выбили из топ-{n}</b>\n\nТеперь ты <b>№{place}</b> по снежинкам, до {n}-го места "
-                    f"<b>{fmt(need)} ❄</b>. Топ-{n} 1 января получат подписку на год.")
+                    f"<b>{fmt(need)} ❄</b>. " + prizes_line())
             c.add(uid, "top_out", f"{now_top[-1]}:{leaders[n - 1]['earned']}", text,
                   buttons(("❄️ Вернуть место", "advent")))
     c.state("snow_top", now_top)
@@ -230,7 +240,7 @@ def final_night(c, now):
         elif p and len(leaders) >= n:
             where = f"Сейчас ты <b>№{p}</b> по снежинкам — до топ-{n} не хватает <b>{fmt(int(leaders[n - 1]['earned']) - mine + 1)} ❄</b>."
         else:
-            where = f"Топ-{n} по снежинкам получат подписку на год."
+            where = prizes_line()
         game = ""
         if rec:
             who = "твой" if rec[0]["user_id"] == uid else f"<b>{fmt(rec[0]['best'])}</b> ({c.name(rec[0]['user_id'])})"
@@ -294,8 +304,8 @@ def test():
          " — и серия дней подряд обнулится.\n\nУ тебя <b>410 ❄</b> и серия <b>3 дня</b> подряд.", m(("🎄 Открыть коробку", "advent"))),
         ("😱 <b>Твой рекорд Могну побит</b>\n\nalina_k — <b>12 480</b> в «Сугробе», на 1 620 больше тебя. У кого рекорд в 23:59"
          " 31 декабря, тот получит год подписки.\n\nОтыграешься?", m(("🎮 Играть в Сугроб", "advent-game"))),
-        ("📉 <b>Тебя выбили из топ-3</b>\n\nТеперь ты <b>№4</b> по снежинкам, до 3-го места <b>24 ❄</b>. Топ-3 1 января"
-         " получат подписку на год.", m(("❄️ Вернуть место", "advent"))),
+        ("📉 <b>Тебя выбили из топ-3</b>\n\nТеперь ты <b>№4</b> по снежинкам, до 3-го места <b>24 ❄</b>. " + prizes_line(),
+         m(("❄️ Вернуть место", "advent"))),
         ("⚡ <b>Снежный час начался!</b>\n\nДо 21:00 все снежинки ×2 — в коробке, в «Сугробе» и в задании дня.", m(("🎮 Успеть", "advent-game"))),
         ("⏳ <b>Последние 6 часов сезона</b>\n\nВ 23:59 рейтинг замрёт. Сейчас ты <b>№5</b> по снежинкам — до топ-3 не хватает"
          " <b>87 ❄</b>.\n\nРекорд Могну в «Сугробе» — <b>12 480</b> (alina_k). Кто удержит его до полуночи, получит год подписки.",

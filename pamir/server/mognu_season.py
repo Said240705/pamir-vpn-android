@@ -44,8 +44,11 @@ ADVENT = {
 SLOT_FALLBACK_PROMO = 15      # нет действующего ключа — вместо устройства промокод
 SLOT_MAX = 10                 # выше этого лимита устройств подарок не поднимает
 REF_DAYS_SEASON = 14          # «Приведи друга» в сезон: дней обоим вместо обычных (billing.py, patch_ref_days_season.py)
+# Призы 1 января (с 26.12; было: топ-3 и 3 по билетам — по году): рекордсмен «Сугроба» — год (GAME_PRIZE_DAYS),
+# топ-3 по снежинкам — SEASON_PLACE_PRIZES (полгода, 2 месяца, промокод −50%), по билетам — 3 победителя по месяцу.
+# Один приз на человека.
 RAFFLE_WINNERS = 3
-RAFFLE_PRIZE_DAYS = 365
+RAFFLE_PRIZE_DAYS = 30
 # Розыгрыш по билетам — только для тех, у кого есть ключ (хоть пробный, хоть уже истёкший), созданный до конца сезона
 # (31.12 23:59 МСК). Объявлено 26.12: приз — подписка, и аккаунты, заведённые ради одних билетов, её не забирают.
 RAFFLE_NEED_KEY = True
@@ -312,7 +315,8 @@ def _season_extras(telegram_id: int, season_year: int) -> dict[str, Any]:
     from database.connection import get_db
     out: dict[str, Any] = {'tickets': 0, 'outfit': False, 'raffle': None,
                            'raffle_winners': RAFFLE_WINNERS, 'raffle_days': RAFFLE_PRIZE_DAYS, 'ref_days': REF_DAYS_SEASON,
-                           'game_prize_days': GAME_PRIZE_DAYS, 'raffle_need_key': RAFFLE_NEED_KEY}
+                           'game_prize_days': GAME_PRIZE_DAYS, 'raffle_need_key': RAFFLE_NEED_KEY,
+                           'place_prizes': [list(p) for p in SEASON_PLACE_PRIZES]}
     try:
         with get_db() as conn:
             _ensure_advent_table(conn)
@@ -346,6 +350,20 @@ def has_key(conn, user_id: int, before: str | None = None) -> bool:
         sql += " AND created_at <= ?"
         args.append(before)
     return conn.execute(sql + " LIMIT 1", args).fetchone() is not None
+
+
+def prize_promo(user_id: int, percent: int, season_year: int) -> str:
+    """Промокод-приз розыгрыша (3-е место по снежинкам): личный, одноразовый, сам применится к ближайшей оплате."""
+    from database.db_promotions import create_promo_code
+    from bot.services.promotions import activate_promo_code_for_user, get_active_promo_discount_percent
+    until = (datetime.datetime.combine(datetime.date(season_year + 1, 1, 1) + datetime.timedelta(days=PRIZE_PROMO_DAYS - 1),
+                                       datetime.time(23, 59, 59), MSK).astimezone(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S'))
+    code = _new_code('ITOGI')
+    create_promo_code(code=code, discount_percent=int(percent), expires_at=until, activation_limit=1,
+                      source=f'mognu_raffle:{season_year}:{user_id}', code_type='promo', issued_to_user_id=user_id)
+    if get_active_promo_discount_percent(user_id) < int(percent):
+        activate_promo_code_for_user(user_id, code)
+    return code
 
 
 def _new_code(prefix: str) -> str:
@@ -637,7 +655,9 @@ SNOW_FRIEND = 100
 SNOW_RUB_PER = 10                             # 1 ❄ за каждые 10 ₽ оплаты в сезон
 GAME_DAY_CAP, GAME_POINTS_PER_SNOW = 40, 100    # 1 ❄ за каждые 100 очков партии, не больше 40 ❄ в день
 GAME_SCORE_MAX = 200000
-SEASON_TOP, SEASON_TOP_DAYS = 3, 365
+SEASON_TOP, SEASON_TOP_DAYS = 3, 180          # SEASON_TOP_DAYS — приз 1-го места (для текстов кабинета)
+SEASON_PLACE_PRIZES = [('days', 180), ('days', 60), ('promo', 50)]   # места 1…3 по снежинкам
+PRIZE_PROMO_DAYS = 31                         # промокод за 3-е место действует месяц с 1 января
 # Задание дня в «Сугробе»: по кругу, на день одно; выполнил — SNOW_TASK снежинок (ref task:<день>).
 # best — очки за одну партию, games — число партий за день, sum — сумма очков всех партий за день.
 SNOW_TASK = 15

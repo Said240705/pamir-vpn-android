@@ -13,7 +13,8 @@
 --apply проверь его в админке «Новый год» (флаги читов); не засчитать: --skip-game=<user_id>[,<user_id>…],
 и приз уйдёт следующему. Потом среди остальных
 по билетам разыгрываются RAFFLE_WINNERS призов по RAFFLE_PRIZE_DAYS дней (шанс пропорционален билетам,
-один человек выигрывает не больше одного раза). Тестовые аккаунты («видят заранее») не участвуют.
+один человек выигрывает не больше одного раза). Тестовые аккаунты («видят заранее») не участвуют. По билетам — только
+у кого есть ключ (хоть пробный), созданный до 1 января 00:00 МСК (RAFFLE_NEED_KEY, объявлено 26.12).
 """
 import asyncio
 import os
@@ -44,12 +45,24 @@ def who(conn, user_id):
     return f"tg {u.get('telegram_id')}" + (f" @{name}" if name else "") + f" (user {user_id})"
 
 
-def tickets(conn, season_year, exclude=()):
+def tickets(conn, season_year, exclude=(), no_key=None):
+    """Участники розыгрыша по билетам; no_key — список, куда сложить тех, кого не пустили без ключа."""
     ms._ensure_extra_tables(conn)
     skip = set(exclude) | ms._hidden_user_ids(conn)
-    return [(int(r[0]), int(r[1])) for r in conn.execute(
-        "SELECT user_id, COUNT(*) FROM mognu_tickets WHERE season = ? GROUP BY user_id ORDER BY 2 DESC", (season_year,))
-        if int(r[0]) not in skip]
+    need = getattr(ms, "RAFFLE_NEED_KEY", False)
+    before = ms.raffle_key_deadline_utc(season_year) if need else None
+    out = []
+    for r in conn.execute("SELECT user_id, COUNT(*) FROM mognu_tickets WHERE season = ? GROUP BY user_id ORDER BY 2 DESC",
+                          (season_year,)):
+        uid, n = int(r[0]), int(r[1])
+        if uid in skip:
+            continue
+        if need and not ms.has_key(conn, uid, before):
+            if no_key is not None:
+                no_key.append((uid, n))
+            continue
+        out.append((uid, n))
+    return out
 
 
 def leaders(conn, season_year):
@@ -87,7 +100,8 @@ async def main():
         top_ids = {u for u, _ in top}
         players = ms.game_champions(conn, year, 10)
         champ = next((p for p in players if p['user_id'] not in top_ids and p['user_id'] not in SKIP_GAME), None)
-        pool = tickets(conn, year, exclude=list(top_ids) + ([champ['user_id']] if champ else []))
+        no_key = []
+        pool = tickets(conn, year, exclude=list(top_ids) + ([champ['user_id']] if champ else []), no_key=no_key)
         drawn = conn.execute("SELECT place, user_id, tickets, prize_days, note FROM mognu_raffle WHERE season = ? ORDER BY place",
                              (year,)).fetchall()
         print(f"Сезон {year}: топ таблицы снежинок (по {ms.SEASON_TOP_DAYS} дн. без жребия):")
@@ -101,7 +115,12 @@ async def main():
         if not players:
             print("  никто не играл")
         print(f"Розыгрыш по билетам (кроме топа и игрока): участников {len(pool)}, билетов {sum(t for _, t in pool)}")
+        if no_key:
+            print(f"Без ключа — в розыгрыше по билетам не участвуют: {len(no_key)}")
+            for uid, t in no_key[:30]:
+                print(f"  {t} бил. — {who(conn, uid)}")
         if CMD == "show":
+            print("Участвуют:" if pool else "Участвуют: никто")
             for uid, t in pool[:30]:
                 print(f"  {t} бил. — {who(conn, uid)}")
             if drawn:

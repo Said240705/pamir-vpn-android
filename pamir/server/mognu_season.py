@@ -46,6 +46,9 @@ SLOT_MAX = 10                 # выше этого лимита устройс�
 REF_DAYS_SEASON = 14          # «Приведи друга» в сезон: дней обоим вместо обычных (billing.py, patch_ref_days_season.py)
 RAFFLE_WINNERS = 3
 RAFFLE_PRIZE_DAYS = 365
+# Розыгрыш по билетам — только для тех, у кого есть ключ (хоть пробный, хоть уже истёкший), созданный до конца сезона
+# (31.12 23:59 МСК). Объявлено 26.12: приз — подписка, и аккаунты, заведённые ради одних билетов, её не забирают.
+RAFFLE_NEED_KEY = True
 ADVENT_FIRST, ADVENT_LAST = 20, 31
 # Кому дни не положены (ни одной оплаты или нет действующего ключа) — промокод вместо дней.
 ADVENT_DAYS_FALLBACK_PROMO = 15
@@ -309,7 +312,7 @@ def _season_extras(telegram_id: int, season_year: int) -> dict[str, Any]:
     from database.connection import get_db
     out: dict[str, Any] = {'tickets': 0, 'outfit': False, 'raffle': None,
                            'raffle_winners': RAFFLE_WINNERS, 'raffle_days': RAFFLE_PRIZE_DAYS, 'ref_days': REF_DAYS_SEASON,
-                           'game_prize_days': GAME_PRIZE_DAYS}
+                           'game_prize_days': GAME_PRIZE_DAYS, 'raffle_need_key': RAFFLE_NEED_KEY}
     try:
         with get_db() as conn:
             _ensure_advent_table(conn)
@@ -322,12 +325,27 @@ def _season_extras(telegram_id: int, season_year: int) -> dict[str, Any]:
                 _ensure_snow_tables(conn)
                 out['outfit'] = _has_outfit(conn, uid, season_year)
                 out['banned'] = _banned(conn, uid, season_year)   # исключён в админке — кабинет покажет окно
+                out['has_key'] = has_key(conn, uid)
             rows = conn.execute("SELECT place, user_id FROM mognu_raffle WHERE season = ? ORDER BY place", (season_year,)).fetchall()
             if rows:
                 out['raffle'] = {'drawn': True, 'winners': len(rows), 'won': any(uid and int(r['user_id']) == uid for r in rows)}
     except Exception as error:  # noqa: BLE001
         logger.warning('mognu_season: extras failed: %s', error)
     return out
+
+
+def raffle_key_deadline_utc(season_year: int) -> str:
+    """Ключ для розыгрыша по билетам должен появиться до 1 января 00:00 МСК (в UTC — как vpn_keys.created_at)."""
+    return _utc(datetime.date(season_year + 1, 1, 1))
+
+
+def has_key(conn, user_id: int, before: str | None = None) -> bool:
+    """Есть ли у человека хоть один ключ (пробный и истёкший тоже считаются); before — создан не позже (UTC)."""
+    sql, args = "SELECT 1 FROM vpn_keys WHERE user_id = ?", [user_id]
+    if before:
+        sql += " AND created_at <= ?"
+        args.append(before)
+    return conn.execute(sql + " LIMIT 1", args).fetchone() is not None
 
 
 def _new_code(prefix: str) -> str:

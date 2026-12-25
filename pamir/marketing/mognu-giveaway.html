@@ -1,0 +1,89 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Баннер розыгрыша месяца среди подписчиков канала (1920×1080): Могну на санях над ночным городом сбрасывает подарок -->
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@600;700;800&family=Unbounded:wght@800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#050418}
+svg{position:absolute;inset:0}
+.h{position:absolute;left:96px;top:92px;font:900 118px/.98 Unbounded;letter-spacing:-.05em;color:#fff;text-shadow:0 8px 40px rgba(0,0,0,.45)}
+.h span{display:block;background:linear-gradient(180deg,#FFF6C8,#FFD447 45%,#FF9F1C);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba(255,190,60,.45))}
+.s{position:absolute;left:100px;top:478px;display:flex;gap:14px}
+.s b{padding:16px 26px;border-radius:99px;font:800 30px Onest;color:#14102A;background:#C8FF2E;box-shadow:0 0 40px rgba(200,255,46,.35)}
+.s i{font-style:normal;padding:16px 26px;border-radius:99px;font:800 30px Onest;color:#fff;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.22);backdrop-filter:blur(6px)}
+.mog{position:absolute;left:1262px;top:214px;width:200px;transform:rotate(-10deg)}
+.logo{position:absolute;left:84px;bottom:40px;display:flex;align-items:center;gap:14px;padding:12px 26px 12px 12px;border-radius:99px;background:rgba(10,8,40,.72);border:2px solid rgba(255,255,255,.18);font:900 32px Unbounded;color:#fff;backdrop-filter:blur(8px)}
+.logo span{width:52px;height:52px;border-radius:15px;background:#C8FF2E;color:#14102A;display:grid;place-items:center;font:900 28px Unbounded}
+</style></head><body>
+<svg viewBox="0 0 1920 1080" id="sky"></svg>
+<div class="h">Могну<br>раздаёт<span>подарки!</span></div>
+<div class="s"><b>30 дней Mognu VPN</b><i>итоги 29.12 · 20:00 МСК</i></div>
+<img class="mog" src="reel/santa.webp" alt="">
+<svg viewBox="0 0 1920 1080" id="front"></svg>
+<div class="logo"><span>M</span>Mognu VPN</div>
+<script>
+var S = 5; function r() { S = (S * 9301 + 49297) % 233280; return S / 233280; }
+var sky = document.getElementById("sky"), fr = document.getElementById("front"), o = "";
+// небо, сияние, луна, звёзды
+o += '<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A0830"/><stop offset=".55" stop-color="#1B1260"/><stop offset="1" stop-color="#3A1F8A"/></linearGradient>' +
+  '<linearGradient id="au1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C8FF2E" stop-opacity="0"/><stop offset=".35" stop-color="#7DFFB0" stop-opacity=".55"/><stop offset=".7" stop-color="#7FE3FF" stop-opacity=".35"/><stop offset="1" stop-color="#B79CFF" stop-opacity="0"/></linearGradient>' +
+  '<linearGradient id="au2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF6FB5" stop-opacity="0"/><stop offset=".5" stop-color="#B79CFF" stop-opacity=".45"/><stop offset="1" stop-color="#7FE3FF" stop-opacity="0"/></linearGradient>' +
+  '<radialGradient id="moon" cx=".4" cy=".35"><stop offset="0" stop-color="#FFFDF0"/><stop offset=".7" stop-color="#FFF2C4"/><stop offset="1" stop-color="#F3D98A"/></radialGradient>' +
+  '<radialGradient id="mglow"><stop offset="0" stop-color="#FFF2C4" stop-opacity=".55"/><stop offset="1" stop-color="#FFF2C4" stop-opacity="0"/></radialGradient>' +
+  '<filter id="blur"><feGaussianBlur stdDeviation="28"/></filter><filter id="b6"><feGaussianBlur stdDeviation="6"/></filter>' +
+  '<linearGradient id="trail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C8FF2E" stop-opacity="0"/><stop offset=".6" stop-color="#C8FF2E" stop-opacity=".8"/><stop offset="1" stop-color="#FFF6C8"/></linearGradient></defs>';
+o += '<rect width="1920" height="1080" fill="url(#bg)"/>';
+o += '<path d="M-100 330 C 300 180 640 420 1000 260 S 1700 120 2050 300 L 2050 420 C 1700 260 1400 420 1000 400 S 300 330 -100 470 Z" fill="url(#au1)" filter="url(#blur)"/>';
+o += '<path d="M-100 210 C 400 120 800 300 1200 170 S 1800 90 2050 160 L 2050 240 C 1700 180 1300 300 900 270 S 200 210 -100 300 Z" fill="url(#au2)" filter="url(#blur)"/>';
+for (var i = 0; i < 160; i++) { var x = r() * 1920, y = r() * 760, z = .6 + r() * 2.2; o += '<circle cx="' + x + '" cy="' + y + '" r="' + z + '" fill="#fff" opacity="' + (.25 + r() * .75) + '"/>'; }
+o += '<circle cx="1660" cy="250" r="230" fill="url(#mglow)"/><circle cx="1660" cy="250" r="128" fill="url(#moon)"/>' +
+  '<circle cx="1620" cy="220" r="18" fill="#EBD58C" opacity=".5"/><circle cx="1700" cy="290" r="26" fill="#EBD58C" opacity=".4"/><circle cx="1690" cy="200" r="10" fill="#EBD58C" opacity=".5"/>';
+// светящийся след саней
+o += '<path d="M180 640 C 520 520 820 520 1060 420 S 1300 330 1330 330" stroke="url(#trail)" stroke-width="10" fill="none" stroke-linecap="round" filter="url(#b6)"/>' +
+  '<path d="M180 640 C 520 520 820 520 1060 420 S 1300 330 1330 330" stroke="url(#trail)" stroke-width="4" fill="none" stroke-linecap="round"/>';
+for (var j = 0; j < 40; j++) { var t = j / 40, px = 180 + (1330 - 180) * t, py = 640 - 310 * t + Math.sin(t * 6) * 30 + (r() - .5) * 50;
+  o += '<path d="M' + px + ' ' + (py - 7) + ' l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="' + ["#C8FF2E", "#FFF6C8", "#FFD447", "#7FE3FF"][j % 4] + '" opacity="' + (.35 + t * .65) + '"/>'; }
+sky.innerHTML = o;
+// передний план: сани, подарок с парашютом, крыши
+var f = '<defs><linearGradient id="sl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF4D5E"/><stop offset="1" stop-color="#B3122C"/></linearGradient>' +
+  '<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".5" stop-color="#FFD447"/><stop offset="1" stop-color="#C97E06"/></linearGradient>' +
+  '<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1F66"/><stop offset="1" stop-color="#140E3A"/></linearGradient>' +
+  '<linearGradient id="snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#CFE0F5"/></linearGradient>' +
+  '<radialGradient id="win"><stop offset="0" stop-color="#FFE9A8"/><stop offset="1" stop-color="#FFB547"/></radialGradient></defs>';
+// сани (под Могну)
+f += '<g transform="translate(1190 360) rotate(-10)">' +
+  '<path d="M0 60 Q 0 130 70 130 L 290 130 Q 330 130 330 92 L 330 40 L 60 40 Q 0 40 0 60Z" fill="url(#sl)" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>' +
+  '<path d="M18 74 L 310 74" stroke="url(#gold)" stroke-width="12" stroke-linecap="round"/>' +
+  '<path d="M-30 160 L 340 160 Q 390 160 400 120" stroke="url(#gold)" stroke-width="12" fill="none" stroke-linecap="round"/>' +
+  '<path d="M60 130 L 50 160 M 270 130 L 280 160" stroke="url(#gold)" stroke-width="10" stroke-linecap="round"/>' +
+  '<rect x="230" y="-20" width="74" height="64" rx="10" fill="#7FE3FF" stroke="#fff" stroke-width="6"/><rect x="262" y="-20" width="10" height="64" fill="#FFD447"/>' +
+  '</g>';
+// подарок на парашюте
+f += '<g transform="translate(1010 600)">' +
+  '<path d="M-90 -130 Q 0 -240 90 -130 Q 45 -150 0 -130 Q -45 -150 -90 -130Z" fill="#C8FF2E" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>' +
+  '<path d="M-45 -142 Q 0 -230 0 -130 M 45 -142 Q 0 -230 0 -130" stroke="#86C400" stroke-width="4" fill="none"/>' +
+  '<path d="M-88 -130 L -34 -4 M 88 -130 L 34 -4 M 0 -130 L 0 -4" stroke="rgba(255,255,255,.85)" stroke-width="3"/>' +
+  '<rect x="-50" y="-6" width="100" height="84" rx="10" fill="url(#sl)" stroke="#fff" stroke-width="6"/>' +
+  '<rect x="-9" y="-6" width="18" height="84" fill="url(#gold)"/><rect x="-50" y="26" width="100" height="16" fill="url(#gold)"/>' +
+  '<path d="M0 -6 C -30 -36 -46 -6 0 -6 C 46 -6 30 -36 0 -6Z" fill="url(#gold)" stroke="#fff" stroke-width="4"/>' +
+  '<g transform="translate(62 40) rotate(14)"><rect x="0" y="-22" width="196" height="58" rx="12" fill="#FFF6C8" stroke="#8A5A00" stroke-width="4"/>' +
+  '<circle cx="16" cy="7" r="6" fill="#8A5A00"/><text x="110" y="20" text-anchor="middle" font-family="Unbounded" font-weight="900" font-size="25" fill="#C21E3A">30 дней</text></g>' +
+  '</g>';
+// город: крыши с шапками снега и тёплыми окнами
+var roofs = [[0, 880, 240, 200], [200, 830, 210, 250], [380, 900, 260, 180], [600, 850, 220, 230], [790, 910, 250, 170], [1010, 860, 230, 220], [1210, 900, 260, 180], [1440, 840, 230, 240], [1640, 890, 300, 190]];
+roofs.forEach(function (h, k) {
+  var x = h[0], y = h[1], w = h[2], tall = 1080 - y + 40, peak = 70 + (k % 3) * 20;
+  f += '<path d="M' + x + ' ' + (y + peak) + ' L ' + (x + w / 2) + ' ' + y + ' L ' + (x + w) + ' ' + (y + peak) + ' L ' + (x + w) + ' 1100 L ' + x + ' 1100Z" fill="url(#roof)"/>';
+  f += '<path d="M' + (x - 8) + ' ' + (y + peak + 6) + ' L ' + (x + w / 2) + ' ' + (y - 10) + ' L ' + (x + w + 8) + ' ' + (y + peak + 6) + ' Q ' + (x + w * .75) + ' ' + (y + peak - 14) + ' ' + (x + w / 2) + ' ' + (y + 18) +
+    ' Q ' + (x + w * .25) + ' ' + (y + peak - 14) + ' ' + (x - 8) + ' ' + (y + peak + 6) + 'Z" fill="url(#snow)"/>';
+  if (k % 2 === 0) f += '<rect x="' + (x + w * .68) + '" y="' + (y + 8) + '" width="28" height="54" fill="#22195A"/><rect x="' + (x + w * .68 - 5) + '" y="' + (y + 4) + '" width="38" height="12" rx="5" fill="url(#snow)"/>';
+  for (var q = 0; q < 3; q++) for (var p = 0; p < 2; p++) {
+    var wx = x + w * (.25 + q * .22), wy = y + peak + 40 + p * 70;
+    if (wy > 1040 || r() < .3) continue;
+    f += '<rect x="' + wx + '" y="' + wy + '" width="30" height="40" rx="5" fill="url(#win)"/><rect x="' + (wx - 8) + '" y="' + (wy - 8) + '" width="46" height="56" rx="10" fill="#FFB547" opacity=".18"/>';
+  }
+});
+// снежинки на переднем плане
+for (var n = 0; n < 70; n++) { var cx = r() * 1920, cy = r() * 1080, rr = 1.5 + r() * 4; f += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rr + '" fill="#fff" opacity="' + (.3 + r() * .6) + '"/>'; }
+fr.innerHTML = f;
+</script>
+</body></html>

@@ -1,0 +1,163 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Рилс «Могну раздаёт подарки» — розыгрыш месяца в канале @pamir_link (1080×1920, window.render(t), 25.5 с).
+     Кадры: node cap1920.js mognu-giveaway-reel.html <папка> 30; звук — mognu-giveaway-reel-audio.py -->
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@600;700;800&family=Unbounded:wght@800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#050418}
+#bg,#fx{position:absolute;inset:0}
+.a{position:absolute}
+.em{position:absolute;transform:translate(-50%,-50%)}
+.t1{position:absolute;left:0;right:0;text-align:center;font:900 112px/1 Unbounded;letter-spacing:-.05em;color:#fff;text-shadow:0 10px 40px rgba(0,0,0,.5)}
+.gold{background:linear-gradient(180deg,#FFF6C8,#FFD447 45%,#FF9F1C);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba(255,190,60,.5))}
+.lime{color:#C8FF2E}
+.cap{position:absolute;left:60px;right:60px;text-align:center;font:800 56px/1.2 Onest;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.6)}
+.pill{position:absolute;transform:translate(-50%,-50%);padding:24px 44px;border-radius:999px;font:800 48px Onest;white-space:nowrap}
+.ph{position:absolute;left:190px;width:700px;height:1240px;border-radius:90px;background:#0E0B22;border:16px solid #2A2350;box-shadow:0 50px 120px rgba(0,0,0,.6);overflow:hidden}
+.ph .hd{display:flex;align-items:center;gap:22px;padding:56px 34px 24px;border-bottom:2px solid rgba(255,255,255,.08)}
+.ph .av{width:96px;height:96px;border-radius:50%;background:#C8FF2E;display:grid;place-items:center;font:900 50px Unbounded;color:#14102A;flex:none}
+.ph .nm{font:800 38px Onest;color:#fff}.ph .sb{font:600 28px Onest;color:rgba(255,255,255,.5);margin-top:4px}
+.post{margin:30px 26px;border-radius:34px;background:#1C1640;overflow:hidden}
+.post img{display:block;width:100%;height:340px;object-fit:cover}
+.post .tx{padding:22px 26px;font:700 32px/1.35 Onest;color:#fff}.post .tx b{font-weight:800}
+.btn{margin:0 26px;padding:30px;border-radius:24px;background:#2FA84F;text-align:center;font:800 40px Onest;color:#fff;position:relative}
+.tap{position:absolute;width:120px;height:120px;border-radius:50%;border:8px solid #fff;transform:translate(-50%,-50%)}
+.chk{position:absolute;transform:translate(-50%,-50%);width:220px;height:220px;border-radius:50%;background:#C8FF2E;display:grid;place-items:center;font:900 130px Unbounded;color:#14102A;box-shadow:0 0 80px rgba(200,255,46,.7)}
+.fr{position:absolute;transform:translate(-50%,-50%);width:150px;height:150px;border-radius:50%;display:grid;place-items:center;font:900 64px Unbounded;color:#14102A;border:8px solid #fff;box-shadow:0 20px 40px rgba(0,0,0,.4)}
+.tk{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:18px 40px 18px 40px;border-radius:18px;background:linear-gradient(160deg,#FFF3B0,#FFD447 50%,#E6A513);color:#2A1800;font:900 40px Unbounded;
+-webkit-mask:radial-gradient(circle 12px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 12px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat}
+.cal{position:absolute;left:540px;transform:translate(-50%,-50%);width:520px;border-radius:50px;overflow:hidden;background:#fff;box-shadow:0 40px 90px rgba(0,0,0,.5);text-align:center}
+.cal .m{background:#E5323F;color:#fff;font:900 60px Unbounded;padding:26px 0}.cal .d{font:900 230px/1.05 Unbounded;color:#14102A;letter-spacing:-.06em}.cal .h{font:800 56px Onest;color:#14102A;padding-bottom:30px}
+.wheel{position:absolute;left:540px;transform:translate(-50%,-50%);width:560px;height:560px;border-radius:50%;border:14px solid #FFD447;box-shadow:0 0 80px rgba(255,212,71,.5)}
+.end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:36px;text-align:center}
+.lnk{display:flex;align-items:center;gap:22px;padding:30px 52px;border-radius:999px;font:900 64px Unbounded;letter-spacing:-.03em;color:#fff}
+.conf{position:absolute;width:24px;height:14px;border-radius:4px}
+</style></head><body>
+<svg id="bg" viewBox="0 0 1080 1920"></svg>
+<div id="fx"></div>
+<script>
+window.DURATION = 25.5;
+var S0 = 5; function rr() { S0 = (S0 * 9301 + 49297) % 233280; return S0 / 233280; }
+// ── фон: небо, сияние, луна, звёзды, крыши — рисуется один раз ──
+(function () {
+  var o = '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A0830"/><stop offset=".6" stop-color="#1B1260"/><stop offset="1" stop-color="#3A1F8A"/></linearGradient>' +
+    '<linearGradient id="au" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C8FF2E" stop-opacity="0"/><stop offset=".4" stop-color="#7DFFB0" stop-opacity=".5"/><stop offset=".8" stop-color="#7FE3FF" stop-opacity=".3"/><stop offset="1" stop-color="#B79CFF" stop-opacity="0"/></linearGradient>' +
+    '<radialGradient id="mn" cx=".4" cy=".35"><stop offset="0" stop-color="#FFFDF0"/><stop offset=".7" stop-color="#FFF2C4"/><stop offset="1" stop-color="#F3D98A"/></radialGradient>' +
+    '<radialGradient id="mg"><stop offset="0" stop-color="#FFF2C4" stop-opacity=".5"/><stop offset="1" stop-color="#FFF2C4" stop-opacity="0"/></radialGradient>' +
+    '<filter id="bl"><feGaussianBlur stdDeviation="30"/></filter>' +
+    '<linearGradient id="rf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1F66"/><stop offset="1" stop-color="#140E3A"/></linearGradient>' +
+    '<linearGradient id="sn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#CFE0F5"/></linearGradient>' +
+    '<radialGradient id="wn"><stop offset="0" stop-color="#FFE9A8"/><stop offset="1" stop-color="#FFB547"/></radialGradient></defs>';
+  o += '<rect width="1080" height="1920" fill="url(#g)"/>';
+  o += '<path d="M-100 420 C 200 250 500 560 780 360 S 1100 240 1200 380 L 1200 520 C 1000 400 800 600 560 560 S 150 470 -100 620Z" fill="url(#au)" filter="url(#bl)"/>';
+  for (var i = 0; i < 180; i++) o += '<circle cx="' + rr() * 1080 + '" cy="' + rr() * 1500 + '" r="' + (.6 + rr() * 2.4) + '" fill="#fff" opacity="' + (.25 + rr() * .7) + '"/>';
+  o += '<circle cx="860" cy="300" r="230" fill="url(#mg)"/><circle cx="860" cy="300" r="130" fill="url(#mn)"/><circle cx="820" cy="270" r="18" fill="#EBD58C" opacity=".5"/><circle cx="900" cy="340" r="26" fill="#EBD58C" opacity=".4"/>';
+  [[0, 1640, 260, 300], [220, 1580, 240, 360], [430, 1660, 280, 280], [680, 1600, 230, 340], [880, 1650, 260, 290]].forEach(function (h, k) {
+    var x = h[0], y = h[1], w = h[2], pk = 80 + (k % 2) * 30;
+    o += '<path d="M' + x + ' ' + (y + pk) + ' L ' + (x + w / 2) + ' ' + y + ' L ' + (x + w) + ' ' + (y + pk) + ' L ' + (x + w) + ' 1960 L ' + x + ' 1960Z" fill="url(#rf)"/>';
+    o += '<path d="M' + (x - 8) + ' ' + (y + pk + 6) + ' L ' + (x + w / 2) + ' ' + (y - 10) + ' L ' + (x + w + 8) + ' ' + (y + pk + 6) + ' Q ' + (x + w * .75) + ' ' + (y + pk - 16) + ' ' + (x + w / 2) + ' ' + (y + 20) +
+      ' Q ' + (x + w * .25) + ' ' + (y + pk - 16) + ' ' + (x - 8) + ' ' + (y + pk + 6) + 'Z" fill="url(#sn)"/>';
+    for (var q = 0; q < 3; q++) for (var p = 0; p < 2; p++) { if (rr() < .3) continue; var wx = x + w * (.22 + q * .22), wy = y + pk + 50 + p * 80;
+      o += '<rect x="' + wx + '" y="' + wy + '" width="34" height="46" rx="6" fill="url(#wn)"/>'; }
+  });
+  document.getElementById("bg").innerHTML = o;
+})();
+function cl(x, a, b) { return Math.max(a, Math.min(b, x)); }
+function k(t, a, d) { return cl((t - a) / (d || .35), 0, 1); }
+function ease(x) { x = cl(x, 0, 1); return 1 - Math.pow(1 - x, 3); }
+function back(x) { x = cl(x, 0, 1); var c1 = 1.6, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+function pop(t, a, d) { return back(k(t, a, d || .4)); }
+function tr(o, sc, dy, rot) { return "opacity:" + cl(o, 0, 1) + ";transform:translate(-50%,-50%) translateY(" + (dy || 0) + "px) scale(" + sc + ")" + (rot ? " rotate(" + rot + "deg)" : "") + ";"; }
+function rnd(i) { var x = Math.sin(i * 91.7) * 43758.5453; return x - Math.floor(x); }
+var SL = '<svg viewBox="0 0 420 220" width="420" height="220"><defs><linearGradient id="s1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF4D5E"/><stop offset="1" stop-color="#B3122C"/></linearGradient>' +
+  '<linearGradient id="s2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".5" stop-color="#FFD447"/><stop offset="1" stop-color="#C97E06"/></linearGradient></defs>' +
+  '<g transform="translate(30 30)"><path d="M0 60 Q 0 130 70 130 L 290 130 Q 330 130 330 92 L 330 40 L 60 40 Q 0 40 0 60Z" fill="url(#s1)" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>' +
+  '<path d="M18 74 L 310 74" stroke="url(#s2)" stroke-width="12" stroke-linecap="round"/><path d="M-30 160 L 340 160 Q 390 160 400 120" stroke="url(#s2)" stroke-width="12" fill="none" stroke-linecap="round"/>' +
+  '<path d="M60 130 L 50 160 M 270 130 L 280 160" stroke="url(#s2)" stroke-width="10" stroke-linecap="round"/></g></svg>';
+var GIFT = '<svg viewBox="-120 -260 360 380" width="360" height="380"><path d="M-90 -130 Q 0 -240 90 -130 Q 45 -150 0 -130 Q -45 -150 -90 -130Z" fill="#C8FF2E" stroke="#fff" stroke-width="6"/>' +
+  '<path d="M-88 -130 L -34 -4 M 88 -130 L 34 -4 M 0 -130 L 0 -4" stroke="rgba(255,255,255,.85)" stroke-width="3"/>' +
+  '<rect x="-50" y="-6" width="100" height="84" rx="10" fill="#E5323F" stroke="#fff" stroke-width="6"/><rect x="-9" y="-6" width="18" height="84" fill="#FFD447"/><rect x="-50" y="26" width="100" height="16" fill="#FFD447"/>' +
+  '<g transform="translate(62 40) rotate(14)"><rect x="0" y="-22" width="170" height="58" rx="12" fill="#FFF6C8" stroke="#8A5A00" stroke-width="4"/><circle cx="16" cy="7" r="6" fill="#8A5A00"/>' +
+  '<text x="96" y="20" text-anchor="middle" font-family="Unbounded" font-weight="900" font-size="25" fill="#C21E3A">30 дней</text></g></svg>';
+var TG = '<svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6.1 1.9l4.6 1.5 1.8 5.6c.2.7 1.1.9 1.6.4l2.6-2.4 4.9 3.6c.6.4 1.4.1 1.6-.6l3.2-15.3c.2-1-.8-1.8-1.7-1.4z"/></svg>';
+
+window.render = function (t) {
+  var o = [];
+  // снег идёт всегда
+  for (var n = 0; n < 60; n++) { var sx = (rnd(n) * 1080 + Math.sin(t * .8 + n) * 30), sy = ((rnd(n + 9) * 1920 + t * (60 + rnd(n + 3) * 80)) % 1980) - 30, sz = 3 + rnd(n + 5) * 7;
+    o.push('<div class="a" style="left:' + sx + "px;top:" + sy + "px;width:" + sz + "px;height:" + sz + "px;border-radius:50%;background:#fff;opacity:" + (.35 + rnd(n + 7) * .5) + '"></div>'); }
+
+  // 0–2.1: сани пролетают, заголовок
+  if (t < 6.9) {
+    var fly = ease(k(t, 0, 3.0)), sx2 = -460 + 1800 * fly, sy2 = 1250 - 500 * fly;
+    for (var j = 0; j < 26; j++) { var q = j / 26; if (q > fly) break; var px = -460 + 1800 * q + 200, py = 1250 - 500 * q + 150 + Math.sin(q * 9) * 20;
+      o.push('<div class="a" style="left:' + px + "px;top:" + py + "px;width:14px;height:14px;border-radius:50%;background:" + ["#C8FF2E", "#FFF6C8", "#FFD447"][j % 3] + ";box-shadow:0 0 16px currentColor;opacity:" + (.3 + .7 * q) * (1 - k(t, 6.4, .5)) + '"></div>'); }
+    o.push('<div class="a" style="left:' + sx2 + "px;top:" + sy2 + 'px;transform:rotate(-14deg);opacity:' + (1 - k(t, 6.4, .5)) + '"><img src="reel/santa.webp" style="position:absolute;left:96px;top:-150px;width:220px"><div style="position:relative">' + SL + "</div></div>");
+    o.push('<div class="t1" style="top:180px;' + "opacity:" + ease(k(t, .2)) * (1 - k(t, 6.4, .5)) + ";transform:scale(" + (.85 + .15 * pop(t, .2, .5)) + ')">Могну<br>раздаёт<br><span class="gold">подарки!</span></div>');
+  }
+  // 2.1–6.9: подарок на парашюте, «месяц бесплатно»
+  if (t >= 2.0 && t < 7.2) {
+    var dr = ease(k(t, 2.0, 2.6)), gy = 860 + 420 * dr, sw = Math.sin(t * 2.4) * 8;
+    o.push('<div class="a" style="left:320px;top:' + gy + "px;transform:scale(1.5) rotate(" + sw + "deg);opacity:" + (1 - k(t, 6.7, .4)) + '">' + GIFT + "</div>");
+    o.push('<div class="pill" style="left:540px;top:760px;background:#C8FF2E;color:#14102A;' + tr(1 - k(t, 6.7, .4), pop(t, 2.2, .45)) + '">Месяц Mognu VPN — бесплатно</div>');
+    if (t >= 4.0) o.push('<div class="cap" style="top:870px;opacity:' + ease(k(t, 4.0)) * (1 - k(t, 6.7, .4)) + '">просто так, к Новому году 🎄</div>');
+  }
+  // 6.9–11.6: телефон с постом, «Участвовать»
+  if (t >= 6.7 && t < 12.0) {
+    var pin = ease(k(t, 6.8, .6)), pout = k(t, 11.4, .4), py2 = 430 + (1 - pin) * 900 - pout * 120, sc = 1 - .28 * ease(pout);
+    o.push('<div class="ph" style="top:' + py2 + "px;transform:scale(" + sc + ");transform-origin:50% 0;opacity:" + (1 - k(t, 11.5, .4)) + '"><div class="hd"><div class="av">M</div><div><div class="nm">Mognu VPN [Канал]</div><div class="sb">@pamir_link</div></div></div>' +
+      '<div class="post"><img src="mognu-giveaway.png"><div class="tx"><b>Могну раздаёт подарки! 🎅</b><br>Под Новый год дарим одному счастливчику 30 дней Mognu VPN!</div></div>' +
+      '<div class="btn" style="' + (t > 9.9 && t < 10.7 ? "background:#3CC562;transform:scale(.96)" : "") + '">' + (t >= 10.7 ? "✓ Ты участвуешь" : "Участвовать") + "</div></div>");
+    if (t >= 7.9 && t < 9.6) o.push('<div class="pill" style="left:540px;top:300px;background:#2AABEE;color:#fff;' + tr(1 - k(t, 9.3, .3), pop(t, 7.9, .4)) + '">1. Подпишись на канал</div>');
+    if (t >= 9.5 && t < 11.6) o.push('<div class="pill" style="left:540px;top:300px;background:#2FA84F;color:#fff;' + tr(1 - k(t, 11.3, .3), pop(t, 9.5, .4)) + '">2. Жми «Участвовать»</div>');
+    if (t >= 9.7 && t < 10.5) { var tp = k(t, 9.7, .8); o.push('<div class="tap" style="left:540px;top:' + (py2 + 1140) + "px;opacity:" + (1 - tp) + ";transform:translate(-50%,-50%) scale(" + (.5 + tp * 1.4) + ')"></div>'); }
+    if (t >= 11.0 && t < 11.9) o.push('<div class="chk" style="left:540px;top:960px;' + tr(1 - k(t, 11.6, .3), pop(t, 11.0, .35)) + '">✓</div>');
+  }
+  // 11.6–14.8: друзья → больше шансов
+  if (t >= 11.6 && t < 15.0) {
+    var cols = ["#FF6FB5", "#7FE3FF", "#FFC93C", "#B79CFF"], pos = [[200, 1180], [880, 1180], [250, 1560], [830, 1560]];
+    pos.forEach(function (p, i) {
+      var pp = pop(t, 11.7 + i * .28, .4);
+      o.push('<div class="fr" style="left:' + p[0] + "px;top:" + p[1] + "px;background:" + cols[i] + ";" + tr(pp * (1 - k(t, 14.6, .3)), pp) + '">' + "АМЛК"[i] + "</div>");
+      if (t >= 13.2 + i * .15) o.push('<div class="tk" style="left:' + (p[0] + (p[0] < 540 ? 130 : -130)) + "px;top:" + (p[1] - 110) + "px;" + tr(1 - k(t, 14.6, .3), pop(t, 13.2 + i * .15, .4), 0, -8) + '">+1 шанс</div>');
+    });
+    var nT = 1 + cl(Math.floor((t - 13.2) / .15) + 1, 0, 4);
+    o.push('<div class="tk" style="left:540px;top:800px;font-size:80px;padding:30px 70px;' + tr(1 - k(t, 14.6, .3), pop(t, 12.0, .5) * (1 + .08 * Math.sin(t * 9) * k(t, 13.2, .3))) + '">шансы ×' + nT + '</div>');
+    o.push('<div class="cap" style="top:120px;opacity:' + ease(k(t, 11.7)) * (1 - k(t, 14.6, .3)) + '">позови друзей —<br><span class="lime">шансов больше</span></div>');
+  }
+  // 14.8–19.5: дата и выбор победителя
+  if (t >= 14.8 && t < 19.6) {
+    o.push('<div class="cal" style="top:620px;' + tr(1 - k(t, 19.2, .3), pop(t, 14.9, .45)) + '"><div class="m">ДЕКАБРЬ</div><div class="d">29</div><div class="h">20:00 МСК</div></div>');
+    if (t >= 16.6) {
+      var sp = k(t, 16.6, 2.6), ang = 1440 * ease(sp), seg = "";
+      for (var w = 0; w < 8; w++) seg += '<div class="a" style="left:50%;top:50%;width:50%;height:6px;background:rgba(255,255,255,.3);transform-origin:0 50%;transform:rotate(' + (w * 45) + 'deg)"></div>';
+      var conic = "conic-gradient(#FF6FB5 0 45deg,#7FE3FF 45deg 90deg,#FFC93C 90deg 135deg,#B79CFF 135deg 180deg,#C8FF2E 180deg 225deg,#FF6FB5 225deg 270deg,#7FE3FF 270deg 315deg,#FFC93C 315deg 360deg)";
+      o.push('<div class="wheel" style="top:1360px;background:' + conic + ";" + tr(1 - k(t, 19.2, .3), pop(t, 16.6, .4), 0, ang) + '">' + seg + '<div class="a" style="left:50%;top:50%;width:150px;height:150px;margin:-75px;border-radius:50%;background:#14102A;border:8px solid #FFD447;display:grid;place-items:center;font:900 70px Unbounded;color:#FFD447;transform:rotate(' + (-ang) + 'deg)">?</div></div>');
+      o.push('<div class="a" style="left:520px;top:1040px;width:0;height:0;border-left:40px solid transparent;border-right:40px solid transparent;border-top:70px solid #fff;opacity:' + (1 - k(t, 19.2, .3)) + '"></div>');
+    }
+  }
+  // 19.5–21.4: «Может, это будешь ты?»
+  if (t >= 19.4 && t < 21.6) {
+    o.push('<img class="em" src="reel/giftopen.webp" style="left:540px;top:1080px;width:620px;height:620px;' + tr(1 - k(t, 21.3, .3), pop(t, 19.5, .5)) + '">');
+    o.push('<div class="t1" style="top:300px;font-size:92px;' + "opacity:" + ease(k(t, 19.5)) * (1 - k(t, 21.3, .3)) + '">Может, это<br>будешь <span class="lime">ты?</span></div>');
+  }
+  if (t >= 19.6) {
+    var cq = k(t, 19.6, 3.4);
+    for (var c = 0; c < 46; c++) { var cx = 540 + (rnd(c) - .5) * 1500 * cq, cy = 1100 - (600 + rnd(c + 3) * 800) * cq + 1500 * cq * cq;
+      o.push('<div class="conf" style="left:' + cx + "px;top:" + cy + "px;background:" + ["#C8FF2E", "#FFD447", "#FF6FB5", "#7FE3FF", "#B79CFF"][c % 5] + ";transform:rotate(" + (c * 47 + cq * 700) + "deg);opacity:" + (1 - cq * .6) + '"></div>'); }
+  }
+  // 21.4–25.5: финал — канал, бот, сайт
+  if (t >= 21.4) {
+    var ep = ease(k(t, 21.4, .4));
+    o.push('<div class="end" style="opacity:' + ep + ';background:rgba(5,4,24,' + .55 * ep + ')">' +
+      '<img src="reel/santa.webp" style="width:300px;transform:scale(' + pop(t, 21.45, .5) + ') rotate(-8deg)">' +
+      '<div style="font:900 74px/1.05 Unbounded;color:#fff;letter-spacing:-.04em">Розыгрыш —<br>в нашем канале</div>' +
+      '<div class="lnk" style="background:#2AABEE;box-shadow:0 0 70px rgba(42,171,238,.55);transform:scale(' + pop(t, 21.6, .45) + ')">' + TG + "@pamir_link</div>" +
+      '<div style="display:flex;gap:20px;transform:scale(' + pop(t, 22.3, .45) + ')"><div class="lnk" style="font-size:44px;padding:22px 36px;background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.3)">@pamirlink_bot</div>' +
+      '<div class="lnk" style="font-size:44px;padding:22px 36px;background:#C8FF2E;color:#14102A">mognu.app</div></div>' +
+      '<div style="font:800 40px Onest;color:rgba(255,255,255,.75);opacity:' + ease(k(t, 22.4)) + '">итоги 29.12 в 20:00 · ссылка в профиле ↑</div></div>');
+  }
+  document.getElementById("fx").innerHTML = o.join("");
+};
+window.render(0);
+</script></body></html>

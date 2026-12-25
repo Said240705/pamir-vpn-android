@@ -8,7 +8,7 @@
   • «Снежный час начался» — когда его включили в админке («Новый год» → «Снежный час»);
   • 31 декабря с 18:00 МСК — «Финальная ночь»: место и сколько не хватает до топ-3.
 Обгоны — не чаще раза в 3 часа на человека и вид. Участник — у кого есть Telegram и кто в сезоне открывал коробку
-или играл; не пишем исключённым, тестовым («видят заранее») и тем, кто выключил напоминания в кабинете
+или играл; не пишем исключённым из сезона и тем, кто выключил напоминания в кабинете (тестовые «видят заранее» получают всё)
 (вкладка «Рейтинг» → «Напоминания в Telegram»). Журнал — таблица mognu_notify_log: второй раз то же не уходит.
 
     cd /root/YadrenoVPN && venv/bin/python /root/mognu_season_notify.py status     что ушло бы сейчас (ничего не шлёт)
@@ -102,7 +102,9 @@ class Ctx:
         conn.execute(STATE_SQL)
         ms._ensure_advent_table(conn)
         ms._ensure_snow_tables(conn)
-        hidden = ms._hidden_user_ids(conn)
+        # пропускаем только исключённых из сезона; тестовые («видят заранее») получают всё — чтобы видеть рассылку
+        # своими глазами (в таблицы и розыгрыш они по-прежнему не попадают, так что обгонов у них не будет)
+        hidden = ms._banned_ids(conn, year)
         rows = conn.execute(
             "SELECT u.id, u.telegram_id FROM users u WHERE u.telegram_id > 0 AND COALESCE(u.is_banned, 0) = 0 AND ("
             "EXISTS (SELECT 1 FROM mognu_advent a WHERE a.user_id = u.id AND a.season = ?) OR "

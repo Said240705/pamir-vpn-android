@@ -1,0 +1,100 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Баннер «Новогодний билет Могну» (1920×1080): призы в стёртых окошках лотерейного билета -->
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700;800&family=Unbounded:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden}
+body{position:relative;font-family:Onest,sans-serif;color:#2A1800;
+background:radial-gradient(55% 60% at 50% 45%,#3B1F9E 0%,#1A0E4D 45%,#08061A 80%),#08061A}
+.bokeh i{position:absolute;border-radius:50%;filter:blur(2px)}
+.rays{position:absolute;left:50%;top:46%;width:2600px;height:2600px;margin:-1300px 0 0 -1300px;opacity:.13;
+background:repeating-conic-gradient(from 0deg,#FFD447 0 4deg,transparent 4deg 14deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 60%)}
+.garland{position:absolute;left:-40px;right:-40px;top:-58px;height:140px}
+.top{position:absolute;left:0;right:0;top:92px;text-align:center;font:900 30px Onest;letter-spacing:.42em;color:#FFE27A;text-shadow:0 0 24px rgba(255,212,71,.7)}
+/* билет */
+.tk{position:absolute;left:150px;top:150px;width:1620px;height:720px;transform:rotate(-4deg);filter:drop-shadow(0 50px 60px rgba(0,0,0,.6))}
+.tk .body,.tk .stub{position:absolute;top:0;height:100%;overflow:hidden;
+background:radial-gradient(120% 90% at 20% 0%,#FFF6C8 0%,#FFE07A 30%,#F7BE2A 70%,#D8900C 100%)}
+.tk .body{left:0;width:1260px;border-radius:44px 0 0 44px;-webkit-mask:radial-gradient(circle 34px at 100% 0,transparent 98%,#000) top right/100% 51% no-repeat,radial-gradient(circle 34px at 100% 100%,transparent 98%,#000) bottom right/100% 51% no-repeat}
+.tk .stub{left:1272px;width:348px;border-radius:0 44px 44px 0;-webkit-mask:radial-gradient(circle 34px at 0 0,transparent 98%,#000) top left/100% 51% no-repeat,radial-gradient(circle 34px at 0 100%,transparent 98%,#000) bottom left/100% 51% no-repeat}
+.guil{position:absolute;inset:0;opacity:.18;background:repeating-radial-gradient(circle at 30% 40%,transparent 0 9px,#A55E00 9px 10px),repeating-radial-gradient(circle at 80% 70%,transparent 0 11px,#A55E00 11px 12px);mix-blend-mode:multiply}
+.frame{position:absolute;inset:22px;border:4px dashed rgba(120,60,0,.35);border-radius:30px}
+.perf{position:absolute;left:1262px;top:44px;bottom:44px;width:4px;background:repeating-linear-gradient(180deg,rgba(90,45,0,.55) 0 12px,transparent 12px 24px);transform:translateX(2px)}
+.brand{position:absolute;left:70px;top:58px;display:flex;align-items:center;gap:16px;font:900 34px Unbounded;letter-spacing:-.02em;color:#3A1F00}
+.brand .m{width:58px;height:58px;border-radius:16px;background:#C8FF2E;border:4px solid #3A1F00;display:grid;place-items:center;font:900 30px Unbounded}
+.title{position:absolute;left:70px;top:136px;font:900 88px/.95 Unbounded;letter-spacing:-.05em;color:#2A1000;text-shadow:0 3px 0 rgba(255,255,255,.55)}
+.title span{color:#C21E3A}
+.sub{position:absolute;left:74px;top:300px;font:800 30px Onest;color:#5C3000;letter-spacing:.02em}
+/* окошки-стёрки */
+.wins{position:absolute;left:70px;top:372px;display:flex;gap:18px}
+.win{position:relative;width:212px;height:276px;border-radius:26px;background:#FFFBEA;border:5px solid #3A1F00;overflow:hidden;text-align:center;padding-top:22px;box-shadow:inset 0 6px 0 rgba(0,0,0,.08)}
+.win .l{font:800 17px/1.2 Onest;color:#7A4A00;letter-spacing:.04em;text-transform:uppercase;height:44px;padding:0 10px}
+.win .v{font:900 44px/1 Unbounded;letter-spacing:-.04em;color:#2A1000;margin-top:14px}
+.win .v.s{font-size:29px;letter-spacing:-.03em}
+.win .e{font-size:44px;margin-top:8px}
+.win.gold{background:radial-gradient(circle at 50% 35%,#FFF7D0,#FFE27A);}
+.win.gold .v{color:#C21E3A;font-size:54px}
+.crumb{position:absolute;background:linear-gradient(135deg,#F2F2F7,#A9AAB8 45%,#E4E4EE 60%,#8C8D9C);clip-path:polygon(0 30%,40% 0,100% 20%,85% 70%,55% 100%,10% 85%)}
+.silver{position:absolute;inset:0;background:linear-gradient(135deg,#F4F4FA,#B5B6C4 40%,#EAEAF2 55%,#9A9BAA);}
+.silver:after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:900 90px Unbounded;color:rgba(80,80,100,.35)}
+.coin{position:absolute;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF6C8,#FFD447 40%,#C98A0C);border:6px solid #8A5A00;
+display:grid;place-items:center;font:900 54px Unbounded;color:#7A4A00;box-shadow:0 14px 20px rgba(0,0,0,.35),inset 0 -6px 0 rgba(0,0,0,.15)}
+/* корешок */
+.stubin{position:absolute;left:1272px;top:0;width:348px;height:100%;text-align:center;padding-top:70px}
+.stubin .k{font:800 20px Onest;letter-spacing:.3em;color:#7A4A00}
+.stubin .code{font:900 50px Unbounded;letter-spacing:.06em;color:#2A1000;margin-top:14px;writing-mode:horizontal-tb}
+.bar{margin:26px auto 0;width:250px;height:120px;background:repeating-linear-gradient(90deg,#2A1000 0 4px,transparent 4px 7px,#2A1000 7px 9px,transparent 9px 15px,#2A1000 15px 21px,transparent 21px 24px)}
+.stubin .d{margin-top:34px;font:900 34px/1.15 Unbounded;color:#C21E3A}
+.stubin .t{font:800 24px Onest;color:#5C3000;margin-top:8px}
+.stubin .drand{margin:34px 30px 0;padding:12px;border-radius:16px;border:3px solid #3A1F00;font:800 19px/1.3 Onest;color:#3A1F00;background:rgba(255,255,255,.35)}
+.mog{position:absolute;left:36px;top:56px;width:240px;transform:rotate(-14deg);filter:drop-shadow(0 20px 30px rgba(0,0,0,.5))}
+.bottom{position:absolute;left:0;right:0;bottom:44px;display:flex;justify-content:center;align-items:center;gap:30px}
+.bottom .b{font:900 50px Unbounded;letter-spacing:-.03em;color:#fff}
+.bottom .p{padding:16px 30px;border-radius:99px;background:#C8FF2E;color:#0A0914;font:900 28px Onest}
+.conf i{position:absolute;border-radius:3px}
+</style></head><body>
+<div class="rays"></div>
+<div class="bokeh" id="bokeh"></div>
+<svg class="garland" viewBox="0 0 2000 140" preserveAspectRatio="none" id="gar"></svg>
+<div class="top">НОВОГОДНИЙ БИЛЕТ МОГНУ</div>
+<div class="tk">
+  <div class="body"><div class="guil"></div><div class="frame"></div></div>
+  <div class="stub"><div class="guil"></div><div class="frame"></div></div>
+  <div class="perf"></div>
+  <div class="brand"><span class="m">M</span>Mognu VPN · сезон 2026</div>
+  <div class="title">Сотри — <span>и забирай</span></div>
+  <div class="sub">Шансы по билетам сейчас отличные: участников пока мало</div>
+  <div class="wins">
+    <div class="win gold"><div class="l">Рекорд «Сугроба»</div><div class="e">🏆</div><div class="v">ГОД</div>
+      <i class="crumb" style="left:-10px;top:180px;width:70px;height:60px"></i><i class="crumb" style="right:-14px;top:-10px;width:60px;height:50px"></i></div>
+    <div class="win"><div class="l">1-е место по снежинкам</div><div class="e">❄️</div><div class="v s">ПОЛГОДА</div>
+      <i class="crumb" style="right:-8px;bottom:-12px;width:80px;height:60px"></i><i class="crumb" style="left:-12px;top:30px;width:40px;height:70px"></i></div>
+    <div class="win"><div class="l">2-е место по снежинкам</div><div class="e">❄️</div><div class="v s">2 МЕС.</div>
+      <i class="crumb" style="left:-6px;bottom:-14px;width:90px;height:50px"></i><i class="crumb" style="right:-10px;top:60px;width:44px;height:60px"></i></div>
+    <div class="win"><div class="l">3-е место по снежинкам</div><div class="e">🎫</div><div class="v">−50%</div>
+      <i class="crumb" style="right:-16px;bottom:30px;width:60px;height:80px"></i><i class="crumb" style="left:20px;top:-14px;width:90px;height:40px"></i></div>
+    <div class="win"><div class="l">3 победителя по билетам</div><div class="e">🎟️</div><div class="v s">МЕСЯЦ</div>
+      <div class="silver" style="clip-path:polygon(45% 62%,70% 55%,100% 60%,100% 100%,30% 100%,38% 80%)"></div><i class="crumb" style="left:-8px;top:120px;width:50px;height:46px"></i></div>
+  </div>
+  <div class="coin" style="left:1130px;top:590px;transform:rotate(-20deg)">M</div>
+  <div class="stubin"><div class="k">ТВОЙ КОД</div><div class="code">THDHSG</div><div class="bar"></div>
+    <div class="d">1 января<br>12:00 МСК</div><div class="t">розыгрыш в боте</div>
+    <div class="drand">✓ число drand —<br>не подстроить</div></div>
+</div>
+<img class="mog" src="reel/santa.webp" alt="">
+<div class="conf" id="conf"></div>
+<div class="bottom"><span class="b">@pamirlink_bot</span><span class="p">билет + ключ = ты в игре</span></div>
+<script>
+var s = 11; function r() { s = (s * 9301 + 49297) % 233280; return s / 233280; }
+var h = "", cols = ["#FFD447", "#FF6FB5", "#7FE3FF", "#C8FF2E", "#B79CFF"];
+for (var i = 0; i < 26; i++) { var z = 20 + r() * 90, c = cols[i % 5]; h += '<i style="left:' + r() * 1920 + "px;top:" + r() * 1080 + "px;width:" + z + "px;height:" + z + "px;background:" + c + ";opacity:" + (.06 + r() * .16) + '"></i>'; }
+document.getElementById("bokeh").innerHTML = h;
+var g = '<path d="M0 30 Q 250 140 500 40 T 1000 40 T 1500 40 T 2000 30" stroke="#2B2350" stroke-width="5" fill="none"/>', bulbs = "";
+for (var j = 0; j < 22; j++) { var x = 40 + j * 92, t = (x % 500) / 500, y = 36 + Math.sin(t * Math.PI) * 70, c2 = cols[j % 5];
+  bulbs += '<circle cx="' + x + '" cy="' + (y + 18) + '" r="13" fill="' + c2 + '"/><circle cx="' + x + '" cy="' + (y + 18) + '" r="30" fill="' + c2 + '" opacity=".25"/>'; }
+document.getElementById("gar").innerHTML = g + bulbs;
+var cf = "";
+for (var k = 0; k < 38; k++) { var w = 10 + r() * 12; cf += '<i style="left:' + r() * 1920 + "px;top:" + r() * 1080 + "px;width:" + w + "px;height:" + w * .55 + "px;background:" + cols[k % 5] + ";transform:rotate(" + r() * 360 + 'deg);opacity:.85"></i>'; }
+document.getElementById("conf").innerHTML = cf;
+</script>
+</body></html>

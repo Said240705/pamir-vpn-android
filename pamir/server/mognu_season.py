@@ -273,12 +273,22 @@ def _ensure_draw_table(conn) -> None:
     )
 
 
+def prize_winner_ids(conn, season_year: int) -> set[int]:
+    """Кто по текущим таблицам получает приз без жребия: рекордсмен «Сугроба» и топ-SEASON_TOP по снежинкам
+    (рекордсмена в таблице снежинок пропускают) — их билеты в розыгрыш не идут. Так же считает mognu_raffle.py."""
+    champ = game_champions(conn, season_year, 1)
+    out = {champ[0]['user_id']} if champ else set()
+    leaders = [int(r['user_id']) for r in season_leaders(conn, season_year, SEASON_TOP + 1) if int(r['user_id']) not in out]
+    return out | set(leaders[:SEASON_TOP])
+
+
 def _draw_state(conn, user_id: int | None, season_year: int) -> dict[str, Any]:
     """Вкладка «Розыгрыш»: мои билеты, сколько всего, список кодов; после розыгрыша — раунд, число и победители."""
     _ensure_ticket_codes(conn)
     _ensure_draw_table(conn)
     deadline = raffle_key_deadline_utc(season_year)
-    hidden = _hidden_user_ids(conn)
+    winners_now = prize_winner_ids(conn, season_year)
+    hidden = _hidden_user_ids(conn) | winners_now   # и те, кто уже получает приз без жребия
     rows = conn.execute("SELECT code, user_id FROM mognu_tickets WHERE season = ? AND created_at <= ? AND code IS NOT NULL "
                         "ORDER BY code", (season_year, deadline)).fetchall()
     keyed = {}
@@ -297,6 +307,7 @@ def _draw_state(conn, user_id: int | None, season_year: int) -> dict[str, Any]:
                                        "AND created_at <= ? ORDER BY created_at, rowid", (season_year, user_id, deadline))] if user_id else []
     out: dict[str, Any] = {'at': draw_at_utc(season_year).strftime('%Y-%m-%dT%H:%M:%SZ'), 'mine': mine,
                            'total': len(entries), 'players': len({u for _, u in entries}),
+                           'prize_already': bool(user_id and user_id in winners_now),
                            'codes': [c for c, _ in entries], 'winners_n': RAFFLE_WINNERS, 'days': RAFFLE_PRIZE_DAYS,
                            'formula': 'билеты по алфавиту; k-й победитель (k = 0, 1, 2) — билет № SHA-256("<число>:k") '
                                       'mod <сколько билетов осталось>; после победы все билеты игрока выбывают'}

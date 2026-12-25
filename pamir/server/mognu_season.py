@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 import datetime
+import hashlib
+import json
 import logging
 import secrets
 import sqlite3
@@ -207,9 +209,107 @@ def _ensure_extra_tables(conn) -> None:
     )
 
 
+# ── билеты: у каждого свой код из 6 букв (THDHSG), розыгрыш по числу drand ─────────────────────────────────────
+TICKET_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ"          # без I и O — их путают с 1 и 0, когда код переписывают
+TICKET_BAD = ("XUY", "HUY", "HUI", "HUJ", "XYU", "PZD", "PIZD", "BLY", "BLJ", "SUK", "EBA", "EBL", "EBU", "YEB", "GAY", "SEX",
+              "FUC", "FCK", "ASS", "DIC", "COCK", "CUM", "NAH", "ZHOP", "JOP", "MUD", "PID", "PDR", "XER", "HER", "NUD", "NIG",
+              "SUC", "GAND", "DERM", "SRA", "SRAK", "PUT", "ZAD", "TRAH", "KAK", "GOV")
+DRAND_API = "https://api.drand.sh"                # default chain League of Entropy: /info, /public/<раунд>
+DRAW_WINNER_SALT = "{randomness}:{k}"             # победитель k: SHA-256 этой строки mod число оставшихся билетов
+
+
+def _ticket_code(conn) -> str:
+    while True:
+        code = ''.join(secrets.choice(TICKET_ABC) for _ in range(6))
+        if any(bad in code for bad in TICKET_BAD):
+            continue
+        if conn.execute("SELECT 1 FROM mognu_tickets WHERE code = ?", (code,)).fetchone() is None:
+            return code
+
+
+def _ensure_ticket_codes(conn, commit: bool = True) -> None:
+    """Столбец code и коды для всех билетов без кода (выданные до 26.12 получают их задним числом, по порядку)."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(mognu_tickets)")}
+    if 'code' not in cols:
+        conn.execute("ALTER TABLE mognu_tickets ADD COLUMN code TEXT")
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS mognu_tickets_code ON mognu_tickets (code)")
+    rows = conn.execute("SELECT rowid FROM mognu_tickets WHERE code IS NULL ORDER BY created_at, rowid").fetchall()
+    for (rid,) in rows:
+        conn.execute("UPDATE mognu_tickets SET code = ? WHERE rowid = ?", (_ticket_code(conn), rid))
+    if rows and commit:
+        conn.commit()
+
+
 def _add_ticket(conn, user_id: int, season_year: int, reason: str) -> None:
     conn.execute("INSERT OR IGNORE INTO mognu_tickets (user_id, season, reason) VALUES (?, ?, ?)",
                  (user_id, season_year, reason))
+    _ensure_ticket_codes(conn, commit=False)     # код — в той же записи, сохранится вместе с остальным
+
+
+def draw_at_utc(season_year: int) -> datetime.datetime:
+    """Розыгрыш по билетам — 1 января в 12:00 МСК: берётся раунд drand, вышедший в эту минуту."""
+    return datetime.datetime(season_year + 1, 1, 1, 12, 0, tzinfo=MSK).astimezone(datetime.timezone.utc)
+
+
+def draw_pick(randomness: str, entries: list[tuple[str, int]], n: int) -> list[tuple[str, int]]:
+    """Победители по билетам. entries — (код, user_id) всех билетов в розыгрыше. Порядок проверяемый: билеты по
+    алфавиту кодов; k-й победитель (k = 0, 1, 2) — билет № SHA-256("<число drand>:k") mod <сколько билетов осталось>;
+    после победы все билеты этого игрока выбывают (один приз на человека)."""
+    remaining, out = sorted(entries), []
+    for k in range(n):
+        if not remaining:
+            break
+        h = int(hashlib.sha256(DRAW_WINNER_SALT.format(randomness=randomness, k=k).encode()).hexdigest(), 16)
+        code, uid = remaining[h % len(remaining)]
+        out.append((code, uid))
+        remaining = [e for e in remaining if e[1] != uid]
+    return out
+
+
+def _ensure_draw_table(conn) -> None:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS mognu_draw (season INTEGER PRIMARY KEY, round INTEGER NOT NULL, randomness TEXT NOT NULL, "
+        "tickets TEXT NOT NULL, winners TEXT NOT NULL, drawn_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
+    )
+
+
+def _draw_state(conn, user_id: int | None, season_year: int) -> dict[str, Any]:
+    """Вкладка «Розыгрыш»: мои билеты, сколько всего, список кодов; после розыгрыша — раунд, число и победители."""
+    _ensure_ticket_codes(conn)
+    _ensure_draw_table(conn)
+    deadline = raffle_key_deadline_utc(season_year)
+    hidden = _hidden_user_ids(conn)
+    rows = conn.execute("SELECT code, user_id FROM mognu_tickets WHERE season = ? AND created_at <= ? AND code IS NOT NULL "
+                        "ORDER BY code", (season_year, deadline)).fetchall()
+    keyed = {}
+    entries = []
+    for code, uid in rows:
+        uid = int(uid)
+        if uid in hidden:
+            continue
+        if RAFFLE_NEED_KEY:
+            if uid not in keyed:
+                keyed[uid] = has_key(conn, uid, deadline)
+            if not keyed[uid]:
+                continue
+        entries.append((code, uid))
+    mine = [r[0] for r in conn.execute("SELECT code FROM mognu_tickets WHERE season = ? AND user_id = ? AND code IS NOT NULL "
+                                       "AND created_at <= ? ORDER BY created_at, rowid", (season_year, user_id, deadline))] if user_id else []
+    out: dict[str, Any] = {'at': draw_at_utc(season_year).strftime('%Y-%m-%dT%H:%M:%SZ'), 'mine': mine,
+                           'total': len(entries), 'players': len({u for _, u in entries}),
+                           'codes': [c for c, _ in entries], 'winners_n': RAFFLE_WINNERS, 'days': RAFFLE_PRIZE_DAYS,
+                           'formula': 'билеты по алфавиту; k-й победитель (k = 0, 1, 2) — билет № SHA-256("<число>:k") '
+                                      'mod <сколько билетов осталось>; после победы все билеты игрока выбывают'}
+    row = conn.execute("SELECT round, randomness, tickets, winners FROM mognu_draw WHERE season = ?", (season_year,)).fetchone()
+    if row:
+        tickets, winners = json.loads(row[2]), json.loads(row[3])
+        names = _names(conn, [int(w['user_id']) for w in winners])
+        out['result'] = {'round': int(row[0]), 'randomness': row[1], 'total': len(tickets), 'codes': [t[0] for t in tickets],
+                         'verify': f'{DRAND_API}/public/{int(row[0])}',
+                         'winners': [{'code': w['code'], 'days': w.get('days', RAFFLE_PRIZE_DAYS),
+                                      'me': bool(user_id and int(w['user_id']) == user_id),
+                                      'name': names.get(int(w['user_id']), f"Игрок #{w['user_id']}")} for w in winners]}
+    return out
 
 
 def ref_days(default: int) -> int:
@@ -1136,6 +1236,8 @@ def _shop_state(conn, user_id: int | None, start: datetime.date) -> list[dict[st
             pass
         elif item == 'ticket' and drawn:
             reason = 'drawn'
+        elif item == 'ticket' and _today() > _earn_window(start)[1]:
+            reason = 'closed'                    # билеты в розыгрыш — до 31 декабря, потом список заморожен
         elif item == 'slot' and user_id and conn.execute(
                 "SELECT 1 FROM mognu_slot_grants WHERE user_id = ? AND season = ?", (user_id, season_year)).fetchone():
             reason = 'owned'
@@ -1203,6 +1305,7 @@ def _snow_extras(conn, user_id: int | None, start: datetime.date, state: str) ->
             'season_board': board, 'season_top': SEASON_TOP, 'season_top_days': SEASON_TOP_DAYS,
             'game_board': _game_day_board(conn, year, day, user_id), 'game_season_board': _game_season_board(conn, year, user_id),
             'game_task': _task_state(conn, user_id, year, day), 'snow_hour': _hour_out(snow_hour(conn)),
+            'draw': _draw_state(conn, user_id, year),
             'notify': notify_on(conn, user_id) if user_id else True,
             'season_close': _utc(_earn_window(start)[1] + datetime.timedelta(days=1)).replace(' ', 'T') + 'Z',
             **_game_records(conn, year, user_id)}

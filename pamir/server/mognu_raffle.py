@@ -12,14 +12,18 @@
 --skip-game=<user_id>[,<user_id>…] — приз уйдёт следующему по рекорду. Дальше топ-SEASON_TOP по заработанным
 снежинкам — SEASON_PLACE_PRIZES (полгода, 2 месяца, промокод −50%), без жребия; рекордсмена «Сугроба» пропускаем.
 Потом среди остальных
-по билетам разыгрываются RAFFLE_WINNERS призов по RAFFLE_PRIZE_DAYS дней (шанс пропорционален билетам,
-один человек выигрывает не больше одного раза). Тестовые аккаунты («видят заранее») не участвуют. По билетам — только
+по билетам разыгрываются RAFFLE_WINNERS призов по RAFFLE_PRIZE_DAYS дней — по числу drand (League of Entropy), раунд на
+1 января 12:00 МСК (ms.draw_at_utc), формула — ms.draw_pick: проверить может любой. До этого времени draw (проба) берёт
+последний раунд, а draw --apply отказывается. Итог (раунд, число, билеты, победители) — в mognu_draw, его показывает
+вкладка «Розыгрыш» в кабинете. Тестовые аккаунты («видят заранее») не участвуют. По билетам — только
 у кого есть ключ (хоть пробный), созданный до 1 января 00:00 МСК (RAFFLE_NEED_KEY, объявлено 26.12).
 """
 import asyncio
+import datetime
+import json
 import os
-import secrets
 import sys
+import urllib.request
 
 ROOT = os.getenv("PAMIR_BOT_ROOT", "/root/YadrenoVPN")
 sys.path.insert(0, ROOT)
@@ -52,8 +56,8 @@ def tickets(conn, season_year, exclude=(), no_key=None):
     need = getattr(ms, "RAFFLE_NEED_KEY", False)
     before = ms.raffle_key_deadline_utc(season_year) if need else None
     out = []
-    for r in conn.execute("SELECT user_id, COUNT(*) FROM mognu_tickets WHERE season = ? GROUP BY user_id ORDER BY 2 DESC",
-                          (season_year,)):
+    for r in conn.execute("SELECT user_id, COUNT(*) FROM mognu_tickets WHERE season = ? AND created_at <= ? GROUP BY user_id "
+                          "ORDER BY 2 DESC", (season_year, ms.raffle_key_deadline_utc(season_year))):
         uid, n = int(r[0]), int(r[1])
         if uid in skip:
             continue
@@ -71,25 +75,35 @@ def leaders(conn, season_year, skip=()):
     return [(r['user_id'], r['earned']) for r in rows if r['user_id'] not in set(skip)][:ms.SEASON_TOP]
 
 
+def drand(at=None):
+    """(раунд, число) drand: раунд, вышедший в момент at (UTC), или последний; None — раунд ещё не вышел."""
+    def get(path):
+        req = urllib.request.Request(ms.DRAND_API + path, headers={"User-Agent": "mognu-raffle"})
+        return json.loads(urllib.request.urlopen(req, timeout=20).read().decode())
+    if at is None:
+        r = get("/public/latest")
+        return int(r["round"]), r["randomness"]
+    info = get("/info")
+    rnd = int((at.timestamp() - int(info["genesis_time"])) // int(info["period"])) + 1
+    try:
+        r = get(f"/public/{rnd}")
+    except Exception:  # noqa: BLE001 — раунд ещё не вышел (drand отвечает ошибкой)
+        return None
+    return int(r["round"]), r["randomness"]
+
+
+def entries_for(conn, season_year, users):
+    """(код, user_id) билетов этих людей, выданных до конца сезона."""
+    users = set(users)
+    deadline = ms.raffle_key_deadline_utc(season_year)
+    return [(c, int(u)) for c, u in conn.execute(
+        "SELECT code, user_id FROM mognu_tickets WHERE season = ? AND created_at <= ? AND code IS NOT NULL ORDER BY code",
+        (season_year, deadline)) if int(u) in users]
+
+
 def prize_label(prize):
     kind, value = prize
     return f"промокод −{value}%" if kind == "promo" else f"+{value} дн."
-
-
-def pick(pool, n):
-    """Взвешенно по билетам, без повторов."""
-    pool, won = list(pool), []
-    rnd = secrets.SystemRandom()
-    while pool and len(won) < n:
-        total = sum(t for _, t in pool)
-        x, acc = rnd.uniform(0, total), 0
-        for i, (uid, t) in enumerate(pool):
-            acc += t
-            if x <= acc:
-                won.append((uid, t))
-                pool.pop(i)
-                break
-    return won
 
 
 async def main():
@@ -141,7 +155,19 @@ async def main():
             for r in drawn:
                 print(f"  {r['place']}. {who(conn, r['user_id'])} — {r['note']}")
             return
-        drawn_pool = pick(pool, ms.RAFFLE_WINNERS)
+        ms._ensure_ticket_codes(conn)
+        entries = entries_for(conn, year, [u for u, _ in pool])
+        at = ms.draw_at_utc(year)
+        beacon = drand(at) if datetime.datetime.now(datetime.timezone.utc) >= at else None
+        if beacon is None:
+            if APPLY:
+                sys.exit(f"Розыгрыш по билетам — по числу drand {at:%d.%m %H:%M} UTC (12:00 МСК); оно ещё не вышло. Запусти после.")
+            beacon = drand()
+            print(f"Проба: раунд drand на 12:00 МСК ещё не вышел — беру последний, № {beacon[0]}")
+        print(f"drand: раунд № {beacon[0]}, число {beacon[1][:16]}…; билетов в розыгрыше {len(entries)}")
+        counts = dict(pool)
+        drawn_pool = [(uid, counts.get(uid, 0)) for _, uid in ms.draw_pick(beacon[1], entries, ms.RAFFLE_WINNERS)]
+        codes_won = {uid: code for code, uid in ms.draw_pick(beacon[1], entries, ms.RAFFLE_WINNERS)}
         # место 1 — рекорд «Сугроба», дальше топ снежинок, потом выигравшие по билетам; (user, билеты, дней, как получил)
         # days — дней к ключу; у 3-го места вместо дней промокод (days = 0, how = "promo:<процент>")
         winners = ([(champ['user_id'], 0, ms.GAME_PRIZE_DAYS, "game")] if champ else []) + \
@@ -156,11 +182,15 @@ async def main():
             what = {"top": "топ снежинок", "game": "рекорд «Сугроба»"}.get(how) or ("топ снежинок" if how.startswith("promo") else f"{t} бил.")
             print(f"  {place}. {who(conn, uid)} — {what}, " + (f"промокод −{how.split(':')[1]}%" if how.startswith("promo") else f"+{days} дн."))
         if not APPLY:
-            print("Это проба (жребий каждый запуск новый). По-настоящему: ... mognu_raffle.py draw --apply")
+            print("Это проба. По-настоящему (1 января после 12:00 МСК): ... mognu_raffle.py draw --apply")
             return
         for place, (uid, t, days, how) in enumerate(winners, 1):
             conn.execute("INSERT INTO mognu_raffle (season, place, user_id, tickets, prize_days, note) VALUES (?, ?, ?, ?, ?, ?)",
                          (year, place, uid, t, days, "pending"))
+        ms._ensure_draw_table(conn)                # итог розыгрыша по билетам — для вкладки «Розыгрыш» и проверки
+        conn.execute("INSERT OR REPLACE INTO mognu_draw (season, round, randomness, tickets, winners) VALUES (?, ?, ?, ?, ?)",
+                     (year, beacon[0], beacon[1], json.dumps(sorted(entries)),
+                      json.dumps([{"code": codes_won[uid], "user_id": uid, "days": ms.RAFFLE_PRIZE_DAYS} for uid, _ in drawn_pool])))
         conn.commit()
     from bot.services.rewards import grant_days_to_first_active_key
     for place, (uid, t, days, how) in enumerate(winners, 1):

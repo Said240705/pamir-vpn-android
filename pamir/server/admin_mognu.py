@@ -979,8 +979,20 @@ class BroadcastIn(BaseModel):
 BUTTON_STYLES = {"primary", "success", "danger"}
 
 
+def _custom_url(action):
+    """Своя ссылка кнопки: button_action = "url:<https://… или tg://…>" (хранится в той же колонке)."""
+    if not isinstance(action, str) or not action.startswith("url:"):
+        return None
+    u = action[4:].strip()
+    if len(u) > 500 or any(c.isspace() for c in u) or not (u.startswith("https://") or u.startswith("tg://")):
+        return None
+    return u
+
+
 def _button(b):
     action, style = b.get("button_action"), (b.get("button_style") or "")
+    if b.get("button_text") and _custom_url(action):
+        return (b["button_text"][:40], _custom_url(action), "url", style)
     if b.get("button_text") and action in WEB_APP_BUTTONS:
         return (b["button_text"][:40], WEB_APP_BUTTONS[action], "web_app", style)
     if b.get("button_text") and action in BUTTONS:
@@ -995,8 +1007,13 @@ async def broadcast_send(payload: BroadcastIn, admin=Depends(auth.current_admin)
         raise HTTPException(400, "Неизвестный сегмент")
     if not text or len(text) > 4000:
         raise HTTPException(400, "Текст от 1 до 4000 символов")
-    if payload.button_action and payload.button_action not in BUTTONS and payload.button_action not in WEB_APP_BUTTONS:
+    if payload.button_action.startswith("url:"):
+        if not _custom_url(payload.button_action):
+            raise HTTPException(400, "Ссылка кнопки должна начинаться с https:// или tg:// и быть без пробелов")
+    elif payload.button_action and payload.button_action not in BUTTONS and payload.button_action not in WEB_APP_BUTTONS:
         raise HTTPException(400, "Неизвестная кнопка")
+    if payload.button_action and not payload.button_text.strip():
+        raise HTTPException(400, "Напиши текст кнопки")
     if payload.button_style and payload.button_style not in BUTTON_STYLES:
         raise HTTPException(400, "Неизвестный цвет кнопки")
     if payload.test:

@@ -49,6 +49,10 @@ rules() {  # $1 = -A (добавить, если нет) или -D (убрать
   local m="nat POSTROUTING -p tcp -d $MAIN -j MASQUERADE"
   set -- $m; shift
   if [ "$op" = "-A" ]; then iptables -t nat -C "$@" 2>/dev/null || iptables -t nat -A "$@"
+  elif grep -lsx "Environment=MAIN=$MAIN" /etc/systemd/system/mognu-relay*.service | grep -qv "^$UNIT\$"; then
+    # подмену адреса для этого сервера используют и другие пересылки (например, mognu-relay и mognu-relay-tg
+    # на один и тот же сервер) — без неё они перестают работать, поэтому оставляем
+    echo "Подмену адреса для $MAIN оставляю: её используют другие пересылки."
   else while iptables -t nat -C "$@" 2>/dev/null; do iptables -t nat -D "$@"; done; fi
 }
 

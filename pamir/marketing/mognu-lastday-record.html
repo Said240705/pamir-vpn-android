@@ -1,183 +1,195 @@
 <!doctype html><html><head><meta charset="utf-8">
-<!-- Рилс «43 713. Ты сможешь больше?» — последний день сезона, вызов побить рекорд «Сугроба» (1080×1920, window.render(t), 21.5 с).
-     Кадры: node cap1920.js mognu-lastday-record.html <папка> 30; звук — mognu-lastday-audio.py record -->
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@600;700;800&family=Unbounded:wght@800;900&display=swap" rel="stylesheet">
+<!-- Рилс «43 713. Побьёшь?» — последний день сезона, неоновый аркадный стиль (1080×1920, window.render(t), 21.5 с).
+     Значки: из pamir/marketing/emoji — node ../mognu-qa-reel-emoji.js <папка ролика>/em faces.html:cool faces.html:wow faces.html:laugh
+       icons.html:fire icons.html:crown icons.html:clock icons.html:rocket icons.html:hundred icons.html:bolt newyear.html:cup newyear.html:sugrob newyear.html:gift newyear.html:box
+     Кадры: node cap1920.js mognu-lastday-record.html <папка> 30 (страница, mognu-reel-fx.js и em/ — в одной папке).
+     Партия на поле — настоящая, из игры (правила как в mognu_season._game_replay). Звук — mognu-lastday-audio.py record. -->
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@600;700;800;900&family=Unbounded:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}
-html,body{width:1080px;height:1920px;overflow:hidden;background:#050418}
-#bg,#fx{position:absolute;inset:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#07021A}
+#st{position:absolute;inset:0;transform-origin:50% 45%}
 .a{position:absolute}
-.em{position:absolute;transform:translate(-50%,-50%)}
-.t1{position:absolute;left:0;right:0;text-align:center;font:900 112px/1 Unbounded;letter-spacing:-.05em;color:#fff;text-shadow:0 10px 40px rgba(0,0,0,.5)}
-.gold{background:linear-gradient(180deg,#FFF6C8,#FFD447 45%,#FF9F1C);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba(255,190,60,.5))}
-.lime{color:#C8FF2E}
-.cap{position:absolute;left:60px;right:60px;text-align:center;font:800 56px/1.2 Onest;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.6)}
-.pill{position:absolute;transform:translate(-50%,-50%);padding:24px 44px;border-radius:999px;font:800 48px Onest;white-space:nowrap}
-.ph{position:absolute;left:190px;width:700px;height:1240px;border-radius:90px;background:#0E0B22;border:16px solid #2A2350;box-shadow:0 50px 120px rgba(0,0,0,.6);overflow:hidden}
-.ph .hd{display:flex;align-items:center;gap:22px;padding:56px 34px 24px;border-bottom:2px solid rgba(255,255,255,.08)}
-.ph .av{width:96px;height:96px;border-radius:50%;background:#C8FF2E;display:grid;place-items:center;font:900 50px Unbounded;color:#14102A;flex:none}
-.ph .nm{font:800 38px Onest;color:#fff}.ph .sb{font:600 28px Onest;color:rgba(255,255,255,.5);margin-top:4px}
-.post{margin:30px 26px;border-radius:34px;background:#1C1640;overflow:hidden}
-.post img{display:block;width:100%;height:340px;object-fit:cover}
-.post .tx{padding:22px 26px;font:700 32px/1.35 Onest;color:#fff}.post .tx b{font-weight:800}
-.btn{margin:0 26px;padding:30px;border-radius:24px;background:#2FA84F;text-align:center;font:800 40px Onest;color:#fff;position:relative}
-.tap{position:absolute;width:120px;height:120px;border-radius:50%;border:8px solid #fff;transform:translate(-50%,-50%)}
-.chk{position:absolute;transform:translate(-50%,-50%);width:220px;height:220px;border-radius:50%;background:#C8FF2E;display:grid;place-items:center;font:900 130px Unbounded;color:#14102A;box-shadow:0 0 80px rgba(200,255,46,.7)}
-.fr{position:absolute;transform:translate(-50%,-50%);width:150px;height:150px;border-radius:50%;display:grid;place-items:center;font:900 64px Unbounded;color:#14102A;border:8px solid #fff;box-shadow:0 20px 40px rgba(0,0,0,.4)}
-.tk{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:18px 40px 18px 40px;border-radius:18px;background:linear-gradient(160deg,#FFF3B0,#FFD447 50%,#E6A513);color:#2A1800;font:900 40px Unbounded;
--webkit-mask:radial-gradient(circle 12px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 12px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat}
-.cal{position:absolute;left:540px;transform:translate(-50%,-50%);width:520px;border-radius:50px;overflow:hidden;background:#fff;box-shadow:0 40px 90px rgba(0,0,0,.5);text-align:center}
-.cal .m{background:#E5323F;color:#fff;font:900 60px Unbounded;padding:26px 0}.cal .d{font:900 230px/1.05 Unbounded;color:#14102A;letter-spacing:-.06em}.cal .h{font:800 56px Onest;color:#14102A;padding-bottom:30px}
-.wheel{position:absolute;left:540px;transform:translate(-50%,-50%);width:560px;height:560px;border-radius:50%;border:14px solid #FFD447;box-shadow:0 0 80px rgba(255,212,71,.5)}
-.end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:36px;text-align:center}
-.lnk{display:flex;align-items:center;gap:22px;padding:30px 52px;border-radius:999px;font:900 64px Unbounded;letter-spacing:-.03em;color:#fff}
-.conf{position:absolute;width:24px;height:14px;border-radius:4px}
-
-.rec{position:absolute;left:0;right:0;text-align:center;font:900 215px/1 Unbounded;letter-spacing:-.07em;color:#fff}
-.lbl{position:absolute;left:0;right:0;text-align:center;font:800 46px Onest;letter-spacing:.24em;color:rgba(255,255,255,.7)}
-.board{position:absolute;left:540px;width:660px;height:660px;padding:12px;border-radius:44px;background:rgba(244,242,255,.06);border:2px solid rgba(244,242,255,.15);display:grid;grid-template-columns:repeat(8,1fr);gap:8px;transform:translate(-50%,-50%)}
-.board i{border-radius:14px;background:rgba(244,242,255,.05)}
-.board i.f{background:var(--b);box-shadow:inset 0 -7px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.35)}
-.board i.x{background:#fff;box-shadow:0 0 40px #fff}
-.card{position:absolute;transform:translate(-50%,-50%);width:300px;padding:34px 10px;border-radius:40px;text-align:center;color:#14102A;box-shadow:0 30px 60px rgba(0,0,0,.45)}
-.card b{display:block;font:900 72px/1 Unbounded;letter-spacing:-.05em}.card small{display:block;margin-top:12px;font:800 32px Onest}
-.clock{position:absolute;left:540px;transform:translate(-50%,-50%);padding:30px 60px;border-radius:44px;background:#14102A;border:6px solid #E5323F;font:900 200px/1 Unbounded;letter-spacing:-.04em;color:#FF4D5E;text-shadow:0 0 50px rgba(255,77,94,.7)}
+.neo{font-family:Unbounded,sans-serif;font-weight:900;color:#fff;letter-spacing:-.05em}
+.c{position:absolute;left:0;right:0;text-align:center}
+.lbl{font:800 40px Onest,sans-serif;letter-spacing:.32em;color:#7FF6FF;text-shadow:0 0 18px #00E5FF,0 0 40px #00E5FF}
+.board{position:absolute;left:540px;top:900px;width:740px;height:740px;padding:16px;border-radius:40px;background:rgba(20,8,50,.7);border:4px solid #FF3FD8;
+  box-shadow:0 0 40px rgba(255,63,216,.7),inset 0 0 50px rgba(255,63,216,.25);display:grid;grid-template-columns:repeat(8,1fr);gap:8px;transform:translate(-50%,-50%)}
+.board i{border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
+.board i.f{background:var(--b);box-shadow:0 0 22px var(--b),inset 0 -6px 0 rgba(0,0,0,.2),inset 0 3px 0 rgba(255,255,255,.4);border:0}
+.board i.w{background:#fff;box-shadow:0 0 50px #fff,0 0 90px #FF3FD8}
+.card{position:absolute;transform:translate(-50%,-50%);width:290px;height:360px;border-radius:36px;background:rgba(10,4,30,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.card b{font:900 92px/1 Unbounded;letter-spacing:-.06em;color:#fff}.card small{font:800 34px Onest;letter-spacing:.12em}
+.btn{display:inline-flex;align-items:center;gap:22px;padding:30px 56px;border-radius:999px;font:900 62px Unbounded;letter-spacing:-.03em}
 </style></head><body>
-<svg id="bg" viewBox="0 0 1080 1920"></svg>
-<div style="position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:.01"><img src="reel/santa.webp" style="width:300px"><img src="reel/gift.webp" style="width:300px"><img src="reel/giftopen.webp" style="width:300px"><img src="reel/flake.webp" style="width:300px"><img src="reel/cup.webp" style="width:300px"></div><div id="fx"></div>
+<script src="mognu-reel-fx.js"></script>
+<div id="st"></div>
+<div id="ov" style="position:absolute;inset:0;pointer-events:none;z-index:80"></div>
 <script>
 window.DURATION = 21.5;
-var S0 = 5; function rr() { S0 = (S0 * 9301 + 49297) % 233280; return S0 / 233280; }
-// ── фон: небо, сияние, луна, звёзды, крыши — рисуется один раз ──
-(function () {
-  var o = '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A0830"/><stop offset=".6" stop-color="#1B1260"/><stop offset="1" stop-color="#3A1F8A"/></linearGradient>' +
-    '<linearGradient id="au" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C8FF2E" stop-opacity="0"/><stop offset=".4" stop-color="#7DFFB0" stop-opacity=".5"/><stop offset=".8" stop-color="#7FE3FF" stop-opacity=".3"/><stop offset="1" stop-color="#B79CFF" stop-opacity="0"/></linearGradient>' +
-    '<radialGradient id="mn" cx=".4" cy=".35"><stop offset="0" stop-color="#FFFDF0"/><stop offset=".7" stop-color="#FFF2C4"/><stop offset="1" stop-color="#F3D98A"/></radialGradient>' +
-    '<radialGradient id="mg"><stop offset="0" stop-color="#FFF2C4" stop-opacity=".5"/><stop offset="1" stop-color="#FFF2C4" stop-opacity="0"/></radialGradient>' +
-    '<filter id="bl"><feGaussianBlur stdDeviation="30"/></filter>' +
-    '<linearGradient id="rf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1F66"/><stop offset="1" stop-color="#140E3A"/></linearGradient>' +
-    '<linearGradient id="sn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#CFE0F5"/></linearGradient>' +
-    '<radialGradient id="wn"><stop offset="0" stop-color="#FFE9A8"/><stop offset="1" stop-color="#FFB547"/></radialGradient></defs>';
-  o += '<rect width="1080" height="1920" fill="url(#g)"/>';
-  o += '<path d="M-100 420 C 200 250 500 560 780 360 S 1100 240 1200 380 L 1200 520 C 1000 400 800 600 560 560 S 150 470 -100 620Z" fill="url(#au)" filter="url(#bl)"/>';
-  for (var i = 0; i < 180; i++) o += '<circle cx="' + rr() * 1080 + '" cy="' + rr() * 1500 + '" r="' + (.6 + rr() * 2.4) + '" fill="#fff" opacity="' + (.25 + rr() * .7) + '"/>';
-  o += '<circle cx="950" cy="150" r="170" fill="url(#mg)"/><circle cx="950" cy="150" r="90" fill="url(#mn)"/><circle cx="925" cy="130" r="13" fill="#EBD58C" opacity=".5"/><circle cx="975" cy="175" r="18" fill="#EBD58C" opacity=".4"/>';
-  [[0, 1640, 260, 300], [220, 1580, 240, 360], [430, 1660, 280, 280], [680, 1600, 230, 340], [880, 1650, 260, 290]].forEach(function (h, k) {
-    var x = h[0], y = h[1], w = h[2], pk = 80 + (k % 2) * 30;
-    o += '<path d="M' + x + ' ' + (y + pk) + ' L ' + (x + w / 2) + ' ' + y + ' L ' + (x + w) + ' ' + (y + pk) + ' L ' + (x + w) + ' 1960 L ' + x + ' 1960Z" fill="url(#rf)"/>';
-    o += '<path d="M' + (x - 8) + ' ' + (y + pk + 6) + ' L ' + (x + w / 2) + ' ' + (y - 10) + ' L ' + (x + w + 8) + ' ' + (y + pk + 6) + ' Q ' + (x + w * .75) + ' ' + (y + pk - 16) + ' ' + (x + w / 2) + ' ' + (y + 20) +
-      ' Q ' + (x + w * .25) + ' ' + (y + pk - 16) + ' ' + (x - 8) + ' ' + (y + pk + 6) + 'Z" fill="url(#sn)"/>';
-    for (var q = 0; q < 3; q++) for (var p = 0; p < 2; p++) { if (rr() < .3) continue; var wx = x + w * (.22 + q * .22), wy = y + pk + 50 + p * 80;
-      o += '<rect x="' + wx + '" y="' + wy + '" width="34" height="46" rx="6" fill="url(#wn)"/>'; }
-  });
-  document.getElementById("bg").innerHTML = o;
-})();
-function cl(x, a, b) { return Math.max(a, Math.min(b, x)); }
-function k(t, a, d) { return cl((t - a) / (d || .35), 0, 1); }
-function ease(x) { x = cl(x, 0, 1); return 1 - Math.pow(1 - x, 3); }
-function back(x) { x = cl(x, 0, 1); var c1 = 1.6, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
-function pop(t, a, d) { return back(k(t, a, d || .4)); }
-function tr(o, sc, dy, rot) { return "opacity:" + cl(o, 0, 1) + ";transform:translate(-50%,-50%) translateY(" + (dy || 0) + "px) scale(" + sc + ")" + (rot ? " rotate(" + rot + "deg)" : "") + ";"; }
-function rnd(i) { var x = Math.sin(i * 91.7) * 43758.5453; return x - Math.floor(x); }
-var SL = '<svg viewBox="0 0 420 220" width="420" height="220"><defs><linearGradient id="s1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF4D5E"/><stop offset="1" stop-color="#B3122C"/></linearGradient>' +
-  '<linearGradient id="s2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".5" stop-color="#FFD447"/><stop offset="1" stop-color="#C97E06"/></linearGradient></defs>' +
-  '<g transform="translate(30 30)"><path d="M0 60 Q 0 130 70 130 L 290 130 Q 330 130 330 92 L 330 40 L 60 40 Q 0 40 0 60Z" fill="url(#s1)" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>' +
-  '<path d="M18 74 L 310 74" stroke="url(#s2)" stroke-width="12" stroke-linecap="round"/><path d="M-30 160 L 340 160 Q 390 160 400 120" stroke="url(#s2)" stroke-width="12" fill="none" stroke-linecap="round"/>' +
-  '<path d="M60 130 L 50 160 M 270 130 L 280 160" stroke="url(#s2)" stroke-width="10" stroke-linecap="round"/></g></svg>';
-var GIFT = '<svg viewBox="-120 -260 360 380" width="360" height="380"><path d="M-90 -130 Q 0 -240 90 -130 Q 45 -150 0 -130 Q -45 -150 -90 -130Z" fill="#C8FF2E" stroke="#fff" stroke-width="6"/>' +
-  '<path d="M-88 -130 L -34 -4 M 88 -130 L 34 -4 M 0 -130 L 0 -4" stroke="rgba(255,255,255,.85)" stroke-width="3"/>' +
-  '<rect x="-50" y="-6" width="100" height="84" rx="10" fill="#E5323F" stroke="#fff" stroke-width="6"/><rect x="-9" y="-6" width="18" height="84" fill="#FFD447"/><rect x="-50" y="26" width="100" height="16" fill="#FFD447"/>' +
-  '<g transform="translate(62 40) rotate(14)"><rect x="0" y="-22" width="170" height="58" rx="12" fill="#FFF6C8" stroke="#8A5A00" stroke-width="4"/><circle cx="16" cy="7" r="6" fill="#8A5A00"/>' +
-  '<text x="96" y="20" text-anchor="middle" font-family="Unbounded" font-weight="900" font-size="25" fill="#C21E3A">30 дней</text></g></svg>';
-var TG = '<svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6.1 1.9l4.6 1.5 1.8 5.6c.2.7 1.1.9 1.6.4l2.6-2.4 4.9 3.6c.6.4 1.4.1 1.6-.6l3.2-15.3c.2-1-.8-1.8-1.7-1.4z"/></svg>';
+var F = FX, k = F.k, ease = F.ease, pop = F.pop, hit = F.hit, rnd = F.rnd;
+var GAME = [{"b":"22244.001144...0.......01....522555.....0443....1143....4143....","a":"22244300114433.0.......01....522555.....0443....1143....4143....","p":[5,12,13],"x":[0,1,2,3,4,5,6,7],"k":1,"l":1,"pts":83},{"b":"........114433.0.......01....522555.....0443....1143....4143....","a":"........11443310.....1101....522555.....0443....1143....4143....","p":[14,21,22],"x":[8,9,10,11,12,13,14,15],"k":2,"l":1,"pts":163},{"b":".....................1101....522555.....0443....1143....4143....","a":"333.....333.....333..1101....522555.....0443....1143....4143....","p":[0,1,2,8,9,10,16,17,18],"x":[0,8,16,24,32,40,48,56],"k":3,"l":1,"pts":249},{"b":".33......33......33..110.....522.55......443.....143.....143....","a":".33......33......33..110.55..522.55......443.....143.....143....","p":[25,26],"x":[1,2,9,10,17,18,25,26,33,34,41,42,49,50,57,58],"k":4,"l":2,"pts":1282},{"b":".....................110.....522...........3.......3.......3....","a":"11......1.......1....110.....522...........3.......3.......3....","p":[0,1,8,16],"x":[],"k":0,"l":0,"pts":4}];
+var NEON = ["#FF3FD8", "#00E5FF", "#C8FF2E", "#FFD447", "#8B5CFF", "#FF7A2E"];
+var O = .3;   // озвучка начинается на 0.3 с
+var WORDS = F.words([
+  [.05, 2.84, "43|16 713|18 очков!|6"], [3.08, 4.60, "Это рекорд в «Сугробе»."], [4.92, 6.50, "Сможешь побить его до полуночи?"],
+  [6.81, 9.68, "За первое место целый год Mognu VPN!"], [9.92, 10.53, "А ещё"], [10.79, 13.44, "призы за снежинки и розыгрыш трёх подписок."],
+  [13.73, 15.17, "Сегодня последний день!"], [15.50, 17.96, "Залетай в бота и могни этот рекорд!"]], O);
+// ходы партии: время каждого хода
+var TM = [7.35, 7.8, 8.25, 8.7], BASE = 41937;
+var HITS = [[.35, 1], [1.47, 1], [2.55, .7], [3.45, .5], [5.25, .6], [6.35, .6], [7.15, .5]].concat(TM.map(function (x, i) { return [x + .14, .35 + i * .2]; }))
+  .concat([[9.35, 1.1], [10.2, .5], [11.1, .5], [11.4, .5], [11.7, .5], [12.7, .6], [14.0, 1.2], [14.6, .3], [15.2, .3], [15.85, .6], [16.7, .8], [18.6, 1.1]]);
+var FLASH = [[.35, .8], [1.47, .8], [7.15, .4], [8.84, .7], [9.35, .9], [14.0, 1], [15.85, .5], [18.6, .9]];
+var EMS = ["cool", "wow", "laugh", "fire", "crown", "clock", "rocket", "hundred", "bolt", "cup", "sugrob", "gift", "box"];
+document.body.insertAdjacentHTML("beforeend", F.preload(EMS));
 
-var COL = ["#E5323F", "#A6E800", "#7B55FF", "#14B8A6", "#FFC93C", "#FF6FB5"];
-function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
-// поле «Сугроба»: заготовка, фигура падает в нижний ряд — ряд вспыхивает и исчезает
-var B0 = ["..ff....", ".fff.f..", "ff.ffff.", "fff.ffff", "ffffff.f", "fffff.ff", "ffffffff", "fff.ffff"];
-function board(t, a) {
-  var h = "", clearAt = a + 1.0, put = k(t, a + .5, .35);
-  for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
-    var ch = B0[r][c], f = ch === "f";
-    if (r === 7 && c === 3 && put >= 1) f = true;          // фигура встала
-    if (r === 3 && c === 3 && put >= 1) f = true;
-    var full = (r === 7 || r === 6) && t >= clearAt && t < clearAt + .25;
-    var gone = (r === 7 || r === 6) && t >= clearAt + .25;
-    var cls = full ? "x" : (f && !gone ? "f" : "");
-    h += '<i class="' + cls + '" style="--b:' + COL[(r * 3 + c * 5) % 6] + '"></i>';
+function neon(txt, size, col, glow) {
+  return '<span class="neo" style="font-size:' + size + 'px;color:' + (col || "#fff") + ';text-shadow:0 0 10px ' + glow + ',0 0 30px ' + glow + ',0 0 70px ' + glow + '">' + txt + '</span>';
+}
+function boardAt(t) {
+  var m = -1; for (var i = 0; i < TM.length; i++) if (t >= TM[i]) m = i;
+  var g, white = {}, fresh = {};
+  if (m < 0) g = GAME[0].b;
+  else {
+    var s = GAME[m], dt = t - TM[m];
+    if (s.x.length && dt >= .12 && dt < .3) { g = s.a; s.x.forEach(function (x) { white[x] = 1; }); }
+    else if (s.x.length && dt >= .3) g = GAME[m + 1] ? GAME[m + 1].b : s.a;
+    else g = s.a;
+    if (dt < .3) s.p.forEach(function (x) { fresh[x] = 1 - dt / .3; });
+  }
+  var h = "";
+  for (var j = 0; j < 64; j++) {
+    var v = g[j], cls = white[j] ? "w" : (v !== "." ? "f" : ""), sc = fresh[j] ? 1 + .35 * fresh[j] : 1;
+    h += '<i class="' + cls + '" style="--b:' + (v !== "." ? NEON[+v] : "") + ';transform:scale(' + sc.toFixed(2) + ')"></i>';
   }
   return h;
 }
+function particles(t, o) {
+  for (var m = 0; m < TM.length; m++) {
+    var s = GAME[m], dt = t - TM[m] - .3;
+    if (!s.x.length || dt < 0 || dt > .9) continue;
+    s.x.forEach(function (x, n) {
+      var r = Math.floor(x / 8), c = x % 8, cx = 540 - 370 + 16 + 44 + c * 89, cy = 900 - 370 + 16 + 44 + r * 89;
+      for (var q = 0; q < 2; q++) {
+        var id = m * 300 + n * 7 + q, ang = rnd(id) * 6.283, sp = 300 + rnd(id + 1) * 700;
+        var px = cx + Math.cos(ang) * sp * dt, py = cy + Math.sin(ang) * sp * dt + 900 * dt * dt, sz = 18 + rnd(id + 2) * 18;
+        o.push('<div class="a" style="left:' + px + 'px;top:' + py + 'px;width:' + sz + 'px;height:' + sz + 'px;border-radius:5px;background:' + NEON[(id) % 6] + ';box-shadow:0 0 16px ' + NEON[id % 6] + ';opacity:' + (1 - dt / .9) + ';transform:rotate(' + (dt * 600 + id) + 'deg)"></div>');
+      }
+    });
+  }
+}
 
 window.render = function (t) {
-  var o = [];
-  for (var n = 0; n < 60; n++) { var sx = (rnd(n) * 1080 + Math.sin(t * .8 + n) * 30), sy = ((rnd(n + 9) * 1920 + t * (60 + rnd(n + 3) * 80)) % 1980) - 30, sz = 3 + rnd(n + 5) * 7;
-    o.push('<div class="a" style="left:' + sx + "px;top:" + sy + "px;width:" + sz + "px;height:" + sz + "px;border-radius:50%;background:#fff;opacity:" + (.35 + rnd(n + 7) * .5) + '"></div>'); }
+  var o = [], sh = F.hits(t, HITS, .13), fl = F.hits(t, FLASH, .09);
+  var red = t >= 13.95 && t < 15.8 ? .5 + .5 * Math.sin((t - 13.95) * 14) : 0;
+  // фон: небо, солнце в полоску, звёзды, бегущая сетка
+  o.push('<div class="a" style="inset:0;background:linear-gradient(180deg,#07021A 0%,#1A0640 45%,#3A0A5E 62%,#0A0320 100%)"></div>');
+  for (var n = 0; n < 70; n++) o.push('<div class="a" style="left:' + rnd(n) * 1080 + 'px;top:' + rnd(n + 50) * 1050 + 'px;width:3px;height:3px;border-radius:50%;background:#fff;opacity:' + (.3 + .7 * Math.abs(Math.sin(t * 2 + n))) + '"></div>');
+  o.push('<div class="a" style="left:540px;top:1080px;width:760px;height:760px;margin:-380px;border-radius:50%;background:linear-gradient(180deg,#FFE14D,#FF7A2E 45%,#FF3FD8 80%);' +
+    '-webkit-mask:linear-gradient(180deg,#000 52%,transparent 52% 55%,#000 55% 63%,transparent 63% 67%,#000 67% 74%,transparent 74% 79%,#000 79% 85%,transparent 85% 91%,#000 91%);opacity:.55;filter:blur(1px)"></div>');
+  o.push('<div class="a" style="left:0;right:0;top:1180px;height:740px;perspective:520px;overflow:hidden"><div style="position:absolute;left:-600px;right:-600px;top:0;height:1600px;transform-origin:50% 0;transform:rotateX(64deg);' +
+    'background-image:linear-gradient(rgba(255,63,216,.75) 3px,transparent 3px),linear-gradient(90deg,rgba(0,229,255,.55) 3px,transparent 3px);background-size:120px 120px;background-position:0 ' + (t * 260) % 120 + 'px"></div>' +
+    '<div style="position:absolute;inset:0;background:linear-gradient(180deg,#3A0A5E 0%,transparent 40%)"></div></div>');
 
-  // 0–5: огромный рекорд крутится до 43 713, Могну с кубком; 5.2–7.1: «Побьёшь до полуночи?»
-  if (t < 7.3) {
-    var cnt = 43713 * ease(k(t, .1, 2.0)), up = ease(k(t, 4.9, .5)), out = k(t, 6.9, .4);
-    var shake = t > 2.1 && t < 2.4 ? Math.sin(t * 90) * 10 : 0;
-    o.push('<div class="lbl" style="top:' + (560 - 260 * up) + 'px;opacity:' + ease(k(t, .2)) * (1 - out) + '">ТЕКУЩИЙ РЕКОРД</div>');
-    o.push('<div class="rec gold" style="top:' + (640 - 260 * up) + 'px;transform:translateX(' + shake + 'px) scale(' + (pop(t, .1, .5) * (1 - .25 * up)) + ');opacity:' + (1 - out) + '">' + fmt(cnt) + '</div>');
-    o.push('<div class="cap" style="top:' + (930 - 260 * up) + 'px;opacity:' + ease(k(t, 3.3)) * (1 - out) + '">в игре <span class="lime">«Сугроб»</span></div>');
-    o.push('<img class="em" src="reel/cup.webp" style="left:300px;top:1300px;width:360px;' + tr((1 - out) * ease(k(t, 2.2)), pop(t, 2.2, .5), Math.sin(t * 3) * 10, -10) + '">');
-    o.push('<img class="em" src="reel/santa.webp" style="left:760px;top:1320px;width:420px;' + tr((1 - out) * ease(k(t, 2.4)), pop(t, 2.4, .5), Math.sin(t * 3 + 1) * 10, 6) + '">');
-    if (t >= 5.1) o.push('<div class="t1" style="top:780px;font-size:104px;opacity:' + ease(k(t, 5.1)) * (1 - out) + ';transform:scale(' + pop(t, 5.1, .45) + ')">Побьёшь<br>до <span class="lime">полуночи?</span></div>');
+  // 1) 0–5: рекорд «43 713» влетает по частям
+  if (t < 5.3) {
+    var a1 = 1 - k(t, 4.95, .3), up = ease(k(t, 4.6, .4));
+    o.push('<div class="c lbl" style="top:' + (430 - 120 * up) + 'px;opacity:' + ease(k(t, .1)) * a1 * (t > 3.4 && t < 3.7 && Math.floor(t * 30) % 2 ? .3 : 1) + '">HIGH SCORE</div>');
+    var s43 = 1 + 2.2 * (1 - ease(k(t, .35, .16))), s713 = 1 + 2.2 * (1 - ease(k(t, 1.47, .16)));
+    o.push('<div class="c" style="top:' + (560 - 120 * up) + 'px;opacity:' + a1 + ';transform:scale(' + (1 - .2 * up) + ')">' +
+      '<span style="display:inline-block;opacity:' + (t >= .3 ? 1 : 0) + ';transform:scale(' + s43 + ')">' + neon("43", 260, "#fff", "#FF3FD8") + '</span><span style="display:inline-block;width:46px"></span>' +
+      '<span style="display:inline-block;opacity:' + (t >= 1.42 ? 1 : 0) + ';transform:scale(' + s713 + ')">' + neon("713", 260, "#fff", "#00E5FF") + '</span></div>');
+    if (t >= 2.5) o.push('<div class="c" style="top:' + (860 - 120 * up) + 'px;opacity:' + a1 + ';transform:scale(' + pop(t, 2.5, .35) + ')">' + neon("ОЧКОВ", 96, "#FFE14D", "#FF7A2E") + '</div>');
+    if (t >= 3.3) {
+      o.push('<div style="opacity:' + a1 * ease(k(t, 3.3)) + '">' + F.em("cup", t, 360, 300, 1240 + Math.sin(t * 3) * 14, "rotate(-8deg) scale(" + pop(t, 3.3, .45) + ")") +
+        F.em("sugrob", t, 330, 780, 1240 + Math.sin(t * 3 + 1) * 14, "rotate(8deg) scale(" + pop(t, 3.5, .45) + ")") + '</div>');
+    }
   }
-  // 7.1–10.1: поле «Сугроба» + «365 дней»
-  if (t >= 7.0 && t < 10.4) {
-    var bo = ease(k(t, 7.0, .4)) * (1 - k(t, 10.1, .3));
-    o.push('<div class="board" style="top:780px;opacity:' + bo + ';transform:translate(-50%,-50%) scale(' + (.85 + .15 * pop(t, 7.0, .5)) + ')">' + board(t, 7.2) + '</div>');
-    var sc = 41200 + 2600 * ease(k(t, 8.3, .6)) + 1400 * ease(k(t, 9.0, .6));
-    o.push('<div class="lbl" style="top:330px;letter-spacing:.1em;font-size:64px;color:#fff;opacity:' + bo + '">' + fmt(sc) + '</div>');
-    if (t >= 8.4 && t < 9.2) o.push('<div class="a" style="left:700px;top:1020px;font:900 70px Unbounded;color:#C8FF2E;opacity:' + (1 - k(t, 8.9, .3)) + ';transform:translateY(' + (-80 * k(t, 8.4, .8)) + 'px)">+2 560</div>');
-    if (t >= 8.9 && sc > 43713) o.push('<div class="pill" style="left:540px;top:440px;background:#E5323F;color:#fff;font-size:40px;' + tr(bo, pop(t, 9.1, .35)) + '">НОВЫЙ РЕКОРД!</div>');
-    o.push('<div class="pill" style="left:540px;top:1290px;background:linear-gradient(180deg,#FFF3B0,#FFD447 50%,#E6A513);color:#2A1800;font-size:64px;padding:30px 60px;' + tr(bo, pop(t, 7.4, .5)) + '">365 дней Mognu VPN</div>');
-    o.push('<div class="cap" style="top:1400px;font-size:44px;opacity:' + bo * ease(k(t, 7.8)) + '">за первое место</div>');
+  // 2) 5–7.2: «Сможешь побить до полуночи?»
+  if (t >= 5.0 && t < 7.35) {
+    var a2 = ease(k(t, 5.05, .2)) * (1 - k(t, 7.1, .2));
+    o.push('<div style="opacity:' + a2 + '">' + F.em("cool", t, 620, 540, 760 + Math.sin(t * 5) * 18, "scale(" + pop(t, 5.1, .45) + ") rotate(" + Math.sin(t * 4) * 6 + "deg)") +
+      F.em("clock", t, 260, 860, 440, "rotate(14deg) scale(" + pop(t, 6.3, .4) + ")") + '</div>');
+    o.push('<div class="c" style="top:300px;opacity:' + a2 + ';transform:scale(' + pop(t, 5.2, .35) + ') rotate(-4deg)">' + neon("СМОЖЕШЬ?", 120, "#fff", "#FF3FD8") + '</div>');
   }
-  // 10.2–13.8: призы за снежинки и розыгрыш
-  if (t >= 10.2 && t < 14.1) {
-    var po = 1 - k(t, 13.8, .3);
-    o.push('<div class="cap" style="top:330px;opacity:' + ease(k(t, 10.3)) * po + '">А ещё <span class="lime">призы ❄</span></div>');
-    [["180", "дней", "#C8FF2E", 300], ["60", "дней", "#7FE3FF", 540], ["−50%", "скидка", "#FF6FB5", 780]].forEach(function (c, i) {
-      o.push('<div class="card" style="left:' + c[3] + 'px;top:720px;width:230px;background:' + c[2] + ';' + tr(po, pop(t, 10.6 + i * .18, .45), 0, (i - 1) * 5) + '"><b style="font-size:' + (c[0].length > 3 ? 58 : 72) + 'px">' + c[0] + '</b><small>' + c[1] + '</small></div>');
+  // 3) 7.1–10.1: настоящая партия: комбо ×1…×4, счёт пересекает рекорд → «365 ДНЕЙ»
+  if (t >= 7.05 && t < 10.3) {
+    var a3 = ease(k(t, 7.08, .2)) * (1 - k(t, 10.05, .2)), sc = BASE;
+    for (var i = 0; i < TM.length; i++) if (t >= TM[i] + .12) sc += GAME[i].pts * ease(k(t, TM[i] + .12, .25));
+    var rec = sc > 43713;
+    o.push('<div style="opacity:' + a3 + '">');
+    o.push('<div class="c lbl" style="top:250px;color:' + (rec ? "#C8FF2E" : "#7FF6FF") + '">' + (rec ? "NEW HIGH SCORE?" : "SCORE") + '</div>');
+    o.push('<div class="c" style="top:300px">' + neon(String(Math.round(sc)).replace(/\B(?=(\d{3})+(?!\d))/g, " "), 130, rec ? "#C8FF2E" : "#fff", rec ? "#C8FF2E" : "#00E5FF") + '</div>');
+    o.push('<div class="board" style="transform:translate(-50%,-50%) scale(' + (.9 + .1 * ease(k(t, 7.1, .3))) + ')">' + boardAt(t) + '</div>');
+    for (var m = 0; m < TM.length; m++) if (GAME[m].k && t >= TM[m] + .1 && t < TM[m] + .75) {
+      var ks = pop(t, TM[m] + .1, .3), ko = 1 - k(t, TM[m] + .55, .2);
+      o.push('<div class="a" style="left:' + (m % 2 ? 620 : 460) + 'px;top:' + (700 + m * 80) + 'px;transform:translate(-50%,-50%) rotate(' + (m % 2 ? 8 : -8) + 'deg) scale(' + ks + ');opacity:' + ko + ';white-space:nowrap">' +
+        neon("КОМБО ×" + GAME[m].k, GAME[m].l > 1 ? 110 : 86, "#FFE14D", "#FF7A2E") + '</div>');
+    }
+    particles(t, o);
+    if (t >= 9.3) o.push('<div class="c" style="top:1310px;transform:scale(' + pop(t, 9.35, .4) + ')">' + neon("365 ДНЕЙ", 150, "#FFE14D", "#FF7A2E") + '</div>' +
+      '<div class="c lbl" style="top:1490px;opacity:' + ease(k(t, 9.5)) + '">ЗА ПЕРВОЕ МЕСТО</div>' + F.em("crown", t, 220, 540, 1220, "scale(" + pop(t, 9.4, .4) + ")"));
+    o.push('</div>');
+  }
+  // 4) 10.1–13.8: призы за снежинки и билеты
+  if (t >= 10.1 && t < 14.0) {
+    var a4 = ease(k(t, 10.15, .2)) * (1 - k(t, 13.75, .2));
+    o.push('<div style="opacity:' + a4 + '">');
+    o.push('<div class="c" style="top:280px;transform:scale(' + pop(t, 10.2, .35) + ')">' + neon("А ЕЩЁ", 120, "#fff", "#00E5FF") + '</div>');
+    [["180", "ДНЕЙ", "#C8FF2E", 230, 11.1], ["60", "ДНЕЙ", "#00E5FF", 540, 11.4], ["−50%", "СКИДКА", "#FF3FD8", 850, 11.7]].forEach(function (c, i) {
+      var p = ease(k(t, c[4], .25)), gl = hit(t, c[4], .1);
+      o.push('<div class="card" style="left:' + (c[3] + (1 - p) * (i - 1) * 400) + 'px;top:' + (760 + (1 - p) * 300) + 'px;opacity:' + p + ';border:4px solid ' + c[2] + ';box-shadow:0 0 ' + (30 + 80 * gl) + 'px ' + c[2] + ';transform:translate(-50%,-50%) rotate(' + (i - 1) * 5 + 'deg)">' +
+        '<b style="font-size:' + (c[0].length > 3 ? 70 : 92) + 'px;text-shadow:0 0 30px ' + c[2] + '">' + c[0] + '</b><small style="color:' + c[2] + '">' + c[1] + '</small></div>');
     });
-    o.push('<div class="cap" style="top:900px;font-size:40px;opacity:' + ease(k(t, 11.2)) * po + '">топ-3 по снежинкам</div>');
-    o.push('<img class="em" src="reel/giftopen.webp" style="left:540px;top:1290px;width:380px;' + tr(po * ease(k(t, 11.4)), pop(t, 11.4, .5)) + '">');
-    for (var j = 0; j < 3; j++) { var fl = ease(k(t, 12.0 + j * .15, .6));
-      o.push('<div class="tk" style="left:' + (540 + (j - 1) * 300 * fl) + 'px;top:' + (1240 - 180 * fl) + 'px;font-size:38px;' + tr(po * fl, .6 + .4 * fl, 0, (j - 1) * 12) + '">30 дней</div>'); }
-    o.push('<div class="cap" style="top:1520px;font-size:40px;opacity:' + ease(k(t, 12.4)) * po + '">+ розыгрыш по билетам: 3 × 30 дней</div>');
+    o.push('<div class="c lbl" style="top:990px;opacity:' + ease(k(t, 11.9)) + '">ТОП-3 ПО СНЕЖИНКАМ</div>');
+    if (t >= 12.6) {
+      o.push(F.em("gift", t, 250, 190, 1230, "rotate(-10deg) scale(" + pop(t, 12.6, .4) + ")") + F.em("box", t, 250, 890, 1230, "rotate(10deg) scale(" + pop(t, 12.75, .4) + ")"));
+      o.push('<div class="c" style="top:1180px;transform:scale(' + pop(t, 12.7, .4) + ')">' + neon("3×30", 110, "#FFE14D", "#FF7A2E") + '</div>');
+      o.push('<div class="c lbl" style="top:1330px;opacity:' + ease(k(t, 12.9)) + '">РОЗЫГРЫШ ПО БИЛЕТАМ</div>');
+    }
+    o.push('</div>');
   }
-  // 14.0–15.8: «Сегодня последний день!»
-  if (t >= 14.0 && t < 16.0) {
-    var lo = 1 - k(t, 15.7, .3), blink = Math.floor(t * 4) % 2 ? 1 : .55;
-    o.push('<div class="t1" style="top:430px;font-size:108px;opacity:' + ease(k(t, 14.0)) * lo + ';transform:scale(' + pop(t, 14.0, .4) + ')">ПОСЛЕДНИЙ<br><span class="gold">ДЕНЬ!</span></div>');
-    o.push('<div class="clock" style="top:1060px;opacity:' + lo * ease(k(t, 14.3)) + ';transform:translate(-50%,-50%) scale(' + pop(t, 14.3, .4) + ')"><span>23</span><span style="opacity:' + blink + '">:</span><span>59</span></div>');
-    o.push('<div class="cap" style="top:1290px;font-size:44px;opacity:' + ease(k(t, 14.6)) * lo + '">31 декабря · МСК</div>');
+  // 5) 13.9–15.8: тревога — последний день, таймер бежит
+  if (t >= 13.9 && t < 15.95) {
+    var a5 = ease(k(t, 13.95, .15)) * (1 - k(t, 15.75, .2)), left = Math.max(0, 59 - Math.floor((t - 14.0) * 9));
+    o.push('<div style="opacity:' + a5 + '">');
+    o.push('<div class="c" style="top:330px;transform:scale(' + pop(t, 14.0, .35) + ') rotate(-3deg)">' + neon("ПОСЛЕДНИЙ", 118, "#fff", "#FF2E4D") + '<br>' + neon("ДЕНЬ!", 170, "#FF2E4D", "#FF2E4D") + '</div>');
+    o.push('<div class="c" style="top:900px">' + neon("23:59:" + (left < 10 ? "0" : "") + left, 150, "#FF6B80", "#FF2E4D") + '</div>');
+    o.push(F.em("fire", t, 280, 200, 1250, "rotate(-10deg) scale(" + pop(t, 14.3, .4) + ")") + F.em("fire", t + .5, 280, 880, 1250, "rotate(10deg) scale(" + pop(t, 14.45, .4) + ")") + F.em("clock", t, 260, 540, 1260, "scale(" + pop(t, 14.6, .4) + ")"));
+    o.push('</div>');
   }
-  // 15.8–18.5: «Залетай в бота — и могни этот рекорд!»
-  if (t >= 15.8 && t < 18.8) {
-    var mo = 1 - k(t, 18.5, .3);
-    o.push('<img class="em" src="reel/santa.webp" style="left:540px;top:1100px;width:620px;' + tr(mo * ease(k(t, 15.8)), pop(t, 15.8, .5), Math.sin(t * 5) * 14, Math.sin(t * 4) * 5) + '">');
-    o.push('<div class="t1" style="top:330px;font-size:118px;opacity:' + ease(k(t, 16.0)) * mo + ';transform:scale(' + pop(t, 16.0, .45) + ')">Могни<br><span class="lime">рекорд!</span></div>');
+  // 6) 15.8–18.6: «Могни рекорд!» — PRESS START
+  if (t >= 15.75 && t < 18.75) {
+    var a6 = ease(k(t, 15.8, .2)) * (1 - k(t, 18.5, .2));
+    o.push('<div style="opacity:' + a6 + '">' + F.em("laugh", t, 640, 540, 860 + Math.sin(t * 6) * 16, "scale(" + pop(t, 15.85, .45) + ")") +
+      F.em("rocket", t, 260, 870 + (t - 15.8) * 60, 470 - (t - 15.8) * 60, "rotate(20deg)") + F.em("bolt", t, 200, 190, 520, "rotate(-14deg) scale(" + pop(t, 16.0, .4) + ")") +
+      '<div class="c" style="top:260px;transform:scale(' + pop(t, 16.7, .35) + ') rotate(-4deg)">' + neon("МОГНИ", 140, "#C8FF2E", "#C8FF2E") + '</div>' +
+      '<div class="c lbl" style="top:1250px;font-size:50px;opacity:' + (Math.floor(t * 3) % 2 ? 1 : .25) + '">▶ PRESS START</div></div>');
   }
-  if (t >= 18.3) {
-    var cq = k(t, 18.3, 3.2);
-    for (var c2 = 0; c2 < 46; c2++) { var cx = 540 + (rnd(c2) - .5) * 1500 * cq, cy = 1100 - (600 + rnd(c2 + 3) * 800) * cq + 1500 * cq * cq;
-      o.push('<div class="conf" style="left:' + cx + "px;top:" + cy + "px;background:" + COL[c2 % 6] + ";transform:rotate(" + (c2 * 47 + cq * 700) + "deg);opacity:" + (1 - cq * .6) + '"></div>'); }
+  // 7) 18.6–21.5: финал
+  if (t >= 18.55) {
+    var e = ease(k(t, 18.6, .3));
+    o.push('<div class="a" style="inset:0;background:rgba(7,2,26,' + .6 * e + ')"></div>');
+    o.push('<div style="opacity:' + e + '">' + F.em("cool", t, 340, 540, 430, "scale(" + pop(t, 18.6, .45) + ")") +
+      '<div class="c" style="top:640px;transform:scale(' + pop(t, 18.7, .4) + ')">' + neon("ПОБЕЙ", 96, "#fff", "#FF3FD8") + '<br>' + neon("43 713", 150, "#FFE14D", "#FF7A2E") + '</div>' +
+      '<div class="c" style="top:1040px;transform:scale(' + pop(t, 19.0, .4) + ')"><span class="btn" style="background:#2AABEE;color:#fff;box-shadow:0 0 60px #2AABEE">@pamirlink_bot</span></div>' +
+      '<div class="c" style="top:1210px;transform:scale(' + pop(t, 19.35, .4) + ')"><span class="btn" style="font-size:52px;padding:22px 46px;background:#C8FF2E;color:#14102A;box-shadow:0 0 50px #C8FF2E">mognu.app</span></div>' +
+      '<div class="c" style="top:1380px;font:800 38px/1.4 Onest;color:rgba(255,255,255,.8);opacity:' + ease(k(t, 19.6)) + '">до 31.12, 23:59 МСК · нужен хотя бы пробный ключ</div></div>');
   }
-  // 18.6–21.5: финал — бот и сайт
-  if (t >= 18.5) {
-    var ep = ease(k(t, 18.5, .4));
-    o.push('<div class="end" style="opacity:' + ep + ';background:rgba(5,4,24,' + .55 * ep + ')">' +
-      '<img src="reel/santa.webp" style="width:280px;transform:scale(' + pop(t, 18.55, .5) + ') rotate(-8deg)">' +
-      '<div style="font:900 70px/1.05 Unbounded;color:#fff;letter-spacing:-.04em">Побей <span class="gold">43 713</span></div>' +
-      '<div class="lnk" style="background:#2AABEE;box-shadow:0 0 70px rgba(42,171,238,.55);transform:scale(' + pop(t, 18.7, .45) + ')">' + TG + "@pamirlink_bot</div>" +
-      '<div class="lnk" style="font-size:52px;padding:24px 46px;background:#C8FF2E;color:#14102A;transform:scale(' + pop(t, 19.2, .45) + ')">mognu.app</div>' +
-      '<div style="font:800 38px/1.35 Onest;color:rgba(255,255,255,.78);opacity:' + ease(k(t, 19.4)) + '">до 31.12, 23:59 МСК<br>нужен хотя бы пробный ключ</div></div>');
-  }
-  document.getElementById("fx").innerHTML = o.join("");
+  // субтитры под голос
+  if (t < 18.45) o.push(F.captions(t, WORDS, { y: 1600, size: 70, upper: true, hi: "#FFE14D", stroke: "12px #12052E", shadow: "0 0 30px rgba(255,63,216,.6)" }));
+
+  var st = document.getElementById("st");
+  st.innerHTML = o.join("");
+  var dx = (rnd(Math.floor(t * 60)) - .5) * 36 * sh, dy = (rnd(Math.floor(t * 60) + 9) - .5) * 36 * sh;
+  st.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) scale(" + (1 + .05 * Math.min(sh, 1.2)) + ")";
+  st.style.filter = sh > .08 ? "drop-shadow(" + (8 * sh).toFixed(1) + "px 0 0 rgba(255,0,90,.55)) drop-shadow(" + (-8 * sh).toFixed(1) + "px 0 0 rgba(0,240,255,.55))" : "none";
+  document.getElementById("ov").innerHTML =
+    '<div class="a" style="inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 2px,transparent 2px 6px);opacity:.45"></div>' +
+    '<div class="a" style="inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.7) 100%)"></div>' +
+    (red ? '<div class="a" style="inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 30%,rgba(255,20,60,' + (.45 * red) + ') 100%)"></div>' : '') +
+    '<div class="a" style="inset:0;background:#fff;opacity:' + Math.min(.85, fl * .8) + '"></div>';
+  F.grain(t, .12);
 };
 window.render(0);
 </script></body></html>

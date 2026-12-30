@@ -1,173 +1,159 @@
 <!doctype html><html><head><meta charset="utf-8">
-<!-- Рилс «Три подарка. Мало участников. Один вечер» — последний день, розыгрыш 3 × 30 дней по билетам (1080×1920, window.render(t), 22 с).
-     Кадры: node cap1920.js mognu-lastday-tickets.html <папка> 30; звук — mognu-lastday-audio.py tickets -->
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@600;700;800&family=Unbounded:wght@800;900&display=swap" rel="stylesheet">
+<!-- Рилс «Три подарка» — последний день, розыгрыш 3 × 30 дней по билетам; яркий стиль «открытие кейса» (1080×1920, window.render(t), 22 с).
+     Значки: из pamir/marketing/emoji — node ../mognu-qa-reel-emoji.js <папка ролика>/em faces.html:wink faces.html:wow faces.html:cool
+       icons.html:eyes icons.html:key icons.html:fire icons.html:clock icons.html:star icons.html:party newyear.html:gift newyear.html:box newyear.html:santa
+     Кадры: node cap1920.js mognu-lastday-tickets.html <папка> 30 (страница, mognu-reel-fx.js и em/ — в одной папке). Звук — mognu-lastday-audio.py tickets. -->
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@600;700;800;900&family=Unbounded:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}
-html,body{width:1080px;height:1920px;overflow:hidden;background:#050418}
-#bg,#fx{position:absolute;inset:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#FF5FA2}
+#st{position:absolute;inset:0;transform-origin:50% 45%}
 .a{position:absolute}
-.em{position:absolute;transform:translate(-50%,-50%)}
-.t1{position:absolute;left:0;right:0;text-align:center;font:900 112px/1 Unbounded;letter-spacing:-.05em;color:#fff;text-shadow:0 10px 40px rgba(0,0,0,.5)}
-.gold{background:linear-gradient(180deg,#FFF6C8,#FFD447 45%,#FF9F1C);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba(255,190,60,.5))}
-.lime{color:#C8FF2E}
-.cap{position:absolute;left:60px;right:60px;text-align:center;font:800 56px/1.2 Onest;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.6)}
-.pill{position:absolute;transform:translate(-50%,-50%);padding:24px 44px;border-radius:999px;font:800 48px Onest;white-space:nowrap}
-.ph{position:absolute;left:190px;width:700px;height:1240px;border-radius:90px;background:#0E0B22;border:16px solid #2A2350;box-shadow:0 50px 120px rgba(0,0,0,.6);overflow:hidden}
-.ph .hd{display:flex;align-items:center;gap:22px;padding:56px 34px 24px;border-bottom:2px solid rgba(255,255,255,.08)}
-.ph .av{width:96px;height:96px;border-radius:50%;background:#C8FF2E;display:grid;place-items:center;font:900 50px Unbounded;color:#14102A;flex:none}
-.ph .nm{font:800 38px Onest;color:#fff}.ph .sb{font:600 28px Onest;color:rgba(255,255,255,.5);margin-top:4px}
-.post{margin:30px 26px;border-radius:34px;background:#1C1640;overflow:hidden}
-.post img{display:block;width:100%;height:340px;object-fit:cover}
-.post .tx{padding:22px 26px;font:700 32px/1.35 Onest;color:#fff}.post .tx b{font-weight:800}
-.btn{margin:0 26px;padding:30px;border-radius:24px;background:#2FA84F;text-align:center;font:800 40px Onest;color:#fff;position:relative}
-.tap{position:absolute;width:120px;height:120px;border-radius:50%;border:8px solid #fff;transform:translate(-50%,-50%)}
-.chk{position:absolute;transform:translate(-50%,-50%);width:220px;height:220px;border-radius:50%;background:#C8FF2E;display:grid;place-items:center;font:900 130px Unbounded;color:#14102A;box-shadow:0 0 80px rgba(200,255,46,.7)}
-.fr{position:absolute;transform:translate(-50%,-50%);width:150px;height:150px;border-radius:50%;display:grid;place-items:center;font:900 64px Unbounded;color:#14102A;border:8px solid #fff;box-shadow:0 20px 40px rgba(0,0,0,.4)}
-.tk{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:18px 40px 18px 40px;border-radius:18px;background:linear-gradient(160deg,#FFF3B0,#FFD447 50%,#E6A513);color:#2A1800;font:900 40px Unbounded;
--webkit-mask:radial-gradient(circle 12px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 12px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat}
-.cal{position:absolute;left:540px;transform:translate(-50%,-50%);width:520px;border-radius:50px;overflow:hidden;background:#fff;box-shadow:0 40px 90px rgba(0,0,0,.5);text-align:center}
-.cal .m{background:#E5323F;color:#fff;font:900 60px Unbounded;padding:26px 0}.cal .d{font:900 230px/1.05 Unbounded;color:#14102A;letter-spacing:-.06em}.cal .h{font:800 56px Onest;color:#14102A;padding-bottom:30px}
-.wheel{position:absolute;left:540px;transform:translate(-50%,-50%);width:560px;height:560px;border-radius:50%;border:14px solid #FFD447;box-shadow:0 0 80px rgba(255,212,71,.5)}
-.end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:36px;text-align:center}
-.lnk{display:flex;align-items:center;gap:22px;padding:30px 52px;border-radius:999px;font:900 64px Unbounded;letter-spacing:-.03em;color:#fff}
-.conf{position:absolute;width:24px;height:14px;border-radius:4px}
-
-.rec{position:absolute;left:0;right:0;text-align:center;font:900 215px/1 Unbounded;letter-spacing:-.07em;color:#fff}
-.lbl{position:absolute;left:0;right:0;text-align:center;font:800 46px Onest;letter-spacing:.24em;color:rgba(255,255,255,.7)}
-.board{position:absolute;left:540px;width:660px;height:660px;padding:12px;border-radius:44px;background:rgba(244,242,255,.06);border:2px solid rgba(244,242,255,.15);display:grid;grid-template-columns:repeat(8,1fr);gap:8px;transform:translate(-50%,-50%)}
-.board i{border-radius:14px;background:rgba(244,242,255,.05)}
-.board i.f{background:var(--b);box-shadow:inset 0 -7px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.35)}
-.board i.x{background:#fff;box-shadow:0 0 40px #fff}
-.card{position:absolute;transform:translate(-50%,-50%);width:300px;padding:34px 10px;border-radius:40px;text-align:center;color:#14102A;box-shadow:0 30px 60px rgba(0,0,0,.45)}
-.card b{display:block;font:900 72px/1 Unbounded;letter-spacing:-.05em}.card small{display:block;margin-top:12px;font:800 32px Onest}
-.clock{position:absolute;left:540px;transform:translate(-50%,-50%);padding:30px 60px;border-radius:44px;background:#14102A;border:6px solid #E5323F;font:900 200px/1 Unbounded;letter-spacing:-.04em;color:#FF4D5E;text-shadow:0 0 50px rgba(255,77,94,.7)}
-.meter{position:absolute;left:190px;width:700px;height:64px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
-.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#FFD447,#C8FF2E)}
-.shop{position:absolute;transform:translate(-50%,-50%);width:420px;padding:34px;border-radius:40px;background:#1C1640;border:3px solid rgba(255,255,255,.15);text-align:center;color:#fff;box-shadow:0 30px 60px rgba(0,0,0,.45)}
-.shop b{display:block;font:900 52px Unbounded;margin-top:14px}.shop small{display:block;font:800 34px Onest;color:#C8FF2E;margin-top:8px}
+.c{position:absolute;left:0;right:0;text-align:center}
+.big{font:900 120px/1 Unbounded,sans-serif;letter-spacing:-.05em;color:#fff;-webkit-text-stroke:14px #1A0B2E;paint-order:stroke fill;text-shadow:0 12px 0 #1A0B2E}
+.stk{display:inline-block;padding:18px 40px;border-radius:30px;border:8px solid #1A0B2E;box-shadow:0 12px 0 #1A0B2E;font:900 58px Unbounded;letter-spacing:-.03em;color:#1A0B2E}
+.phone{position:absolute;left:540px;top:820px;width:820px;height:1180px;border-radius:90px;background:#F5F2FF;border:14px solid #1A0B2E;box-shadow:0 24px 0 #1A0B2E;transform:translate(-50%,-50%);overflow:hidden}
+.bub{position:absolute;left:150px;max-width:620px;padding:30px 40px;border-radius:44px 44px 44px 12px;background:#fff;border:6px solid #1A0B2E;font:800 64px/1.2 Onest;color:#1A0B2E;box-shadow:0 8px 0 #1A0B2E}
+.strip{position:absolute;left:0;width:1080px;height:250px;overflow:hidden;background:rgba(26,11,46,.85);border-top:8px solid #1A0B2E;border-bottom:8px solid #1A0B2E}
+.it{position:absolute;top:25px;width:200px;height:200px;border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:900 40px/1.05 Unbounded;color:#fff;text-align:center;border-bottom:12px solid rgba(0,0,0,.3)}
+.gauge{position:absolute;left:540px;top:1000px;width:760px;height:380px;transform:translate(-50%,-50%);overflow:hidden}
+.btn{display:inline-flex;align-items:center;gap:22px;padding:30px 56px;border-radius:999px;font:900 62px Unbounded;letter-spacing:-.03em;border:8px solid #1A0B2E;box-shadow:0 12px 0 #1A0B2E}
 </style></head><body>
-<svg id="bg" viewBox="0 0 1080 1920"></svg>
-<div style="position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:.01"><img src="reel/santa.webp" style="width:300px"><img src="reel/gift.webp" style="width:300px"><img src="reel/giftopen.webp" style="width:300px"><img src="reel/flake.webp" style="width:300px"><img src="reel/cup.webp" style="width:300px"></div><div id="fx"></div>
+<script src="mognu-reel-fx.js"></script>
+<div id="st"></div>
+<div id="ov" style="position:absolute;inset:0;pointer-events:none;z-index:80"></div>
 <script>
 window.DURATION = 22;
-var S0 = 5; function rr() { S0 = (S0 * 9301 + 49297) % 233280; return S0 / 233280; }
-// ── фон: небо, сияние, луна, звёзды, крыши — рисуется один раз ──
-(function () {
-  var o = '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A0830"/><stop offset=".6" stop-color="#1B1260"/><stop offset="1" stop-color="#3A1F8A"/></linearGradient>' +
-    '<linearGradient id="au" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C8FF2E" stop-opacity="0"/><stop offset=".4" stop-color="#7DFFB0" stop-opacity=".5"/><stop offset=".8" stop-color="#7FE3FF" stop-opacity=".3"/><stop offset="1" stop-color="#B79CFF" stop-opacity="0"/></linearGradient>' +
-    '<radialGradient id="mn" cx=".4" cy=".35"><stop offset="0" stop-color="#FFFDF0"/><stop offset=".7" stop-color="#FFF2C4"/><stop offset="1" stop-color="#F3D98A"/></radialGradient>' +
-    '<radialGradient id="mg"><stop offset="0" stop-color="#FFF2C4" stop-opacity=".5"/><stop offset="1" stop-color="#FFF2C4" stop-opacity="0"/></radialGradient>' +
-    '<filter id="bl"><feGaussianBlur stdDeviation="30"/></filter>' +
-    '<linearGradient id="rf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1F66"/><stop offset="1" stop-color="#140E3A"/></linearGradient>' +
-    '<linearGradient id="sn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#CFE0F5"/></linearGradient>' +
-    '<radialGradient id="wn"><stop offset="0" stop-color="#FFE9A8"/><stop offset="1" stop-color="#FFB547"/></radialGradient></defs>';
-  o += '<rect width="1080" height="1920" fill="url(#g)"/>';
-  o += '<path d="M-100 420 C 200 250 500 560 780 360 S 1100 240 1200 380 L 1200 520 C 1000 400 800 600 560 560 S 150 470 -100 620Z" fill="url(#au)" filter="url(#bl)"/>';
-  for (var i = 0; i < 180; i++) o += '<circle cx="' + rr() * 1080 + '" cy="' + rr() * 1500 + '" r="' + (.6 + rr() * 2.4) + '" fill="#fff" opacity="' + (.25 + rr() * .7) + '"/>';
-  o += '<circle cx="950" cy="150" r="170" fill="url(#mg)"/><circle cx="950" cy="150" r="90" fill="url(#mn)"/><circle cx="925" cy="130" r="13" fill="#EBD58C" opacity=".5"/><circle cx="975" cy="175" r="18" fill="#EBD58C" opacity=".4"/>';
-  [[0, 1640, 260, 300], [220, 1580, 240, 360], [430, 1660, 280, 280], [680, 1600, 230, 340], [880, 1650, 260, 290]].forEach(function (h, k) {
-    var x = h[0], y = h[1], w = h[2], pk = 80 + (k % 2) * 30;
-    o += '<path d="M' + x + ' ' + (y + pk) + ' L ' + (x + w / 2) + ' ' + y + ' L ' + (x + w) + ' ' + (y + pk) + ' L ' + (x + w) + ' 1960 L ' + x + ' 1960Z" fill="url(#rf)"/>';
-    o += '<path d="M' + (x - 8) + ' ' + (y + pk + 6) + ' L ' + (x + w / 2) + ' ' + (y - 10) + ' L ' + (x + w + 8) + ' ' + (y + pk + 6) + ' Q ' + (x + w * .75) + ' ' + (y + pk - 16) + ' ' + (x + w / 2) + ' ' + (y + 20) +
-      ' Q ' + (x + w * .25) + ' ' + (y + pk - 16) + ' ' + (x - 8) + ' ' + (y + pk + 6) + 'Z" fill="url(#sn)"/>';
-    for (var q = 0; q < 3; q++) for (var p = 0; p < 2; p++) { if (rr() < .3) continue; var wx = x + w * (.22 + q * .22), wy = y + pk + 50 + p * 80;
-      o += '<rect x="' + wx + '" y="' + wy + '" width="34" height="46" rx="6" fill="url(#wn)"/>'; }
-  });
-  document.getElementById("bg").innerHTML = o;
-})();
-function cl(x, a, b) { return Math.max(a, Math.min(b, x)); }
-function k(t, a, d) { return cl((t - a) / (d || .35), 0, 1); }
-function ease(x) { x = cl(x, 0, 1); return 1 - Math.pow(1 - x, 3); }
-function back(x) { x = cl(x, 0, 1); var c1 = 1.6, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
-function pop(t, a, d) { return back(k(t, a, d || .4)); }
-function tr(o, sc, dy, rot) { return "opacity:" + cl(o, 0, 1) + ";transform:translate(-50%,-50%) translateY(" + (dy || 0) + "px) scale(" + sc + ")" + (rot ? " rotate(" + rot + "deg)" : "") + ";"; }
-function rnd(i) { var x = Math.sin(i * 91.7) * 43758.5453; return x - Math.floor(x); }
-var SL = '<svg viewBox="0 0 420 220" width="420" height="220"><defs><linearGradient id="s1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF4D5E"/><stop offset="1" stop-color="#B3122C"/></linearGradient>' +
-  '<linearGradient id="s2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3B0"/><stop offset=".5" stop-color="#FFD447"/><stop offset="1" stop-color="#C97E06"/></linearGradient></defs>' +
-  '<g transform="translate(30 30)"><path d="M0 60 Q 0 130 70 130 L 290 130 Q 330 130 330 92 L 330 40 L 60 40 Q 0 40 0 60Z" fill="url(#s1)" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>' +
-  '<path d="M18 74 L 310 74" stroke="url(#s2)" stroke-width="12" stroke-linecap="round"/><path d="M-30 160 L 340 160 Q 390 160 400 120" stroke="url(#s2)" stroke-width="12" fill="none" stroke-linecap="round"/>' +
-  '<path d="M60 130 L 50 160 M 270 130 L 280 160" stroke="url(#s2)" stroke-width="10" stroke-linecap="round"/></g></svg>';
-var GIFT = '<svg viewBox="-120 -260 360 380" width="360" height="380"><path d="M-90 -130 Q 0 -240 90 -130 Q 45 -150 0 -130 Q -45 -150 -90 -130Z" fill="#C8FF2E" stroke="#fff" stroke-width="6"/>' +
-  '<path d="M-88 -130 L -34 -4 M 88 -130 L 34 -4 M 0 -130 L 0 -4" stroke="rgba(255,255,255,.85)" stroke-width="3"/>' +
-  '<rect x="-50" y="-6" width="100" height="84" rx="10" fill="#E5323F" stroke="#fff" stroke-width="6"/><rect x="-9" y="-6" width="18" height="84" fill="#FFD447"/><rect x="-50" y="26" width="100" height="16" fill="#FFD447"/>' +
-  '<g transform="translate(62 40) rotate(14)"><rect x="0" y="-22" width="170" height="58" rx="12" fill="#FFF6C8" stroke="#8A5A00" stroke-width="4"/><circle cx="16" cy="7" r="6" fill="#8A5A00"/>' +
-  '<text x="96" y="20" text-anchor="middle" font-family="Unbounded" font-weight="900" font-size="25" fill="#C21E3A">30 дней</text></g></svg>';
-var TG = '<svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 4.5 2.8 11.7c-.9.4-.9 1.6.1 1.9l4.6 1.5 1.8 5.6c.2.7 1.1.9 1.6.4l2.6-2.4 4.9 3.6c.6.4 1.4.1 1.6-.6l3.2-15.3c.2-1-.8-1.8-1.7-1.4z"/></svg>';
-
-var COL = ["#E5323F", "#A6E800", "#7B55FF", "#14B8A6", "#FFC93C", "#FF6FB5"];
-var KEY = '<svg viewBox="0 0 64 64" width="230" height="230"><circle cx="22" cy="32" r="14" fill="none" stroke="#FFD447" stroke-width="8"/><path d="M36 32h22M50 32v10M58 32v8" stroke="#FFD447" stroke-width="8" stroke-linecap="round"/></svg>';
+var F = FX, k = F.k, ease = F.ease, pop = F.pop, hit = F.hit, rnd = F.rnd;
+var O = .3;
+var WORDS = F.words([
+  [.02, .50, "Тсс…"], [.84, 2.10, "А ты уже участвуешь?"], [2.43, 6.15, "В Mognu VPN разыгрывают три подписки по 30|8 дней!"],
+  [6.45, 10.10, "Участников пока совсем мало так что шансы правда высокие."], [10.45, 10.99, "Билеты"],
+  [11.18, 13.51, "в коробке календаря и в лавке за снежинки."], [14.01, 15.52, "Нужен хотя бы пробный ключ."],
+  [15.81, 18.49, "Сегодня последний день успей до полуночи!"]], O);
+var STOP = [4.3, 5.0, 5.7];   // кейсы останавливаются
+var HITS = [[.35, .5], [1.3, .4], [2.75, .7]].concat(STOP.map(function (x) { return [x, .9]; }))
+  .concat([[6.75, .6], [8.5, .5], [9.6, 1], [10.75, .5], [11.5, .6], [12.6, .6], [14.35, .9], [16.1, 1], [17.0, .4], [19.0, 1]]);
+var FLASH = STOP.map(function (x) { return [x, .6]; }).concat([[2.75, .5], [9.6, .6], [16.1, .7], [19.0, .8]]);
+var EMS = ["wink", "wow", "cool", "eyes", "key", "fire", "clock", "star", "party", "gift", "box", "santa"];
+document.body.insertAdjacentHTML("beforeend", F.preload(EMS));
+// предметы в ленте кейса: золотой «30 ДНЕЙ» — приз розыгрыша
+var ITEMS = [["❄ 10", "#3B82F6"], ["БИЛЕТ", "#8B5CF6"], ["❄ 25", "#3B82F6"], ["ПОДАРОК", "#EC4899"], ["❄ 50", "#8B5CF6"], ["СЮРПРИЗ", "#EC4899"]];
+function strip(t, y, stopAt, seed) {
+  var W = 220, goldIdx = 34, startX = 540 - 100, endX = 540 - 100 - goldIdx * W;
+  var p = F.ease(Math.pow(F.k(t, stopAt - 1.7, 1.7), .85)), x = startX + (endX - startX) * p;
+  var h = '<div class="strip" style="top:' + y + 'px">';
+  for (var i = 0; i < 40; i++) {
+    var px = x + i * W; if (px < -220 || px > 1100) continue;
+    var gold = i === goldIdx, it = ITEMS[(i * 7 + seed) % ITEMS.length], won = gold && t >= stopAt;
+    h += '<div class="it" style="left:' + (px + 10) + 'px;background:' + (gold ? "linear-gradient(160deg,#FFF3B0,#FFD447 45%,#F59E0B)" : it[1]) + ';color:' + (gold ? "#3A2200" : "#fff") + ';font-size:' + (!gold && it[0].length > 5 ? 28 : 40) + 'px' +
+      ';transform:scale(' + (won ? 1 + .12 * pop(t, stopAt, .35) - .12 : 1) + ');box-shadow:' + (won ? "0 0 " + (40 + 60 * hit(t, stopAt, .3)) + "px #FFD447" : "none") + '">' + (gold ? "30<br>ДНЕЙ" : it[0]) + '</div>';
+  }
+  h += '<div class="a" style="left:536px;top:0;bottom:0;width:8px;background:#FFE14D;box-shadow:0 0 20px #FFE14D"></div></div>';
+  return h;
+}
 
 window.render = function (t) {
-  var o = [];
-  for (var n = 0; n < 60; n++) { var sx = (rnd(n) * 1080 + Math.sin(t * .8 + n) * 30), sy = ((rnd(n + 9) * 1920 + t * (60 + rnd(n + 3) * 80)) % 1980) - 30, sz = 3 + rnd(n + 5) * 7;
-    o.push('<div class="a" style="left:' + sx + "px;top:" + sy + "px;width:" + sz + "px;height:" + sz + "px;border-radius:50%;background:#fff;opacity:" + (.35 + rnd(n + 7) * .5) + '"></div>'); }
+  var o = [], sh = F.hits(t, HITS, .12), fl = F.hits(t, FLASH, .08);
+  // фон: сочный градиент с плывущими пятнами и конфетти-формами
+  var hue = 330 + Math.sin(t * .4) * 12;
+  o.push('<div class="a" style="inset:0;background:linear-gradient(160deg,hsl(' + hue + ',95%,66%) 0%,hsl(' + (hue + 30) + ',100%,64%) 55%,#FFD447 100%)"></div>');
+  [[200, 300, "#7C3AED"], [900, 700, "#22D3EE"], [300, 1500, "#A3E635"], [850, 1650, "#F43F5E"]].forEach(function (b, i) {
+    o.push('<div class="a" style="left:' + (b[0] + Math.sin(t * .7 + i) * 80) + 'px;top:' + (b[1] + Math.cos(t * .6 + i) * 80) + 'px;width:640px;height:640px;margin:-320px;border-radius:50%;background:' + b[2] + ';opacity:.45;filter:blur(90px)"></div>');
+  });
+  for (var n = 0; n < 26; n++) {
+    var sx = rnd(n) * 1080, sy = ((rnd(n + 5) * 2100 + t * (90 + rnd(n + 2) * 120)) % 2100) - 100, sz = 22 + rnd(n + 3) * 30;
+    o.push('<div class="a" style="left:' + sx + 'px;top:' + sy + 'px;width:' + sz + 'px;height:' + sz * (n % 3 ? .45 : 1) + 'px;border-radius:' + (n % 2 ? '50%' : '6px') + ';background:' + ["#fff", "#1A0B2E", "#FFE14D", "#22D3EE"][n % 4] + ';opacity:.5;transform:rotate(' + (t * 90 + n * 40) + 'deg)"></div>');
+  }
 
-  // 0–2.7: «Тсс… А ты уже участвуешь?» — Могну шепчет, билет летит в камеру
-  if (t < 2.9) {
-    var a0 = 1 - k(t, 2.6, .3);
-    o.push('<img class="em" src="reel/santa.webp" style="left:540px;top:1200px;width:560px;' + tr(a0 * ease(k(t, 0)), pop(t, 0, .5), Math.sin(t * 4) * 8, -6) + '">');
-    o.push('<div class="t1" style="top:300px;font-size:120px;opacity:' + ease(k(t, .15)) * a0 + '">Тсс…</div>');
-    if (t >= 1.1) o.push('<div class="cap" style="top:470px;font-size:66px;opacity:' + ease(k(t, 1.1)) * a0 + '">а ты уже<br><span class="lime">участвуешь?</span></div>');
-    var fz = ease(k(t, 1.5, 1.1));
-    if (t >= 1.5) o.push('<div class="tk" style="left:' + (700 - 160 * fz) + 'px;top:' + (1100 - 200 * fz) + 'px;font-size:44px;' + tr(a0 * (1 - k(t, 2.4, .3)), .4 + 2.4 * fz, 0, -18 + 30 * fz) + '">БИЛЕТ</div>');
+  // 1) 0–2.7: переписка «тсс… ты уже участвуешь?»
+  if (t < 2.85) {
+    var a1 = 1 - k(t, 2.6, .2), sl = ease(k(t, 0, .35));
+    o.push('<div class="phone" style="opacity:' + a1 + ';transform:translate(-50%,-50%) translateY(' + (1 - sl) * 400 + 'px) rotate(' + (-3 + 3 * sl) + 'deg)">' +
+      '<div class="a" style="left:0;right:0;top:0;height:200px;background:#1A0B2E;display:flex;align-items:center;gap:20px;padding:70px 40px 0">' +
+      '<div style="width:96px;height:96px;border-radius:50%;background:#C8FF2E;overflow:hidden;position:relative">' + F.em("wink", t, 140, 48, 52) + '</div>' +
+      '<div style="font:900 40px Unbounded;color:#fff">Могну<div style="font:700 28px Onest;color:#C8FF2E">' + (t > .9 && t < 1.3 ? "печатает…" : "в сети") + '</div></div></div>' +
+      (t >= .35 ? '<div class="bub" style="left:50px;top:300px;transform:scale(' + pop(t, .35, .3) + ');transform-origin:0 100%">тсс… 🤫</div>' : '') +
+      (t >= .9 && t < 1.3 ? '<div class="bub" style="left:50px;top:470px;font-size:60px;letter-spacing:.1em">' + ["•", "••", "•••"][Math.floor(t * 8) % 3] + '</div>' : '') +
+      (t >= 1.3 ? '<div class="bub" style="left:50px;top:470px;transform:scale(' + pop(t, 1.3, .3) + ');transform-origin:0 100%">а ты уже участвуешь?</div>' : '') +
+      (t >= 1.9 ? '<div class="bub" style="left:50px;top:760px;padding:20px;transform:scale(' + pop(t, 1.9, .3) + ') rotate(-4deg);transform-origin:0 100%;background:linear-gradient(160deg,#FFF3B0,#FFD447 50%,#F59E0B)"><span style="font:900 60px Unbounded">🎟 БИЛЕТ</span></div>' : '') +
+      '</div>');
   }
-  // 2.7–6.5: три подарка по 30 дней
-  if (t >= 2.7 && t < 6.8) {
-    var go = 1 - k(t, 6.5, .3);
-    o.push('<div class="cap" style="top:300px;font-size:64px;opacity:' + ease(k(t, 2.8)) * go + '">Разыгрываем<br><span class="gold">3 подписки</span></div>');
-    [260, 540, 820].forEach(function (x, i) {
-      var at = 3.4 + i * .35, op = ease(k(t, at + .5, .3));
-      o.push('<img class="em" src="reel/' + (op > .5 ? 'giftopen' : 'gift') + '.webp" style="left:' + x + 'px;top:' + (1050 + (i === 1 ? -60 : 0)) + 'px;width:300px;' + tr(go * ease(k(t, at)), pop(t, at, .45), Math.sin(t * 4 + i) * 8, (i - 1) * 6) + '">');
-      if (op > 0) o.push('<div class="pill" style="left:' + x + 'px;top:' + (800 + (i === 1 ? -60 : 0)) + 'px;background:#C8FF2E;color:#14102A;font-size:40px;padding:18px 30px;' + tr(go * op, pop(t, at + .5, .4)) + '">30 ДНЕЙ</div>');
+  // 2) 2.7–6.6: открытие трёх кейсов
+  if (t >= 2.6 && t < 6.75) {
+    var a2 = ease(k(t, 2.65, .2)) * (1 - k(t, 6.5, .2));
+    o.push('<div style="opacity:' + a2 + '">');
+    o.push('<div class="c big" style="top:230px;transform:scale(' + pop(t, 2.75, .35) + ') rotate(-3deg)">3 ПОДПИСКИ</div>');
+    o.push('<div class="c" style="top:390px"><span class="stk" style="background:#C8FF2E;transform:rotate(2deg)">Mognu VPN</span></div>');
+    [620, 920, 1220].forEach(function (y, i) {
+      var sa = ease(k(t, 2.85 + i * .1, .25));
+      o.push('<div style="opacity:' + sa + ';transform:translateX(' + (1 - sa) * (i % 2 ? 600 : -600) + 'px)">' + strip(t, y, STOP[i], i * 3) + '</div>');
     });
+    if (t >= 5.7) o.push(F.em("party", t, 240, 150, 1470, "rotate(-12deg) scale(" + pop(t, 5.75, .4) + ")") + F.em("party", t + .3, 240, 930, 1470, "scale(-1,1) rotate(-12deg) scale(" + pop(t, 5.85, .4) + ")"));
+    o.push('</div>');
   }
-  // 6.7–10.4: участников мало — шансы высокие
-  if (t >= 6.7 && t < 10.7) {
-    var mo = 1 - k(t, 10.4, .3);
-    o.push('<div class="cap" style="top:330px;font-size:70px;opacity:' + ease(k(t, 6.8)) * mo + '">Участников<br><span class="lime">пока мало</span></div>');
-    for (var j = 0; j < 7; j++) { var tj = ease(k(t, 7.1 + j * .08, .6)), ang = j / 7 * Math.PI * 2 + t * .4, rad = 330 * tj;
-      var hot = j === 3 && t > 8.2;
-      o.push('<div class="tk" style="left:' + (540 + Math.cos(ang) * rad) + 'px;top:' + (980 + Math.sin(ang) * rad * .6) + 'px;font-size:' + (hot ? 46 : 32) + 'px;' + (hot ? 'box-shadow:0 0 60px #FFD447;' : 'filter:saturate(.4) brightness(.7);') + tr(mo * tj, hot ? 1 + .15 * pop(t, 8.2, .4) : .85, 0, (j - 3) * 8) + '">' + (hot ? 'ТВОЙ' : 'билет') + '</div>'); }
-    var fill = ease(k(t, 8.5, 1.2)) * .88;
-    o.push('<div class="cap" style="top:1340px;font-size:48px;opacity:' + ease(k(t, 8.4)) * mo + '">шансы</div>');
-    o.push('<div class="meter" style="top:1420px;opacity:' + ease(k(t, 8.4)) * mo + '"><i style="width:' + (fill * 100) + '%"></i></div>');
-    if (t > 9.4) o.push('<div class="pill" style="left:540px;top:1580px;background:#FFD447;color:#2A1800;font-size:46px;' + tr(mo, pop(t, 9.4, .4)) + '">высокие!</div>');
+  // 3) 6.6–10.4: участников мало — стрелка шансов в зелёной зоне
+  if (t >= 6.55 && t < 10.55) {
+    var a3 = ease(k(t, 6.6, .2)) * (1 - k(t, 10.35, .2));
+    var need = -80 + 150 * ease(k(t, 8.4, 1.0)) + (t > 9.4 ? Math.sin((t - 9.4) * 30) * 4 * (1 - k(t, 9.4, .6)) : 0);
+    o.push('<div style="opacity:' + a3 + '">');
+    o.push('<div class="c big" style="top:260px;font-size:104px;transform:scale(' + pop(t, 6.75, .35) + ')">УЧАСТНИКОВ</div>');
+    o.push('<div class="c" style="top:420px"><span class="stk" style="background:#22D3EE;font-size:72px;transform:rotate(-3deg) scale(' + pop(t, 7.0, .35) + ')">ПОКА МАЛО</span></div>');
+    o.push(F.em("eyes", t, 200, 930, 560, "rotate(12deg) scale(" + pop(t, 7.2, .4) + ")"));
+    o.push('<div class="gauge"><div class="a" style="left:0;top:0;width:760px;height:760px;border-radius:50%;background:conic-gradient(from 270deg,#F43F5E 0 60deg,#FFD447 60deg 120deg,#A3E635 120deg 180deg,transparent 180deg);border:14px solid #1A0B2E"></div>' +
+      '<div class="a" style="left:110px;top:110px;width:540px;height:540px;border-radius:50%;background:#FFF5FB;border:12px solid #1A0B2E"></div>' +
+      '<div class="a" style="left:372px;top:110px;width:16px;height:270px;border-radius:8px;background:#1A0B2E;transform-origin:50% 100%;transform:rotate(' + need + 'deg)"></div>' +
+      '<div class="a" style="left:340px;top:350px;width:80px;height:80px;border-radius:50%;background:#1A0B2E"></div></div>');
+    o.push('<div class="c" style="top:1240px;font:900 54px Unbounded;color:#1A0B2E;opacity:' + ease(k(t, 8.4)) + '">ТВОИ ШАНСЫ</div>');
+    if (t >= 9.55) o.push('<div class="c" style="top:1350px"><span class="stk" style="background:#A3E635;font-size:84px;transform:rotate(-5deg) scale(' + pop(t, 9.6, .3) + ')">ВЫСОКИЕ!</span></div>' +
+      F.em("wow", t, 260, 900, 1170, "rotate(-8deg) scale(" + pop(t, 9.7, .4) + ")"));
+    o.push('</div>');
   }
-  // 10.5–13.9: где взять билеты; 14.0–15.6: нужен ключ
-  if (t >= 10.5 && t < 16.0) {
-    var bo = 1 - k(t, 15.7, .3);
-    o.push('<div class="cap" style="top:300px;font-size:64px;opacity:' + ease(k(t, 10.6)) * bo + '">Где взять <span class="gold">билеты</span>?</div>');
-    o.push('<div class="shop" style="left:290px;top:820px;' + tr(bo * ease(k(t, 11.3)), pop(t, 11.3, .45), 0, -4) + '"><img src="reel/gift.webp" style="width:170px"><b>Коробка</b><small>календаря</small></div>');
-    o.push('<div class="shop" style="left:790px;top:820px;' + tr(bo * ease(k(t, 12.3)), pop(t, 12.3, .45), 0, 4) + '"><img src="reel/flake.webp" style="width:170px"><b>Лавка</b><small>билет за 50 ❄</small></div>');
-    if (t >= 13.9) {
-      o.push('<div class="a" style="left:540px;top:1210px;transform:translate(-50%,-50%) scale(' + pop(t, 13.9, .45) + ') rotate(' + Math.sin(t * 6) * 8 + 'deg);opacity:' + bo + '">' + KEY + '</div>');
-      o.push('<div class="cap" style="top:1390px;font-size:52px;opacity:' + ease(k(t, 14.0)) * bo + '">нужен ключ —<br><span class="lime">хотя бы пробный</span></div>');
-    }
+  // 4) 10.4–15.8: где взять билеты + нужен ключ
+  if (t >= 10.45 && t < 16.0) {
+    var a4 = ease(k(t, 10.5, .2)) * (1 - k(t, 15.8, .2));
+    o.push('<div style="opacity:' + a4 + '">');
+    o.push('<div class="c big" style="top:230px;font-size:100px;transform:scale(' + pop(t, 10.75, .35) + ') rotate(2deg)">ГДЕ БИЛЕТЫ?</div>');
+    var c1 = ease(k(t, 11.45, .3)), c2 = ease(k(t, 12.55, .3));
+    o.push('<div class="a" style="left:300px;top:760px;width:440px;height:520px;border-radius:50px;background:#fff;border:10px solid #1A0B2E;box-shadow:0 16px 0 #1A0B2E;transform:translate(-50%,-50%) translateX(' + (1 - c1) * -700 + 'px) rotate(-6deg);text-align:center">' +
+      F.em("box", t, 300, 210, 190) + '<div class="a" style="left:0;right:0;top:350px;font:900 48px/1.15 Unbounded;color:#1A0B2E">КОРОБКА<br><span style="color:#EC4899">КАЛЕНДАРЯ</span></div></div>');
+    o.push('<div class="a" style="left:790px;top:800px;width:440px;height:520px;border-radius:50px;background:#fff;border:10px solid #1A0B2E;box-shadow:0 16px 0 #1A0B2E;transform:translate(-50%,-50%) translateX(' + (1 - c2) * 700 + 'px) rotate(6deg);text-align:center">' +
+      F.em("gift", t, 300, 210, 190) + '<div class="a" style="left:0;right:0;top:350px;font:900 48px/1.15 Unbounded;color:#1A0B2E">ЛАВКА<br><span style="color:#7C3AED">50 ❄</span></div></div>');
+    if (t >= 14.25) o.push('<div style="transform:translateY(' + (1 - ease(k(t, 14.3, .3))) * 300 + 'px)">' + F.em("key", t, 300, 540, 1260, "rotate(-10deg) scale(" + pop(t, 14.35, .4) + ")") +
+      '<div class="c" style="top:1400px"><span class="stk" style="background:#FFE14D;font-size:52px;transform:rotate(-2deg) scale(' + pop(t, 14.45, .35) + ')">нужен ключ · хотя бы пробный</span></div></div>');
+    o.push('</div>');
   }
-  // 15.8–18.8: последний день — до полуночи
-  if (t >= 15.8 && t < 19.1) {
-    var lo = 1 - k(t, 18.8, .3), blink = Math.floor(t * 4) % 2 ? 1 : .55;
-    o.push('<div class="t1" style="top:400px;font-size:100px;opacity:' + ease(k(t, 15.9)) * lo + ';transform:scale(' + pop(t, 15.9, .4) + ')">Последний<br><span class="gold">день!</span></div>');
-    o.push('<div class="clock" style="top:1030px;opacity:' + lo * ease(k(t, 16.3)) + ';transform:translate(-50%,-50%) scale(' + pop(t, 16.3, .4) + ')"><span>23</span><span style="opacity:' + blink + '">:</span><span>59</span></div>');
-    o.push('<div class="cap" style="top:1260px;font-size:52px;opacity:' + ease(k(t, 16.8)) * lo + '">успей до <span class="lime">полуночи</span></div>');
+  // 5) 15.8–18.9: последний день — листок календаря «31», огонь
+  if (t >= 15.85 && t < 19.05) {
+    var a5 = ease(k(t, 15.9, .2)) * (1 - k(t, 18.85, .2)), flip = ease(k(t, 16.1, .35));
+    o.push('<div style="opacity:' + a5 + '">');
+    o.push('<div class="c big" style="top:250px;font-size:110px;transform:scale(' + pop(t, 16.1, .35) + ') rotate(-3deg)">ПОСЛЕДНИЙ<br><span style="color:#FFE14D">ДЕНЬ!</span></div>');
+    o.push('<div class="a" style="left:540px;top:980px;width:500px;height:560px;border-radius:50px;background:#fff;border:12px solid #1A0B2E;box-shadow:0 16px 0 #1A0B2E;transform:translate(-50%,-50%) perspective(900px) rotateX(' + (1 - flip) * 90 + 'deg);overflow:hidden;text-align:center">' +
+      '<div style="background:#F43F5E;color:#fff;font:900 56px Unbounded;padding:26px 0;border-bottom:10px solid #1A0B2E">ДЕКАБРЬ</div><div style="font:900 260px/1.1 Unbounded;color:#1A0B2E;letter-spacing:-.06em">31</div></div>');
+    o.push(F.em("fire", t, 260, 190, 1380, "rotate(-10deg) scale(" + pop(t, 16.4, .4) + ")") + F.em("clock", t, 260, 890, 1380, "rotate(10deg) scale(" + pop(t, 16.55, .4) + ")"));
+    o.push('<div class="c" style="top:1360px"><span class="stk" style="background:#C8FF2E;font-size:56px;transform:rotate(2deg) scale(' + pop(t, 17.2, .35) + ')">до 23:59 МСК</span></div>');
+    o.push('</div>');
   }
-  if (t >= 18.6) {
-    var cq = k(t, 18.6, 3.2);
-    for (var c2 = 0; c2 < 46; c2++) { var cx = 540 + (rnd(c2) - .5) * 1500 * cq, cy = 1100 - (600 + rnd(c2 + 3) * 800) * cq + 1500 * cq * cq;
-      o.push('<div class="conf" style="left:' + cx + "px;top:" + cy + "px;background:" + COL[c2 % 6] + ";transform:rotate(" + (c2 * 47 + cq * 700) + "deg);opacity:" + (1 - cq * .6) + '"></div>'); }
+  // 6) 18.9–22: финал
+  if (t >= 18.85) {
+    var e = ease(k(t, 18.9, .3));
+    o.push('<div style="opacity:' + e + '">' + F.em("santa", t, 360, 540, 420, "scale(" + pop(t, 19.0, .45) + ") rotate(" + Math.sin(t * 4) * 5 + "deg)") +
+      '<div class="c big" style="top:640px;font-size:108px;transform:scale(' + pop(t, 19.1, .4) + ')">3 × 30 ДНЕЙ</div>' +
+      '<div class="c" style="top:790px"><span class="stk" style="background:#fff;font-size:50px">Mognu VPN · розыгрыш</span></div>' +
+      '<div class="c" style="top:1010px;transform:scale(' + pop(t, 19.35, .4) + ')"><span class="btn" style="background:#2AABEE;color:#fff">@pamirlink_bot</span></div>' +
+      '<div class="c" style="top:1190px;transform:scale(' + pop(t, 19.7, .4) + ')"><span class="btn" style="font-size:52px;padding:22px 46px;background:#C8FF2E;color:#1A0B2E">mognu.app</span></div>' +
+      '<div class="c" style="top:1370px;font:800 38px/1.4 Onest;color:#1A0B2E;opacity:' + ease(k(t, 19.9)) + '">билеты до 31.12, 23:59 МСК · итоги 1 января</div></div>');
   }
-  // 18.9–22: финал
-  if (t >= 18.8) {
-    var ep = ease(k(t, 18.8, .4));
-    o.push('<div class="end" style="opacity:' + ep + ';background:rgba(5,4,24,' + .55 * ep + ')">' +
-      '<img src="reel/santa.webp" style="width:280px;transform:scale(' + pop(t, 18.85, .5) + ') rotate(-8deg)">' +
-      '<div style="font:900 68px/1.1 Unbounded;color:#fff;letter-spacing:-.04em">3 × <span class="gold">30 дней</span><br>Mognu VPN</div>' +
-      '<div class="lnk" style="background:#2AABEE;box-shadow:0 0 70px rgba(42,171,238,.55);transform:scale(' + pop(t, 19.0, .45) + ')">' + TG + "@pamirlink_bot</div>" +
-      '<div class="lnk" style="font-size:52px;padding:24px 46px;background:#C8FF2E;color:#14102A;transform:scale(' + pop(t, 19.5, .45) + ')">mognu.app</div>' +
-      '<div style="font:800 38px/1.35 Onest;color:rgba(255,255,255,.78);opacity:' + ease(k(t, 19.7)) + '">билеты до 31.12, 23:59 МСК<br>итоги 1 января</div></div>');
-  }
-  document.getElementById("fx").innerHTML = o.join("");
+  if (t < 18.8) o.push(F.captions(t, WORDS, { y: 1620, size: 66, upper: true, hi: "#FFE14D", stroke: "14px #1A0B2E", shadow: "0 10px 0 #1A0B2E" }));
+
+  var st = document.getElementById("st");
+  st.innerHTML = o.join("");
+  var dx = (rnd(Math.floor(t * 60)) - .5) * 30 * sh, dy = (rnd(Math.floor(t * 60) + 9) - .5) * 30 * sh;
+  st.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) scale(" + (1 + .05 * Math.min(sh, 1.2)) + ") rotate(" + (sh * (rnd(Math.floor(t * 30)) - .5) * 2).toFixed(2) + "deg)";
+  document.getElementById("ov").innerHTML =
+    '<div class="a" style="inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 60%,rgba(60,0,40,.35) 100%)"></div>' +
+    '<div class="a" style="inset:0;background:#fff;opacity:' + Math.min(.8, fl * .75) + '"></div>';
+  F.grain(t, .1);
 };
 window.render(0);
 </script></body></html>

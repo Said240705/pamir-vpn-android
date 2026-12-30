@@ -130,6 +130,8 @@ async def main():
                     "  (не засчитан: --skip-game)" if p['user_id'] in SKIP_GAME else "")
             dur = f", партия {p['secs'] // 60} мин {p['secs'] % 60} с" if p.get('secs') is not None else ""
             print(f"  {i}. {who(conn, p['user_id'])} — рекорд {p['best']}{dur}, партий {p['games']}{mark}")
+            if p.get('flag'):
+                print(f"     ⚠ похоже на бота: {p['flag']} — проверь, при необходимости --skip-game={p['user_id']}")
         if not players:
             print("  никто не играл")
         print(f"Топ-{ms.SEASON_TOP} по снежинкам (без жребия; рекордсмена «Сугроба» пропускаем):")

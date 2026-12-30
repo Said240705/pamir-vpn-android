@@ -815,8 +815,11 @@ def _ensure_snow_tables(conn) -> None:
         "season INTEGER NOT NULL, day TEXT NOT NULL, score INTEGER NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
     )
     conn.execute("CREATE INDEX IF NOT EXISTS mognu_games_day ON mognu_games (season, day, score)")
-    if 'secs' not in {r[1] for r in conn.execute("PRAGMA table_info(mognu_games)").fetchall()}:
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(mognu_games)").fetchall()}
+    if 'secs' not in cols:
         conn.execute("ALTER TABLE mognu_games ADD COLUMN secs INTEGER")   # длительность партии; NULL — без ходов (до защиты или старое приложение)
+    if 'flag' not in cols:
+        conn.execute("ALTER TABLE mognu_games ADD COLUMN flag TEXT")      # похоже на бота: причины через «; » (_game_bot_flags)
     conn.execute(
         "CREATE TABLE IF NOT EXISTS mognu_game_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, "
         "season INTEGER NOT NULL, seed INTEGER NOT NULL, started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
@@ -1054,14 +1057,14 @@ def game_champions(conn, season_year: int, limit: int | None = 10) -> list[dict[
     _ensure_snow_tables(conn)   # колонка secs могла ещё не появиться (её добавляет первая партия после обновления)
     hidden = _hidden_user_ids(conn)
     rows = conn.execute(
-        "SELECT g.user_id, g.score AS best, MIN(g.id) AS first_id, g.secs AS secs, "
+        "SELECT g.user_id, g.score AS best, MIN(g.id) AS first_id, g.secs AS secs, g.flag AS flag, "
         "(SELECT COUNT(*) FROM mognu_games c WHERE c.season = g.season AND c.user_id = g.user_id) AS games "
         "FROM mognu_games g WHERE g.season = ? AND g.score = (SELECT MAX(score) FROM mognu_games m "
         "WHERE m.season = g.season AND m.user_id = g.user_id) GROUP BY g.user_id ORDER BY best DESC, first_id ASC",
         (season_year,)).fetchall()
     # secs — длительность рекордной партии (SQLite берёт её из строки с MIN(id)); None — сыграна до защиты счёта
     return [{'user_id': int(r['user_id']), 'best': int(r['best']), 'games': int(r['games']),
-             'secs': None if r['secs'] is None else int(r['secs'])}
+             'secs': None if r['secs'] is None else int(r['secs']), 'flag': r['flag'] or ''}
             for r in rows if int(r['user_id']) not in hidden][:limit]
 
 
@@ -1628,9 +1631,9 @@ def _game_replay(seed: int, moves: Any) -> int | None:
     deal()
     score = combo = 0
     for mv in moves:
-        if not (isinstance(mv, list) and len(mv) == 3 and all(isinstance(x, int) and not isinstance(x, bool) for x in mv)):
+        if not (isinstance(mv, list) and len(mv) in (3, 7) and all(isinstance(x, int) and not isinstance(x, bool) for x in mv)):
             return None
-        i, r0, c0 = mv
+        i, r0, c0 = mv[:3]
         if i not in (0, 1, 2) or tray[i] is None or not fits(tray[i][0], r0, c0):
             return None
         cells, color = tray[i]
@@ -1658,6 +1661,35 @@ def _game_replay(seed: int, moves: Any) -> int | None:
     return score
 
 
+GAME_BOT_MIN_MOVES = 25
+
+
+def _game_bot_flags(moves: Any) -> str:
+    """Похожа ли партия на игру бота — по замерам ходов [.., раздумье мс, перетаскивание мс, прямота ×1000, точек пути].
+    Ничего не блокирует: причины пишутся в mognu_games.flag, чтобы проверить лидеров перед призами. Помечаем, только
+    если сошлись хотя бы два признака: у человека паузы и движения неровные, у бота — одинаковые."""
+    rows = [m for m in moves or [] if isinstance(m, list) and len(m) == 7]
+    if len(rows) < GAME_BOT_MIN_MOVES:
+        return ''
+    think = sorted(m[3] for m in rows[1:])          # первый ход — с открытия игры (правила, раздумья), не считаем
+    drag = [m[4] for m in rows]
+
+    def cv(xs):
+        mean = sum(xs) / len(xs)
+        return (sum((x - mean) ** 2 for x in xs) / len(xs)) ** 0.5 / mean if mean > 0 else 0.0
+    reasons = []
+    if think[len(think) // 2] < 250:
+        reasons.append(f'ходит без раздумий (медиана {think[len(think) // 2]} мс)')
+    if cv(think) < 0.2:
+        reasons.append(f'одинаковые паузы между ходами (разброс {cv(think):.2f})')
+    if cv(drag) < 0.1:
+        reasons.append(f'одинаковая длительность движений (разброс {cv(drag):.2f})')
+    straight = sum(1 for m in rows if m[5] >= 995) / len(rows)
+    if straight >= 0.85:
+        reasons.append(f'идеально прямые движения в {straight:.0%} ходов')
+    return '; '.join(reasons) if len(reasons) >= 2 else ''
+
+
 async def game_score(telegram_id: int, score: Any, moves: Any = None) -> dict[str, Any]:
     """Итог партии «Сугроба»: запоминает очки, дозачисляет снежинки за день и отдаёт таблицу дня."""
     state = season(telegram_id)
@@ -1679,7 +1711,7 @@ async def game_score(telegram_id: int, score: Any, moves: Any = None) -> dict[st
         prev_best = int(conn.execute("SELECT COALESCE(MAX(score), 0) FROM mognu_games WHERE user_id = ? AND season = ? "
                                      "AND day = ?", (uid, year, day)).fetchone()[0])
         run = _game_run(conn, uid, year)
-        secs = None
+        secs, flag = None, ''
         if run and moves is not None:
             replayed = _game_replay(run[0], moves)
             if replayed is None:
@@ -1689,6 +1721,9 @@ async def game_score(telegram_id: int, score: Any, moves: Any = None) -> dict[st
             if replayed != score:
                 logger.warning('Сугроб: заявлено %s, по ходам %s (user %s) — засчитываю по ходам', score, replayed, uid)
             score, secs = min(GAME_SCORE_MAX, replayed), run[1]
+            flag = _game_bot_flags(moves)
+            if flag:
+                logger.warning('Сугроб: партия похожа на бота (user %s, %s очков): %s', uid, score, flag)
         elif score > GAME_NO_RUN_MAX:
             conn.commit()
             logger.warning('Сугроб: счёт %s без ходов отклонён (user %s)', score, uid)
@@ -1696,8 +1731,8 @@ async def game_score(telegram_id: int, score: Any, moves: Any = None) -> dict[st
         before = _game_records(conn, year, uid)
         gained = task_gained = 0
         if _earning(state, start):
-            conn.execute("INSERT INTO mognu_games (user_id, season, day, score, secs) VALUES (?, ?, ?, ?, ?)",
-                         (uid, year, day, score, secs))
+            conn.execute("INSERT INTO mognu_games (user_id, season, day, score, secs, flag) VALUES (?, ?, ?, ?, ?, ?)",
+                         (uid, year, day, score, secs, flag or None))
             due = min(GAME_DAY_CAP - _game_credited(conn, uid, year, day), score // GAME_POINTS_PER_SNOW)
             if due > 0:
                 n = int(conn.execute("SELECT COUNT(*) FROM mognu_snow WHERE user_id = ? AND season = ? AND ref LIKE ?",

@@ -766,6 +766,13 @@ SNOW_FRIEND = 100
 SNOW_RUB_PER = 10                             # 1 ❄ за каждые 10 ₽ оплаты в сезон
 GAME_DAY_CAP, GAME_POINTS_PER_SNOW = 40, 100    # 1 ❄ за каждые 100 очков партии, не больше 40 ❄ в день
 GAME_SCORE_MAX = 200000
+# Защита от подделки счёта: партию открывает game_start, и сервер знает, сколько она длилась. Сильная игра — около
+# 60 очков в секунду в среднем (рекорд сезона 43 713 — это минуты игры), предел взят с запасом в 2,5 раза.
+# Без начала партии (запрос в обход игры или старое приложение из кэша) засчитывается не больше GAME_NO_RUN_MAX —
+# снежинки за день набрать можно, на рекорд и призы не хватит.
+GAME_POINTS_PER_SEC, GAME_POINTS_GRACE = 150, 1500
+GAME_NO_RUN_MAX = 5000
+GAME_RUN_TTL_HOURS = 3
 SEASON_TOP, SEASON_TOP_DAYS = 3, 180          # SEASON_TOP_DAYS — приз 1-го места (для текстов кабинета)
 SEASON_PLACE_PRIZES = [('days', 180), ('days', 60), ('promo', 50)]   # места 1…3 по снежинкам
 PRIZE_PROMO_DAYS = 31                         # промокод за 3-е место действует месяц с 1 января
@@ -808,6 +815,13 @@ def _ensure_snow_tables(conn) -> None:
         "season INTEGER NOT NULL, day TEXT NOT NULL, score INTEGER NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
     )
     conn.execute("CREATE INDEX IF NOT EXISTS mognu_games_day ON mognu_games (season, day, score)")
+    if 'secs' not in {r[1] for r in conn.execute("PRAGMA table_info(mognu_games)").fetchall()}:
+        conn.execute("ALTER TABLE mognu_games ADD COLUMN secs INTEGER")   # длительность партии; NULL — без начала партии
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS mognu_game_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, "
+        "season INTEGER NOT NULL, started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, used INTEGER NOT NULL DEFAULT 0)"
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS mognu_game_runs_user ON mognu_game_runs (user_id, used)")
     # снежный час (время в UTC, как CURRENT_TIMESTAMP) и кто выключил напоминания в Telegram
     conn.execute(
         "CREATE TABLE IF NOT EXISTS mognu_snow_hours (id INTEGER PRIMARY KEY AUTOINCREMENT, season INTEGER NOT NULL, "
@@ -1036,14 +1050,17 @@ def _game_records(conn, season_year: int, user_id: int | None) -> dict[str, Any]
 def game_champions(conn, season_year: int, limit: int | None = 10) -> list[dict[str, Any]]:
     """Лучшие игроки «Сугроба» за сезон: по лучшей партии, при равенстве — кто раньше её сыграл. Партии пишутся
     только 20–31 декабря (_earning), так что после 31.12 23:59 МСК таблица не меняется. Тестовые и исключённые — нет."""
+    _ensure_snow_tables(conn)   # колонка secs могла ещё не появиться (её добавляет первая партия после обновления)
     hidden = _hidden_user_ids(conn)
     rows = conn.execute(
-        "SELECT g.user_id, g.score AS best, MIN(g.id) AS first_id, "
+        "SELECT g.user_id, g.score AS best, MIN(g.id) AS first_id, g.secs AS secs, "
         "(SELECT COUNT(*) FROM mognu_games c WHERE c.season = g.season AND c.user_id = g.user_id) AS games "
         "FROM mognu_games g WHERE g.season = ? AND g.score = (SELECT MAX(score) FROM mognu_games m "
         "WHERE m.season = g.season AND m.user_id = g.user_id) GROUP BY g.user_id ORDER BY best DESC, first_id ASC",
         (season_year,)).fetchall()
-    return [{'user_id': int(r['user_id']), 'best': int(r['best']), 'games': int(r['games'])}
+    # secs — длительность рекордной партии (SQLite берёт её из строки с MIN(id)); None — сыграна до защиты счёта
+    return [{'user_id': int(r['user_id']), 'best': int(r['best']), 'games': int(r['games']),
+             'secs': None if r['secs'] is None else int(r['secs'])}
             for r in rows if int(r['user_id']) not in hidden][:limit]
 
 
@@ -1499,6 +1516,35 @@ async def gift_redeem(telegram_id: int, code: str) -> dict[str, Any]:
     return {'ok': True, 'days': days, 'from': from_name}
 
 
+async def game_start(telegram_id: int) -> dict[str, Any]:
+    """Начало партии «Сугроба»: сервер запоминает время, чтобы потом проверить, что счёт можно было набрать."""
+    state = season(telegram_id)
+    if not state:
+        return {'ok': False, 'reason': 'not_available'}
+    start, _ = _window(_config())
+    from database.connection import get_db
+    from database.db_users import get_or_create_user
+    user, _ = get_or_create_user(telegram_id)
+    with get_db() as conn:
+        _ensure_snow_tables(conn)
+        conn.execute("DELETE FROM mognu_game_runs WHERE started_at < datetime('now', ?)", (f'-{GAME_RUN_TTL_HOURS} hours',))
+        conn.execute("INSERT INTO mognu_game_runs (user_id, season) VALUES (?, ?)", (int(user['id']), start.year))
+        conn.commit()
+    return {'ok': True}
+
+
+def _game_run_secs(conn, uid: int, season_year: int) -> int | None:
+    """Длительность последней незакрытой партии в секундах (и закрывает её); None — партию не начинали."""
+    row = conn.execute(
+        "SELECT id, CAST((julianday('now') - julianday(started_at)) * 86400 AS INTEGER) FROM mognu_game_runs "
+        "WHERE user_id = ? AND season = ? AND used = 0 AND started_at >= datetime('now', ?) ORDER BY id DESC LIMIT 1",
+        (uid, season_year, f'-{GAME_RUN_TTL_HOURS} hours')).fetchone()
+    if not row:
+        return None
+    conn.execute("UPDATE mognu_game_runs SET used = 1 WHERE id = ?", (row[0],))
+    return max(0, int(row[1]))
+
+
 async def game_score(telegram_id: int, score: Any) -> dict[str, Any]:
     """Итог партии «Сугроба»: запоминает очки, дозачисляет снежинки за день и отдаёт таблицу дня."""
     state = season(telegram_id)
@@ -1519,10 +1565,17 @@ async def game_score(telegram_id: int, score: Any) -> dict[str, Any]:
         _ensure_snow_tables(conn)
         prev_best = int(conn.execute("SELECT COALESCE(MAX(score), 0) FROM mognu_games WHERE user_id = ? AND season = ? "
                                      "AND day = ?", (uid, year, day)).fetchone()[0])
+        secs = _game_run_secs(conn, uid, year)
+        limit = GAME_NO_RUN_MAX if secs is None else GAME_POINTS_GRACE + GAME_POINTS_PER_SEC * secs
+        if score > limit:
+            conn.commit()
+            logger.warning('Сугроб: счёт %s отклонён (user %s, партия %s с, предел %s)', score, uid, secs, limit)
+            return {'ok': False, 'reason': 'score_rejected'}
         before = _game_records(conn, year, uid)
         gained = task_gained = 0
         if _earning(state, start):
-            conn.execute("INSERT INTO mognu_games (user_id, season, day, score) VALUES (?, ?, ?, ?)", (uid, year, day, score))
+            conn.execute("INSERT INTO mognu_games (user_id, season, day, score, secs) VALUES (?, ?, ?, ?, ?)",
+                         (uid, year, day, score, secs))
             due = min(GAME_DAY_CAP - _game_credited(conn, uid, year, day), score // GAME_POINTS_PER_SNOW)
             if due > 0:
                 n = int(conn.execute("SELECT COUNT(*) FROM mognu_snow WHERE user_id = ? AND season = ? AND ref LIKE ?",

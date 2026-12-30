@@ -128,7 +128,8 @@ async def main():
         for i, p in enumerate(players[:5], 1):
             mark = ("  ← приз" if champ and p['user_id'] == champ['user_id'] else
                     "  (не засчитан: --skip-game)" if p['user_id'] in SKIP_GAME else "")
-            print(f"  {i}. {who(conn, p['user_id'])} — рекорд {p['best']}, партий {p['games']}{mark}")
+            dur = f", партия {p['secs'] // 60} мин {p['secs'] % 60} с" if p.get('secs') is not None else ""
+            print(f"  {i}. {who(conn, p['user_id'])} — рекорд {p['best']}{dur}, партий {p['games']}{mark}")
         if not players:
             print("  никто не играл")
         print(f"Топ-{ms.SEASON_TOP} по снежинкам (без жребия; рекордсмена «Сугроба» пропускаем):")

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""«Сугроб»: начало партии — сервер запоминает время старта и потом проверяет, что счёт можно было набрать
-(логика — bot/services/mognu_season.py, game_start / game_score).
+"""«Сугроб»: сервер сам переигрывает партию — подделать счёт нельзя
+(логика — bot/services/mognu_season.py, game_start / game_score / _game_replay).
 
 Нужен уже применённый patch_mognu_snow.py. Добавляет:
-  • бот, bot/services/mini_app_api.py: POST /mini-app-api/mognu/game/start {telegram_id};
-  • сайт, routers/topup_router.py: POST /api/topup/mognu/game/start — пересылает боту Telegram ID вошедшего.
+  • бот, bot/services/mini_app_api.py: POST /mini-app-api/mognu/game/start {telegram_id} → {ok, seed};
+  • сайт, routers/topup_router.py: POST /api/topup/mognu/game/start — пересылает боту Telegram ID вошедшего;
+  • в существующий …/mognu/game/score — пересылку ходов партии (moves) рядом с очками.
 
     python3 patch_mognu_game_run.py          показать, что изменится (ничего не меняет)
     python3 patch_mognu_game_run.py --apply  применить (копии рядом, .bak-gamerun); при ошибке всё вернётся
@@ -41,6 +42,15 @@ API_FUNCS = '''async def _mognu_game_start_handler(request: web.Request) -> web.
 
 '''
 
+API_SCORE_OLD = "        result = await game_score(payload['telegram_id'], payload.get('score'))\n"
+API_SCORE_NEW = "        result = await game_score(payload['telegram_id'], payload.get('score'), payload.get('moves'))  " + MARK + "\n"
+SITE_SCORE_OLD = '    data = await _mognu_snow_bot("/mognu/game/score", {"telegram_id": int(telegram_id), "score": score})\n'
+SITE_SCORE_NEW = (
+    '    moves = (body or {}).get("moves")  ' + MARK + '\n'
+    '    moves = moves if isinstance(moves, list) and len(moves) <= 3000 else None\n'
+    '    data = await _mognu_snow_bot("/mognu/game/score", {"telegram_id": int(telegram_id), "score": score, "moves": moves})\n'
+)
+
 SITE_ANCHOR = '@router.get("/notifications")\n'
 SITE_ROUTES = '''@router.post("/mognu/game/start")
 async def mognu_game_start(request: Request, user=Depends(auth.current_user)):
@@ -62,13 +72,18 @@ def edits():
     if MARK not in api:
         if api.count(API_ROUTE_ANCHOR) != 1 or api.count(API_FUNC_ANCHOR) != 1 or '_mognu_snow_payload' not in api:
             sys.exit('Бот (mini_app_api.py): не нашёл адреса игры — сначала patch_mognu_snow.py, или пришли файл Claude.')
+        if api.count(API_SCORE_OLD) != 1:
+            sys.exit('Бот (mini_app_api.py): не нашёл вызов game_score — пришли файл Claude.')
         new = api.replace(API_ROUTE_ANCHOR, API_ROUTE_ANCHOR + API_ROUTES).replace(API_FUNC_ANCHOR, API_FUNCS + API_FUNC_ANCHOR)
+        new = new.replace(API_SCORE_OLD, API_SCORE_NEW)
         out.append((API, api, new))
     site = open(SITE, encoding='utf-8').read()
     if MARK not in site:
         if site.count(SITE_ANCHOR) != 1 or '_mognu_snow_bot(' not in site:
             sys.exit('Сайт (topup_router.py): не нашёл адреса игры — сначала patch_mognu_snow.py, или пришли файл Claude.')
-        out.append((SITE, site, site.replace(SITE_ANCHOR, SITE_ROUTES + SITE_ANCHOR)))
+        if site.count(SITE_SCORE_OLD) != 1:
+            sys.exit('Сайт (topup_router.py): не нашёл пересылку очков игры — пришли файл Claude.')
+        out.append((SITE, site, site.replace(SITE_ANCHOR, SITE_ROUTES + SITE_ANCHOR).replace(SITE_SCORE_OLD, SITE_SCORE_NEW)))
     return out
 
 

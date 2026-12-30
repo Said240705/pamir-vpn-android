@@ -766,13 +766,13 @@ SNOW_FRIEND = 100
 SNOW_RUB_PER = 10                             # 1 ❄ за каждые 10 ₽ оплаты в сезон
 GAME_DAY_CAP, GAME_POINTS_PER_SNOW = 40, 100    # 1 ❄ за каждые 100 очков партии, не больше 40 ❄ в день
 GAME_SCORE_MAX = 200000
-# Защита от подделки счёта: партию открывает game_start, и сервер знает, сколько она длилась. Сильная игра — около
-# 60 очков в секунду в среднем (рекорд сезона 43 713 — это минуты игры), предел взят с запасом в 2,5 раза.
-# Без начала партии (запрос в обход игры или старое приложение из кэша) засчитывается не больше GAME_NO_RUN_MAX —
+# Защита от подделки счёта: game_start выдаёт зерно, от которого зависят все фигуры партии; в конце игра присылает
+# ходы, и сервер сам переигрывает партию (_game_replay) — засчитываются только его очки, скорость игры не важна.
+# Без ходов (запрос в обход игры или старое приложение из кэша) засчитывается не больше GAME_NO_RUN_MAX —
 # снежинки за день набрать можно, на рекорд и призы не хватит.
-GAME_POINTS_PER_SEC, GAME_POINTS_GRACE = 150, 1500
 GAME_NO_RUN_MAX = 5000
 GAME_RUN_TTL_HOURS = 3
+GAME_MAX_MOVES = 3000
 SEASON_TOP, SEASON_TOP_DAYS = 3, 180          # SEASON_TOP_DAYS — приз 1-го места (для текстов кабинета)
 SEASON_PLACE_PRIZES = [('days', 180), ('days', 60), ('promo', 50)]   # места 1…3 по снежинкам
 PRIZE_PROMO_DAYS = 31                         # промокод за 3-е место действует месяц с 1 января
@@ -816,10 +816,11 @@ def _ensure_snow_tables(conn) -> None:
     )
     conn.execute("CREATE INDEX IF NOT EXISTS mognu_games_day ON mognu_games (season, day, score)")
     if 'secs' not in {r[1] for r in conn.execute("PRAGMA table_info(mognu_games)").fetchall()}:
-        conn.execute("ALTER TABLE mognu_games ADD COLUMN secs INTEGER")   # длительность партии; NULL — без начала партии
+        conn.execute("ALTER TABLE mognu_games ADD COLUMN secs INTEGER")   # длительность партии; NULL — без ходов (до защиты или старое приложение)
     conn.execute(
         "CREATE TABLE IF NOT EXISTS mognu_game_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, "
-        "season INTEGER NOT NULL, started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, used INTEGER NOT NULL DEFAULT 0)"
+        "season INTEGER NOT NULL, seed INTEGER NOT NULL, started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
+        "used INTEGER NOT NULL DEFAULT 0)"
     )
     conn.execute("CREATE INDEX IF NOT EXISTS mognu_game_runs_user ON mognu_game_runs (user_id, used)")
     # снежный час (время в UTC, как CURRENT_TIMESTAMP) и кто выключил напоминания в Telegram
@@ -1528,24 +1529,136 @@ async def game_start(telegram_id: int) -> dict[str, Any]:
     with get_db() as conn:
         _ensure_snow_tables(conn)
         conn.execute("DELETE FROM mognu_game_runs WHERE started_at < datetime('now', ?)", (f'-{GAME_RUN_TTL_HOURS} hours',))
-        conn.execute("INSERT INTO mognu_game_runs (user_id, season) VALUES (?, ?)", (int(user['id']), start.year))
+        seed = secrets.randbelow(2 ** 32)
+        conn.execute("INSERT INTO mognu_game_runs (user_id, season, seed) VALUES (?, ?, ?)", (int(user['id']), start.year, seed))
         conn.commit()
-    return {'ok': True}
+    return {'ok': True, 'seed': seed}
 
 
-def _game_run_secs(conn, uid: int, season_year: int) -> int | None:
-    """Длительность последней незакрытой партии в секундах (и закрывает её); None — партию не начинали."""
+def _game_run(conn, uid: int, season_year: int) -> tuple[int, int] | None:
+    """(зерно, длительность в секундах) последней незакрытой партии — и закрывает её; None — партию не начинали."""
     row = conn.execute(
-        "SELECT id, CAST((julianday('now') - julianday(started_at)) * 86400 AS INTEGER) FROM mognu_game_runs "
+        "SELECT id, seed, CAST((julianday('now') - julianday(started_at)) * 86400 AS INTEGER) FROM mognu_game_runs "
         "WHERE user_id = ? AND season = ? AND used = 0 AND started_at >= datetime('now', ?) ORDER BY id DESC LIMIT 1",
         (uid, season_year, f'-{GAME_RUN_TTL_HOURS} hours')).fetchone()
     if not row:
         return None
     conn.execute("UPDATE mognu_game_runs SET used = 1 WHERE id = ?", (row[0],))
-    return max(0, int(row[1]))
+    return int(row[1]), max(0, int(row[2]))
 
 
-async def game_score(telegram_id: int, score: Any) -> dict[str, Any]:
+# Правила «Сугроба» — точная копия assets/mognu-sugrob.js (сайт): поле 8×8, фигуры с весами, раздача по три,
+# очки = клетки фигуры + 80 × ряды² × комбо. Меняешь правила в игре — меняй и здесь, иначе честные партии не сойдутся.
+GAME_N = 8
+GAME_COLORS = 6
+GAME_SHAPES = [
+    ([(0, 0)], 3),
+    ([(0, 0), (0, 1)], 4), ([(0, 0), (1, 0)], 4),
+    ([(0, 0), (0, 1), (0, 2)], 4), ([(0, 0), (1, 0), (2, 0)], 4),
+    ([(0, 0), (0, 1), (0, 2), (0, 3)], 3), ([(0, 0), (1, 0), (2, 0), (3, 0)], 3),
+    ([(0, 0), (0, 1), (0, 2), (0, 3), (0, 4)], 1), ([(0, 0), (1, 0), (2, 0), (3, 0), (4, 0)], 1),
+    ([(0, 0), (0, 1), (1, 0), (1, 1)], 4),
+    ([(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (2, 0), (2, 1), (2, 2)], 1),
+    ([(0, 0), (1, 0), (1, 1)], 3), ([(0, 0), (0, 1), (1, 0)], 3), ([(0, 0), (0, 1), (1, 1)], 3), ([(0, 1), (1, 0), (1, 1)], 3),
+    ([(0, 0), (1, 0), (2, 0), (2, 1)], 2), ([(0, 1), (1, 1), (2, 1), (2, 0)], 2), ([(0, 0), (0, 1), (1, 0), (2, 0)], 2),
+    ([(0, 0), (0, 1), (1, 1), (2, 1)], 2),
+    ([(0, 0), (0, 1), (0, 2), (1, 1)], 2), ([(1, 0), (1, 1), (1, 2), (0, 1)], 2), ([(0, 0), (1, 0), (2, 0), (1, 1)], 2),
+    ([(0, 1), (1, 1), (2, 1), (1, 0)], 2),
+    ([(0, 1), (0, 2), (1, 0), (1, 1)], 2), ([(0, 0), (0, 1), (1, 1), (1, 2)], 2), ([(0, 0), (1, 0), (1, 1), (2, 1)], 2),
+    ([(0, 1), (1, 1), (1, 0), (2, 0)], 2),
+    ([(0, 0), (0, 1), (0, 2), (1, 0), (2, 0)], 1), ([(0, 0), (0, 1), (0, 2), (1, 2), (2, 2)], 1),
+    ([(0, 0), (1, 0), (2, 0), (2, 1), (2, 2)], 1), ([(0, 2), (1, 2), (2, 0), (2, 1), (2, 2)], 1),
+]
+GAME_TOTAL_W = sum(w for _, w in GAME_SHAPES)
+
+
+def _mulberry32(seed: int):
+    """Генератор фигур — тот же mulberry32, что в игре (одинаковое зерно → одинаковые фигуры)."""
+    m = 0xFFFFFFFF
+    state = [seed & m]
+
+    def imul(a, b):
+        return (a * b) & m
+
+    def nxt() -> float:
+        state[0] = (state[0] + 0x6D2B79F5) & m
+        a = state[0]
+        t = imul(a ^ (a >> 15), 1 | a)
+        t = ((t + imul(t ^ (t >> 7), 61 | t)) & m) ^ t
+        return ((t ^ (t >> 14)) & m) / 4294967296
+    return nxt
+
+
+def _game_replay(seed: int, moves: Any) -> int | None:
+    """Переигрывает партию по ходам [[фигура 0–2, ряд, столбец], …]; очки или None, если ход невозможен."""
+    if not isinstance(moves, list) or len(moves) > GAME_MAX_MOVES:
+        return None
+    n = GAME_N
+    rnd = _mulberry32(seed)
+    grid = [-1] * (n * n)
+    tray: list[Any] = [None, None, None]
+
+    def pick():
+        r = rnd() * GAME_TOTAL_W
+        for cells, w in GAME_SHAPES:
+            r -= w
+            if r <= 0:
+                return cells
+        return GAME_SHAPES[0][0]
+
+    def fits(cells, r0, c0):
+        for dr, dc in cells:
+            r, c = r0 + dr, c0 + dc
+            if r < 0 or c < 0 or r >= n or c >= n or grid[r * n + c] >= 0:
+                return False
+        return True
+
+    def can_place(cells):
+        return any(fits(cells, r, c) for r in range(n) for c in range(n))
+
+    def deal():
+        for i in range(3):
+            cells = pick()
+            tray[i] = (cells, int(rnd() * GAME_COLORS))
+        tries = 0
+        while not any(can_place(p[0]) for p in tray) and tries < 20:
+            tries += 1
+            tray[0] = (GAME_SHAPES[tries % 3][0], tray[0][1])
+
+    deal()
+    score = combo = 0
+    for mv in moves:
+        if not (isinstance(mv, list) and len(mv) == 3 and all(isinstance(x, int) and not isinstance(x, bool) for x in mv)):
+            return None
+        i, r0, c0 = mv
+        if i not in (0, 1, 2) or tray[i] is None or not fits(tray[i][0], r0, c0):
+            return None
+        cells, color = tray[i]
+        tray[i] = None
+        for dr, dc in cells:
+            grid[(r0 + dr) * n + c0 + dc] = color
+        pts = len(cells)
+        rows = [r for r in range(n) if all(grid[r * n + c] >= 0 for c in range(n))]
+        cols = [c for c in range(n) if all(grid[r * n + c] >= 0 for r in range(n))]
+        lines = len(rows) + len(cols)
+        if lines:
+            combo += 1
+            for r in rows:
+                for c in range(n):
+                    grid[r * n + c] = -1
+            for c in cols:
+                for r in range(n):
+                    grid[r * n + c] = -1
+            pts += 80 * lines * lines * combo
+        else:
+            combo = 0
+        score += pts
+        if all(p is None for p in tray):
+            deal()
+    return score
+
+
+async def game_score(telegram_id: int, score: Any, moves: Any = None) -> dict[str, Any]:
     """Итог партии «Сугроба»: запоминает очки, дозачисляет снежинки за день и отдаёт таблицу дня."""
     state = season(telegram_id)
     if not state:
@@ -1565,11 +1678,20 @@ async def game_score(telegram_id: int, score: Any) -> dict[str, Any]:
         _ensure_snow_tables(conn)
         prev_best = int(conn.execute("SELECT COALESCE(MAX(score), 0) FROM mognu_games WHERE user_id = ? AND season = ? "
                                      "AND day = ?", (uid, year, day)).fetchone()[0])
-        secs = _game_run_secs(conn, uid, year)
-        limit = GAME_NO_RUN_MAX if secs is None else GAME_POINTS_GRACE + GAME_POINTS_PER_SEC * secs
-        if score > limit:
+        run = _game_run(conn, uid, year)
+        secs = None
+        if run and moves is not None:
+            replayed = _game_replay(run[0], moves)
+            if replayed is None:
+                conn.commit()
+                logger.warning('Сугроб: ходы не сходятся с правилами (user %s, заявлено %s)', uid, score)
+                return {'ok': False, 'reason': 'score_rejected'}
+            if replayed != score:
+                logger.warning('Сугроб: заявлено %s, по ходам %s (user %s) — засчитываю по ходам', score, replayed, uid)
+            score, secs = min(GAME_SCORE_MAX, replayed), run[1]
+        elif score > GAME_NO_RUN_MAX:
             conn.commit()
-            logger.warning('Сугроб: счёт %s отклонён (user %s, партия %s с, предел %s)', score, uid, secs, limit)
+            logger.warning('Сугроб: счёт %s без ходов отклонён (user %s)', score, uid)
             return {'ok': False, 'reason': 'score_rejected'}
         before = _game_records(conn, year, uid)
         gained = task_gained = 0

@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Фон профиля TikTok (1600×900, снимок с deviceScaleFactor 2 → 3200×1800). Значки em/ — mognu-qa-reel-emoji.js (cool, rocket, bolt, star). -->
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800;900&family=Onest:wght@800&display=swap" rel="stylesheet">
+<style>*{margin:0;box-sizing:border-box}body{width:1600px;height:900px;overflow:hidden;position:relative;
+background:linear-gradient(120deg,#2A0A6B 0%,#5B1AB8 35%,#E0389A 68%,#FF8A3D 100%)}
+.a{position:absolute}.blob{position:absolute;border-radius:50%;filter:blur(110px)}
+.cell{position:absolute;border-radius:22%;box-shadow:inset 0 -10px 0 rgba(0,0,0,.18),inset 0 6px 0 rgba(255,255,255,.45),0 18px 40px rgba(20,0,60,.35)}
+.w{font:900 150px/.9 Unbounded;letter-spacing:-.06em;color:#fff;text-shadow:0 10px 0 rgba(30,0,70,.35)}
+</style></head><body>
+<div class="blob" style="left:-150px;top:-200px;width:700px;height:700px;background:#00E5FF;opacity:.45"></div>
+<div class="blob" style="left:520px;top:380px;width:640px;height:640px;background:#C8FF2E;opacity:.35"></div>
+<div class="blob" style="left:1150px;top:-250px;width:700px;height:700px;background:#FFD447;opacity:.45"></div>
+<svg class="a" style="inset:0" viewBox="0 0 1600 900"><g fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3">
+<path d="M-50 700 C 300 520 600 820 900 600 S 1400 420 1700 560"/><path d="M-50 760 C 300 580 600 880 900 660 S 1400 480 1700 620" stroke-opacity=".1"/></g></svg>
+<div id="cells"></div>
+<div class="a" style="left:80px;top:300px"><div class="w">Mognu</div><div class="w" style="font-size:96px;color:#C8FF2E;margin-top:14px">VPN</div>
+<div style="margin-top:28px;font:800 34px Onest;color:#fff;opacity:.92">быстро · в один клик · даже на мобильном</div></div>
+<img class="a" src="em/cool/f15.png" style="left:1110px;top:250px;width:440px;transform:rotate(8deg);filter:drop-shadow(0 30px 40px rgba(30,0,70,.45))">
+<img class="a" src="em/rocket/f20.png" style="left:1020px;top:90px;width:180px;transform:rotate(-10deg)">
+<img class="a" src="em/bolt/f10.png" style="left:1440px;top:640px;width:150px;transform:rotate(14deg)">
+<img class="a" src="em/star/f15.png" style="left:960px;top:640px;width:120px;transform:rotate(-12deg)">
+<script>
+var C=["#C8FF2E","#00E5FF","#FF3FD8","#FFD447","#8B5CFF","#FF7A2E"],h="",s=7;function r(){s=(s*9301+49297)%233280;return s/233280}
+for(var i=0;i<34;i++){var x=r()*1600,y=r()*900,z=24+r()*70;if(x>40&&x<720&&y>260&&y<760)continue;if(x>1050&&x<1580&&y>220&&y<760)continue;
+h+='<div class="cell" style="left:'+x+'px;top:'+y+'px;width:'+z+'px;height:'+z+'px;background:'+C[i%6]+';opacity:'+(.55+r()*.45)+';transform:rotate('+(r()*50-25)+'deg)"></div>'}
+document.getElementById("cells").innerHTML=h;
+// снежные точки
+for(var j=0;j<90;j++){var d=document.createElement("div");d.className="a";var q=2+r()*5;d.style.cssText="left:"+r()*1600+"px;top:"+r()*900+"px;width:"+q+"px;height:"+q+"px;border-radius:50%;background:#fff;opacity:"+(.3+r()*.6);document.body.appendChild(d)}
+</script></body></html>

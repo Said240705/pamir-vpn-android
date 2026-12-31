@@ -1,0 +1,102 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Новогодняя анимация «Нити связи» (1920×1080, window.render(t), 8 с по кругу без шва). Значки em/ — mognu-qa-reel-emoji.js (santa). -->
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800;900&family=Onest:wght@800&display=swap" rel="stylesheet">
+<style>*{margin:0;box-sizing:border-box}html,body{width:1920px;height:1080px;overflow:hidden;background:#090726}#s{position:absolute;inset:0}</style></head><body>
+<svg id="s" viewBox="0 0 1920 1080"></svg>
+<div id="pre" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:.01"></div>
+<script>
+window.DURATION = 8;
+var L = 8, HUB = [960, 650];
+function cl(x, a, b) { return Math.max(a, Math.min(b, x)); }
+function k(t, a, d) { return cl((t - a) / d, 0, 1); }
+function ease(x) { x = cl(x, 0, 1); return 1 - Math.pow(1 - x, 3); }
+function rnd(i) { var x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+for (var f = 0; f < 60; f++) document.getElementById("pre").innerHTML += '<img src="em/santa/f' + (f < 10 ? "0" : "") + f + '.png" width="10">';
+// домики: x, y (низ), масштаб, цвет стен; окно — точка, куда приходит нить
+var H = [[170, 760, 1.25, "#5B2A8C"], [430, 830, 1.5, "#7A2E7E"], [670, 745, 1.05, "#3E3A9E"], [1250, 745, 1.05, "#2F5C9E"], [1500, 830, 1.5, "#8C2E5E"],
+  [1760, 760, 1.25, "#3E3A9E"], [110, 1010, 1.8, "#6A2A8C"], [1810, 1012, 1.8, "#5B2A8C"], [720, 1000, 1.45, "#3E6A9E"], [1200, 1002, 1.45, "#7A2E7E"]];
+var COL = ["#C8FF2E", "#00E5FF", "#FF5FA2", "#FFD447", "#B79CFF"];
+// нити: от окна дома к Могну (i, -1) и пары домов
+var T = [[0, -1, .5], [1, -1, .8], [2, -1, 1.1], [3, -1, 1.4], [4, -1, 1.7], [5, -1, 2.0], [6, -1, 2.3], [7, -1, 2.6], [8, -1, 2.9], [9, -1, 3.1], [1, 4, 3.4], [2, 3, 3.6]];
+function win(i) { var h = H[i], s = h[2]; return [h[0], h[1] - 92 * s]; }
+function ctrl(a, b) { var mx = (a[0] + b[0]) / 2, my = Math.min(a[1], b[1]) - 230 - Math.abs(a[0] - b[0]) * .22; return [mx, my]; }
+function bez(a, c, b, u) { var v = 1 - u; return [v * v * a[0] + 2 * v * u * c[0] + u * u * b[0], v * v * a[1] + 2 * v * u * c[1] + u * u * b[1]]; }
+// альфа всего кадра: в конце плавно гасим «связи», чтобы начало и конец совпали
+function house(i, glow) {
+  var h = H[i], x = h[0], y = h[1], s = h[2], w = 120 * s, hh = 90 * s;
+  var o = '<g>';
+  o += '<rect x="' + (x - w / 2) + '" y="' + (y - hh) + '" width="' + w + '" height="' + hh + '" rx="' + 8 * s + '" fill="' + h[3] + '"/>';
+  o += '<path d="M' + (x - w / 2 - 14 * s) + ' ' + (y - hh + 4 * s) + ' L' + x + ' ' + (y - hh - 66 * s) + ' L' + (x + w / 2 + 14 * s) + ' ' + (y - hh + 4 * s) + 'Z" fill="#2A1450"/>';
+  o += '<path d="M' + (x - w / 2 - 18 * s) + ' ' + (y - hh + 6 * s) + ' L' + x + ' ' + (y - hh - 74 * s) + ' L' + (x + w / 2 + 18 * s) + ' ' + (y - hh + 6 * s) + ' Q' + (x + w * .3) + ' ' + (y - hh - 14 * s) + ' ' + x + ' ' + (y - hh - 46 * s) + ' Q' + (x - w * .3) + ' ' + (y - hh - 14 * s) + ' ' + (x - w / 2 - 18 * s) + ' ' + (y - hh + 6 * s) + 'Z" fill="#F4F6FF"/>';
+  var wx = x - 22 * s, wy = y - hh + 22 * s, ws = 44 * s;
+  o += '<circle cx="' + x + '" cy="' + (wy + ws / 2) + '" r="' + 70 * s + '" fill="url(#wg)" opacity="' + (.15 + .85 * glow) + '"/>';
+  o += '<rect x="' + wx + '" y="' + wy + '" width="' + ws + '" height="' + ws + '" rx="' + 6 * s + '" fill="' + (glow > .05 ? "url(#wf)" : "#1A1040") + '" opacity="' + (.35 + .65 * glow) + '"/>';
+  o += '<path d="M' + x + ' ' + wy + ' V' + (wy + ws) + ' M' + wx + ' ' + (wy + ws / 2) + ' H' + (wx + ws) + '" stroke="#2A1450" stroke-width="' + 4 * s + '"/>';
+  return o + '</g>';
+}
+window.render = function (t) {
+  var fade = 1 - ease(k(t, 7.2, .8));            // связи гаснут к концу петли
+  var o = '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#090726"/><stop offset=".55" stop-color="#1E0F4E"/><stop offset="1" stop-color="#4A1C78"/></linearGradient>' +
+    '<radialGradient id="wg"><stop offset="0" stop-color="#FFD98A" stop-opacity=".9"/><stop offset="1" stop-color="#FFB547" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="wf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1C2"/><stop offset="1" stop-color="#FFB547"/></linearGradient>' +
+    '<linearGradient id="au" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C8FF2E" stop-opacity="0"/><stop offset=".35" stop-color="#5BFFB0" stop-opacity=".55"/><stop offset=".7" stop-color="#7FE3FF" stop-opacity=".35"/><stop offset="1" stop-color="#B79CFF" stop-opacity="0"/></linearGradient>' +
+    '<filter id="bl"><feGaussianBlur stdDeviation="40"/></filter><filter id="gl"><feGaussianBlur stdDeviation="6"/></filter>' +
+    '<radialGradient id="hub"><stop offset="0" stop-color="#C8FF2E" stop-opacity=".55"/><stop offset="1" stop-color="#C8FF2E" stop-opacity="0"/></radialGradient></defs>';
+  o += '<rect width="1920" height="1080" fill="url(#sky)"/>';
+  var aw = Math.sin(t / L * Math.PI * 2) * 30;
+  o += '<path d="M-100 330 C 380 ' + (160 + aw) + ' 760 460 1100 280 S 1700 ' + (140 - aw) + ' 2050 260 L 2050 400 C 1650 300 1300 520 960 440 S 300 380 -100 470Z" fill="url(#au)" filter="url(#bl)" opacity=".8"/>';
+  for (var i = 0; i < 160; i++) { var tw = .35 + .65 * Math.abs(Math.sin(t / L * Math.PI * 2 * (1 + i % 3) + i)); o += '<circle cx="' + rnd(i) * 1920 + '" cy="' + rnd(i + 500) * 640 + '" r="' + (.7 + rnd(i + 900) * 2) + '" fill="#fff" opacity="' + tw + '"/>'; }
+  // холмы со снегом
+  o += '<path d="M0 760 C 300 690 600 790 960 730 S 1600 690 1920 750 L1920 1080 L0 1080Z" fill="#2B1A5E"/>';
+  o += '<path d="M0 860 C 350 800 700 880 960 820 S 1550 800 1920 855 L1920 1080 L0 1080Z" fill="#D9E2FF"/>';
+  o += '<path d="M0 960 C 400 920 760 980 1000 945 S 1600 930 1920 960 L1920 1080 L0 1080Z" fill="#F4F6FF"/>';
+  // нити и огоньки-сообщения
+  var lit = H.map(function () { return 0; });
+  T.forEach(function (th, n) {
+    var a = win(th[0]), b = th[1] < 0 ? HUB : win(th[1]), c = ctrl(a, b), p = ease(k(t, th[2], .6)) * fade;
+    if (p <= 0) return;
+    var col = COL[n % COL.length], seg = 40, d = "M" + a[0] + " " + a[1];
+    for (var q = 1; q <= seg * p; q++) { var pt = bez(a, c, b, q / seg); d += " L" + pt[0].toFixed(1) + " " + pt[1].toFixed(1); }
+    o += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="16" stroke-linecap="round" opacity=".45" filter="url(#gl)"/>';
+    o += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="5" stroke-linecap="round" opacity=".95"/>';
+    lit[th[0]] = Math.max(lit[th[0]], ease(k(t, th[2], .3)) * fade);
+    if (th[1] >= 0) lit[th[1]] = Math.max(lit[th[1]], ease(k(t, th[2] + .5, .3)) * fade);
+    if (p >= 1) for (var m = 0; m < 2; m++) {      // сердечки бегут туда-обратно
+      var u = ((t * .35 + m * .5 + n * .13) % 1), back = (n + m) % 2, pt2 = bez(a, c, b, back ? 1 - u : u);
+      o += '<text x="' + pt2[0] + '" y="' + (pt2[1] + 9) + '" font-size="38" text-anchor="middle" opacity="' + fade + '">' + (m ? "💬" : "❤️") + '</text>';
+    }
+  });
+  // дома (окна светятся, когда до них дошла нить; без нити — тлеют)
+  H.forEach(function (h, i) { o += house(i, Math.max(.12, lit[i])); });
+  // Могну-центр
+  var hubA = .4 + .6 * fade;
+  o += '<circle cx="' + HUB[0] + '" cy="' + (HUB[1] - 30) + '" r="300" fill="url(#hub)" opacity="' + hubA + '"/>';
+  var fr = Math.floor(t * 30) % 60;
+  o += '<image href="em/santa/f' + (fr < 10 ? "0" : "") + fr + '.png" x="' + (HUB[0] - 220) + '" y="' + (HUB[1] - 290 + Math.sin(t / L * Math.PI * 4) * 8) + '" width="440" height="440"/>';
+  // салют
+  [[4.2, 420, 200, "#FF5FA2"], [4.5, 1500, 180, "#00E5FF"], [4.9, 760, 120, "#FFD447"], [5.2, 1180, 130, "#C8FF2E"], [5.6, 230, 330, "#B79CFF"], [5.9, 1700, 300, "#FF7A2E"], [6.3, 560, 260, "#00E5FF"], [6.6, 1360, 280, "#FF5FA2"]].forEach(function (fw, j) {
+    var dt = t - fw[0]; if (dt < 0 || dt > 1.6) return;
+    if (dt < .35) { var yy = 900 - (900 - fw[2]) * ease(dt / .35); o += '<circle cx="' + fw[1] + '" cy="' + yy + '" r="5" fill="#fff" opacity=".9"/>'; return; }
+    var e = dt - .35, al = 1 - e / 1.25;
+    o += '<circle cx="' + fw[1] + '" cy="' + fw[2] + '" r="' + 160 * ease(e / .4) + '" fill="' + fw[3] + '" opacity="' + (.35 * (1 - k(e, 0, .5))) + '" filter="url(#bl)"/>';
+    for (var p2 = 0; p2 < 56; p2++) { var ang = p2 / 56 * 6.283, sp = 260 + rnd(j * 50 + p2) * 90, r2 = sp * ease(e / .9);
+      var px = fw[1] + Math.cos(ang) * r2, py = fw[2] + Math.sin(ang) * r2 + 60 * e * e;
+      var tx = fw[1] + Math.cos(ang) * r2 * .82, ty = fw[2] + Math.sin(ang) * r2 * .82 + 60 * e * e;
+      o += '<line x1="' + tx.toFixed(1) + '" y1="' + ty.toFixed(1) + '" x2="' + px.toFixed(1) + '" y2="' + py.toFixed(1) + '" stroke="' + fw[3] + '" stroke-width="' + (3 * al + 1) + '" stroke-linecap="round" opacity="' + al + '"/>' + '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="' + (5 * al + 1.5) + '" fill="#fff" opacity="' + al + '"/>'; }
+  });
+  // 2027 и поздравление
+  var ta = ease(k(t, 5.2, .6)) * fade, sc = .85 + .15 * ease(k(t, 5.2, .6));
+  if (ta > 0) {
+    o += '<g opacity="' + ta + '" transform="translate(960 250) scale(' + sc + ')">' +
+      '<text x="0" y="0" text-anchor="middle" font-family="Unbounded" font-weight="900" font-size="250" letter-spacing="-10" fill="#FFD447" filter="url(#gl)" opacity=".8">2027</text>' +
+      '<text x="0" y="0" text-anchor="middle" font-family="Unbounded" font-weight="900" font-size="250" letter-spacing="-10" fill="#FFF6C8">2027</text>' +
+      '<text x="0" y="105" text-anchor="middle" font-family="Onest" font-weight="800" font-size="70" fill="#fff">С Новым годом!</text></g>';
+  }
+  // снег (петля без шва: за 8 с каждая снежинка проходит ровно высоту кадра)
+  for (var sN = 0; sN < 120; sN++) { var sz = 2 + rnd(sN + 70) * 5, x0 = rnd(sN + 30) * 1920, y0 = ((rnd(sN + 10) + t / L) % 1) * 1120 - 20;
+    o += '<circle cx="' + (x0 + Math.sin(t / L * Math.PI * 2 + sN) * 20).toFixed(1) + '" cy="' + y0.toFixed(1) + '" r="' + sz + '" fill="#fff" opacity="' + (.45 + rnd(sN + 3) * .5) + '"/>'; }
+  o += '<text x="1880" y="1056" text-anchor="end" font-family="Onest" font-weight="800" font-size="26" fill="#2B1A5E" opacity=".6">Mognu VPN</text>';
+  document.getElementById("s").innerHTML = o;
+};
+window.render(0);
+</script></body></html>

@@ -1,20 +1,23 @@
 <!doctype html><html><head><meta charset="utf-8">
-<!-- Фон профиля TikTok (1600×900 → снимок ×2). Без текста и персонажа: поверх TikTok кладёт имя, ник, кнопки и аватарку. -->
+<!-- Фон профиля TikTok (1600×900 → снимок ×2). Наклейки-фишки — только в полосе между строкой состояния, кнопками, именем и аватаркой (TikTok увеличивает фон и срезает верх). Значки em/ — mognu-qa-reel-emoji.js. -->
 <style>*{margin:0;box-sizing:border-box}body{width:1600px;height:900px;overflow:hidden;position:relative;
 background:linear-gradient(115deg,#3B0FA0 0%,#7A1FD1 30%,#E0389A 62%,#FF9A3D 100%)}
 .a{position:absolute}.blob{position:absolute;border-radius:50%;filter:blur(120px)}
 .cell{position:absolute;border-radius:24%;box-shadow:inset 0 -9px 0 rgba(0,0,0,.16),inset 0 6px 0 rgba(255,255,255,.5),0 16px 34px rgba(30,0,70,.3)}
-</style></head><body>
+.stk{position:absolute;transform:translate(-50%,-50%);text-align:center}
+.stk img{width:120px;height:120px;filter:drop-shadow(0 14px 18px rgba(30,0,70,.35))}
+.stk b{display:inline-block;margin-top:-6px;padding:10px 22px;border-radius:99px;background:#fff;color:#1A0B2E;font:800 24px Onest,sans-serif;box-shadow:0 8px 0 rgba(30,0,70,.25);white-space:nowrap}
+</style><link href="https://fonts.googleapis.com/css2?family=Onest:wght@800&display=swap" rel="stylesheet"></head><body>
 <div class="blob" style="left:-200px;top:-260px;width:760px;height:760px;background:#00E5FF;opacity:.5"></div>
 <div class="blob" style="left:560px;top:-300px;width:620px;height:620px;background:#C8FF2E;opacity:.35"></div>
 <div class="blob" style="left:1180px;top:-260px;width:760px;height:760px;background:#FFD447;opacity:.55"></div>
 <div class="blob" style="left:300px;top:500px;width:900px;height:600px;background:#FF3FD8;opacity:.35"></div>
 <svg class="a" style="inset:0" viewBox="0 0 1600 900"><defs><radialGradient id="r"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
 <g fill="none" stroke="#fff" stroke-width="3"><path d="M-50 520 C 300 360 620 640 920 440 S 1420 260 1700 400" stroke-opacity=".22"/><path d="M-50 580 C 300 420 620 700 920 500 S 1420 320 1700 460" stroke-opacity=".12"/></g></svg>
-<div id="cells"></div>
+<div id="cells"></div><div class="stk" style="left:330px;top:400px;transform:translate(-50%,-50%) rotate(-6deg)"><img src="em/rocket/f20.png"><br><b>в один клик</b></div><div class="stk" style="left:560px;top:385px;transform:translate(-50%,-50%) rotate(4deg)"><img src="em/shield/f15.png"><br><b>LTE обход</b></div><div class="stk" style="left:790px;top:400px;transform:translate(-50%,-50%) rotate(-4deg)"><img src="em/sugrob/f15.png"><br><b>игра «Сугроб»</b></div><div class="stk" style="left:1010px;top:385px;transform:translate(-50%,-50%) rotate(6deg)"><img src="em/gift/f15.png"><br><b>подарки</b></div>
 <script>
 var C=["#C8FF2E","#00E5FF","#FF3FD8","#FFD447","#8B5CFF","#FF7A2E","#FFFFFF"],h="",s=11;function r(){s=(s*9301+49297)%233280;return s/233280}
-for(var i=0;i<46;i++){var x=r()*1640-20,y=r()*900,big=r()<.25,z=big?60+r()*60:18+r()*36;
+for(var i=0;i<46;i++){var x=r()*1640-20,y=r()*900,big=r()<.25,z=big?60+r()*60:18+r()*36;if(x>220&&x<1120&&y>300&&y<500)continue;
  var depth=big?1:.7;h+='<div class="cell" style="left:'+x+'px;top:'+y+'px;width:'+z+'px;height:'+z+'px;background:'+C[i%7]+';opacity:'+(.5+r()*.5)*depth+';transform:rotate('+(r()*60-30)+'deg);'+(big?'':'filter:blur(1px)')+'"></div>'}
 document.getElementById("cells").innerHTML=h;
 for(var j=0;j<140;j++){var d=document.createElement("div");d.className="a";var q=2+r()*5;d.style.cssText="left:"+r()*1600+"px;top:"+r()*900+"px;width:"+q+"px;height:"+q+"px;border-radius:50%;background:#fff;opacity:"+(.3+r()*.7)+";box-shadow:0 0 "+q*3+"px #fff";document.body.appendChild(d)}

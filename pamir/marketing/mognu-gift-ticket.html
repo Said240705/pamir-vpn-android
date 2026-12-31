@@ -1,0 +1,48 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Баннер «Билет в подарок каждому» (1920×1080). Значки em/ — mognu-qa-reel-emoji.js (santa, firework, star). -->
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800;900&family=Onest:wght@700;800&display=swap" rel="stylesheet">
+<style>*{margin:0;box-sizing:border-box}body{width:1920px;height:1080px;overflow:hidden;position:relative;
+background:radial-gradient(120% 90% at 70% 40%,#6A1FC8 0%,#3A0E86 40%,#150536 80%,#0B021F 100%)}
+.a{position:absolute}.b{position:absolute;border-radius:50%;filter:blur(2px)}
+.tk{position:absolute;left:1010px;top:250px;width:820px;height:440px;transform:rotate(-8deg);border-radius:36px;
+background:linear-gradient(135deg,#FFF6C8 0%,#FFD447 35%,#F5A623 70%,#FFE58A 100%);box-shadow:0 40px 90px rgba(0,0,0,.55),0 0 120px rgba(255,212,71,.45);
+-webkit-mask:radial-gradient(circle 34px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 34px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat}
+.tk:before{content:"";position:absolute;left:600px;top:20px;bottom:20px;border-left:6px dashed rgba(90,50,0,.35)}
+.tk .sh{position:absolute;inset:0;border-radius:36px;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.65) 42%,transparent 52%)}
+.w{font-family:Unbounded;font-weight:900;letter-spacing:-.05em}
+</style></head><body>
+<div id="fx"></div>
+<!-- гирлянда -->
+<svg class="a" style="left:0;top:0" width="1920" height="200"><path d="M-20 40 Q 240 160 480 60 T 960 70 T 1440 60 T 1940 50" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="3"/></svg>
+<div id="lights"></div>
+<!-- текст слева -->
+<div class="a" style="left:110px;top:210px;width:900px">
+ <div style="display:inline-block;padding:14px 30px;border-radius:99px;background:rgba(200,255,46,.15);border:3px solid #C8FF2E;color:#C8FF2E;font:800 34px Onest">🎄 С наступающим!</div>
+ <div class="w" style="margin-top:34px;font-size:120px;line-height:.95;color:#fff;text-shadow:0 10px 40px rgba(0,0,0,.4)">Билет<br>в подарок<br><span style="background:linear-gradient(180deg,#FFF6C8,#FFD447 50%,#FF9F1C);-webkit-background-clip:text;color:transparent">каждому</span></div>
+ <div style="margin-top:34px;font:700 40px/1.35 Onest;color:rgba(255,255,255,.9)">у кого действует подписка Mognu VPN —<br>вы уже в розыгрыше</div>
+</div>
+<!-- билет -->
+<div class="tk"><div class="sh"></div>
+ <div class="a" style="left:60px;top:58px;font:800 30px Onest;letter-spacing:.3em;color:rgba(70,35,0,.7)">НОВОГОДНИЙ РОЗЫГРЫШ</div>
+ <div class="a w" style="left:56px;top:110px;font-size:150px;color:#3A1D00">3 × 30</div>
+ <div class="a w" style="left:60px;top:270px;font-size:58px;color:#3A1D00">дней Mognu VPN</div>
+ <div class="a" style="left:60px;top:362px;font:800 28px Onest;color:rgba(70,35,0,.75)">1 января · 12:00 МСК · drand</div>
+ <div class="a" style="left:612px;top:0;width:208px;height:440px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+    <div class="w" style="font-size:50px;color:#3A1D00;writing-mode:vertical-rl;letter-spacing:.14em">2027</div>
+ </div>
+</div>
+<img class="a" src="em/santa/f15.png" style="left:1540px;top:600px;width:340px;transform:rotate(10deg);filter:drop-shadow(0 30px 40px rgba(0,0,0,.5))">
+<img class="a" src="em/firework/f20.png" style="left:930px;top:700px;width:230px;opacity:.95;transform:rotate(-8deg)">
+<img class="a" src="em/star/f15.png" style="left:1750px;top:110px;width:140px;transform:rotate(14deg)">
+<div class="a" style="left:110px;bottom:70px;font:800 30px Onest;color:rgba(255,255,255,.55)">Mognu VPN · @pamirlink_bot · mognu.app</div>
+<script>
+var s=3;function r(){s=(s*9301+49297)%233280;return s/233280}
+var h="",C=["#FFD447","#FF3FD8","#00E5FF","#C8FF2E","#FF7A2E","#fff"];
+for(var i=0;i<26;i++){var z=60+r()*180;h+='<div class="b" style="left:'+r()*1920+'px;top:'+r()*1080+'px;width:'+z+'px;height:'+z+'px;background:'+C[i%6]+';opacity:'+(.06+r()*.12)+';filter:blur('+(10+r()*30)+'px)"></div>'}
+for(var j=0;j<70;j++){var w=10+r()*16;h+='<div class="a" style="left:'+r()*1920+'px;top:'+r()*1080+'px;width:'+w+'px;height:'+w*.45+'px;border-radius:3px;background:'+C[j%6]+';opacity:'+(.5+r()*.5)+';transform:rotate('+r()*360+'deg)"></div>'}
+for(var k=0;k<120;k++){var q=1+r()*3;h+='<div class="a" style="left:'+r()*1920+'px;top:'+r()*1080+'px;width:'+q+'px;height:'+q+'px;border-radius:50%;background:#fff;opacity:'+(.3+r()*.6)+'"></div>'}
+document.getElementById("fx").innerHTML=h;
+var L="";for(var m=0;m<22;m++){var x=m*92+10,t=m/21,y=40+Math.sin(t*Math.PI*4)*(m%2?40:50)+ (m%4<2?50:30);var c=C[m%5];
+L+='<div class="a" style="left:'+x+'px;top:'+(60+Math.abs(Math.sin(m*1.3))*60)+'px;width:22px;height:30px;border-radius:50%;background:'+c+';box-shadow:0 0 30px '+c+',0 0 60px '+c+'"></div>'}
+document.getElementById("lights").innerHTML=L;
+</script></body></html>

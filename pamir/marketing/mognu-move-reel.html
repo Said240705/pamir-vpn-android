@@ -1,0 +1,208 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Рилс «Новогодний переезд к Могну»: акция «перенеси оставшиеся дни старого VPN» (1080×1920, window.render(t), 27,5 с).
+     Значки: из pamir/marketing/emoji — node ../mognu-qa-reel-emoji.js <папка ролика>/em faces.html:sad faces.html:think faces.html:cool
+       faces.html:laugh faces.html:wow icons.html:bolt icons.html:rocket icons.html:shield icons.html:check icons.html:party icons.html:fire
+       newyear.html:santa newyear.html:gift newyear.html:firework
+     Кадры: node cap1920.js mognu-move-reel.html <папка> 30 (страница, mognu-reel-fx.js и em/ — в одной папке). Звук — mognu-move-reel-audio.py -->
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@600;700;800;900&family=Unbounded:wght@700;800;900&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#0B0626}
+#st{position:absolute;inset:0;transform-origin:50% 45%}
+.a{position:absolute}
+.c{position:absolute;left:0;right:0;text-align:center}
+.big{font:900 110px/1 Unbounded,sans-serif;letter-spacing:-.05em;color:#fff;-webkit-text-stroke:12px #14082E;paint-order:stroke fill;text-shadow:0 10px 0 #14082E}
+.paper{position:absolute;left:110px;top:330px;width:860px;height:1000px;border-radius:28px;background:#FFFDF6;box-shadow:0 40px 90px rgba(0,0,0,.5);overflow:hidden;
+  background-image:repeating-linear-gradient(180deg,transparent 0 118px,#DDE6F7 118px 121px)}
+.paper:before{content:"";position:absolute;left:110px;top:0;bottom:0;width:4px;background:#F4B3B3}
+.it{position:absolute;left:150px;right:60px;font:700 64px/1.1 Caveat,cursive;color:#2A2350}
+.phone{position:absolute;width:600px;height:1140px;border-radius:84px;border:16px solid #14082E;box-shadow:0 30px 0 #14082E,0 60px 120px rgba(0,0,0,.5);overflow:hidden}
+.chip{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;padding:22px 40px;border-radius:999px;border:7px solid #14082E;box-shadow:0 10px 0 #14082E;font:900 44px Unbounded;letter-spacing:-.02em;color:#14082E}
+.card{position:absolute;left:110px;width:860px;height:190px;border-radius:44px;border:8px solid #14082E;box-shadow:0 14px 0 #14082E;display:flex;align-items:center;gap:26px;padding:0 40px;font:900 48px/1.1 Unbounded;letter-spacing:-.03em;color:#14082E}
+.btn{display:inline-flex;align-items:center;gap:22px;padding:30px 56px;border-radius:999px;font:900 60px Unbounded;letter-spacing:-.03em;border:8px solid #14082E;box-shadow:0 12px 0 #14082E}
+</style></head><body>
+<script src="mognu-reel-fx.js"></script>
+<div id="st"></div>
+<div id="ov" style="position:absolute;inset:0;pointer-events:none;z-index:80"></div>
+<script>
+window.DURATION = 27.5;
+var F = FX, k = F.k, ease = F.ease, pop = F.pop, hit = F.hit, rnd = F.rnd;
+var O = .3;
+var WORDS = F.words([
+  [.05, 4.75, "Первое обещание 2027-го|26 которое реально выполнить…"], [5.11, 8.11, "Сменить VPN, который отваливается на мобильном."],
+  [8.60, 10.71, "Но там же ещё остались оплаченные дни?"], [11.10, 12.21, "Перевези их к Могну!"],
+  [12.58, 14.50, "Покажи, сколько дней осталось у старого,"], [14.72, 17.29, "добавим столько же бесплатно, до 30|12 дней."],
+  [17.66, 20.77, "Работает даже на мобильном, подключение в один клик."], [21.04, 22.89, "Новый год — новый VPN."], [23.24, 24.31, "Переезжай к Могну!"]], O);
+var HITS = [[.35, .5], [1.0, .4], [1.7, .4], [2.4, .4], [3.5, .7], [5.4, .7], [6.6, .5], [9.0, .8], [11.4, .7], [12.9, .6], [16.2, 1.1],
+  [18.0, .6], [18.9, .6], [19.8, .6], [21.35, 1.1], [23.5, 1.1], [24.7, .8]];
+var FLASH = [[5.4, .5], [11.4, .4], [12.9, .9], [16.2, .6], [21.35, .6], [23.5, .5], [24.7, .6]];
+document.body.insertAdjacentHTML("beforeend", F.preload(["sad", "think", "cool", "laugh", "wow", "bolt", "rocket", "shield", "check", "party", "fire", "santa", "gift", "firework"]));
+
+function sky(t, cold) {
+  var o = [];
+  var top = cold ? "#1B2340" : "#22105A", mid = cold ? "#2E3A5C" : "#4A1790", bot = cold ? "#5A6B8C" : "#C2307A";
+  o.push('<div class="a" style="inset:0;background:linear-gradient(170deg,' + top + ' 0%,' + mid + ' 55%,' + bot + ' 100%)"></div>');
+  [[160, 300, cold ? "#7FA4D8" : "#00E5FF"], [940, 820, cold ? "#9AB0D0" : "#FF4FA3"], [300, 1600, cold ? "#C8D6EC" : "#FFD447"]].forEach(function (b, i) {
+    o.push('<div class="a" style="left:' + (b[0] + Math.sin(t * .6 + i) * 60) + 'px;top:' + (b[1] + Math.cos(t * .5 + i) * 60) + 'px;width:620px;height:620px;margin:-310px;border-radius:50%;background:' + b[2] + ';opacity:.32;filter:blur(110px)"></div>'); });
+  for (var n = 0; n < 70; n++) { var sx = rnd(n) * 1080 + Math.sin(t * .8 + n) * 30, sy = ((rnd(n + 9) * 1980 + t * (70 + rnd(n + 3) * 90)) % 1980) - 30, sz = 3 + rnd(n + 5) * 8;
+    o.push('<div class="a" style="left:' + sx + 'px;top:' + sy + 'px;width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;background:#fff;opacity:' + (.35 + rnd(n + 7) * .5) + '"></div>'); }
+  return o.join("");
+}
+// старый VPN: серый экран, иней, вечное «Подключение…»
+function oldPhone(t, x, y, sc, opts) {
+  var spin = t * 240, dots = ".".repeat(1 + Math.floor(t * 3) % 3);
+  var h = '<div class="phone" style="left:' + x + 'px;top:' + y + 'px;transform:translate(-50%,-50%) scale(' + sc + ') rotate(' + (opts.rot || 0) + 'deg);background:linear-gradient(180deg,#D9DEE6,#B7BFCB)">';
+  h += '<div class="a" style="left:0;right:0;top:70px;text-align:center;font:800 40px Onest;color:#6B7487">Старый VPN</div>';
+  h += '<div class="a" style="left:150px;top:250px;width:270px;height:270px;border-radius:50%;background:#C9CFD9;border:10px solid #A3ABB8"></div>';
+  h += '<div class="a" style="left:180px;top:280px;width:210px;height:210px;border-radius:50%;border:14px solid transparent;border-top-color:#7D8799;transform:rotate(' + spin + 'deg)"></div>';
+  h += '<div class="a" style="left:0;right:0;top:580px;text-align:center;font:900 46px Unbounded;color:#7D8799">Подключение' + dots + '</div>';
+  h += '<div class="a" style="left:110px;right:110px;top:690px;height:90px;border-radius:26px;background:#E7EAF0;display:flex;align-items:center;justify-content:center;gap:16px;font:800 34px Onest;color:#C0392B' + (opts.shake ? ';transform:translateX(' + opts.shake + 'px)' : '') + '">' +
+    '<span style="display:inline-flex;gap:5px;align-items:flex-end">' + [16, 26, 36, 46].map(function (hh) { return '<i style="display:block;width:10px;height:' + hh + 'px;border-radius:3px;background:#A3ABB8"></i>'; }).join("") + '</span>нет сети</div>';
+  if (opts.badge) h += '<div class="a" style="left:60px;right:60px;top:830px;height:150px;border-radius:34px;background:#FFD447;border:7px solid #14082E;display:grid;place-items:center;font:900 46px/1.1 Unbounded;color:#14082E;text-align:center;transform:scale(' + opts.badge + ')">осталось<br>20 дней</div>';
+  // иней и сосульки
+  h += '<div class="a" style="inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(255,255,255,.75) 100%)"></div>';
+  for (var i = 0; i < 9; i++) h += '<div class="a" style="left:' + (20 + i * 64) + 'px;top:0;width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-top:' + (40 + rnd(i) * 60) + 'px solid rgba(235,245,255,.95)"></div>';
+  if (opts.snap) h += '<div class="a" style="inset:0;background:#fff;opacity:' + opts.snap + '"></div>';
+  return h + '</div>';
+}
+// приложение Mognu: зелёная кнопка, «Подключено», счётчик дней
+function mognuPhone(t, x, y, sc, days, glow) {
+  var h = '<div class="phone" style="left:' + x + 'px;top:' + y + 'px;transform:translate(-50%,-50%) scale(' + sc + ');background:linear-gradient(180deg,#2A1166,#160838)">';
+  h += '<div class="a" style="left:0;right:0;top:70px;text-align:center;font:900 44px Unbounded;color:#fff">Mognu <span style="color:#C8FF2E">VPN</span></div>';
+  h += '<div class="a" style="left:135px;top:230px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#E8FF8A,#C8FF2E 55%,#8DBA12);border:10px solid #14082E;box-shadow:0 0 ' + (60 + 60 * Math.sin(t * 4)) + 'px rgba(200,255,46,.7);display:grid;place-items:center">' +
+    '<svg width="140" height="140" viewBox="0 0 24 24" fill="none" stroke="#14082E" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>';
+  h += '<div class="a" style="left:0;right:0;top:580px;text-align:center;font:900 46px Unbounded;color:#C8FF2E">Подключено</div>';
+  h += '<div class="a" style="left:60px;right:60px;top:700px;height:250px;border-radius:40px;background:rgba(255,255,255,.08);border:4px solid rgba(255,255,255,.15);text-align:center;padding-top:34px' + (glow ? ';box-shadow:0 0 ' + 80 * glow + 'px rgba(255,212,71,' + glow + ');border-color:rgba(255,212,71,' + (.15 + .85 * glow) + ')' : '') + '">' +
+    '<div style="font:900 120px/1 Unbounded;letter-spacing:-.05em;color:#fff">' + days + '</div><div style="margin-top:12px;font:800 36px Onest;color:rgba(255,255,255,.75)">дней подписки</div></div>';
+  return h + '</div>';
+}
+function giftBox(t, x, y, sc, rot) {
+  return '<div class="a" style="left:' + x + 'px;top:' + y + 'px;transform:translate(-50%,-50%) scale(' + sc + ') rotate(' + (rot || 0) + 'deg)">' + F.em("gift", t, 300, 0, 0) +
+    '<div class="a" style="left:40px;top:60px;padding:10px 22px;border-radius:16px;background:#FFF6C8;border:5px solid #14082E;font:900 36px Unbounded;color:#C21E3A;white-space:nowrap;transform:rotate(8deg)">20 дней</div></div>';
+}
+function confetti(t, at, cx, cy, cnt, pw) {
+  var o = "", dt = t - at; if (dt < 0 || dt > 2.6) return o;
+  for (var i = 0; i < cnt; i++) { var id = Math.round(at * 100) * 7 + i, ang = -Math.PI / 2 + (rnd(id) - .5) * 3, sp = pw * (.4 + rnd(id + 1) * .8);
+    var px = cx + Math.cos(ang) * sp * dt, py = cy + Math.sin(ang) * sp * dt + 900 * dt * dt, w = 16 + rnd(id + 2) * 16;
+    o += '<div class="a" style="left:' + px + 'px;top:' + py + 'px;width:' + w + 'px;height:' + w * .45 + 'px;border-radius:3px;background:' + ["#FF4FA3", "#FFE27A", "#5EF2FF", "#C8FF2E", "#FFFFFF", "#B79CFF"][i % 6] + ';opacity:' + (1 - dt / 2.6) + ';transform:rotate(' + (dt * 720 + id * 30) + 'deg)"></div>'; }
+  return o;
+}
+function fireworks(t, list) {
+  var o = "";
+  list.forEach(function (f, j) { var dt = t - f[0]; if (dt < 0 || dt > 1.7) return;
+    var al = Math.pow(1 - dt / 1.7, 1.4);
+    for (var i = 0; i < 40; i++) { var ang = i / 40 * 6.283, sp = 420 + rnd(j * 100 + i) * 220, d = (1 - Math.exp(-dt * 2.4)) / 2.4;
+      o += '<div class="a" style="left:' + (f[1] + Math.cos(ang) * sp * d) + 'px;top:' + (f[2] + Math.sin(ang) * sp * d + 90 * dt * dt) + 'px;width:10px;height:10px;border-radius:50%;background:' + f[3] + ';box-shadow:0 0 18px ' + f[3] + ';opacity:' + al + '"></div>'; } });
+  return o;
+}
+
+window.render = function (t) {
+  var o = [], sh = F.hits(t, HITS, .13), fl = F.hits(t, FLASH, .09);
+  var cold = t >= 5.2 && t < 11.35;
+  o.push(sky(t, cold));
+
+  // 1) 0–5.4: список новогодних обещаний, последнее обведено
+  if (t < 5.6) {
+    var a1 = ease(k(t, 0, .35)) * (1 - ease(k(t, 5.25, .3))), sl = 1 - ease(k(t, 0, .5));
+    var items = ["Бегать по утрам", "Учить английский", "Меньше сидеть в телефоне", "Сменить VPN, который тормозит"];
+    var h = '<div class="paper" style="opacity:' + a1 + ';transform:translateY(' + sl * 500 + 'px) rotate(-2.5deg)">';
+    h += '<div class="a" style="left:150px;top:46px;font:700 84px Caveat;color:#C21E3A">Обещания на 2027 ✨</div>';
+    items.forEach(function (s, i) {
+      var y = 238 + i * 180, at = [1.0, 1.7, 2.4][i], st = at ? ease(k(t, at, .3)) : 0, last = i === 3;
+      h += '<div class="it" style="top:' + y + 'px;' + (last ? 'color:#14082E;font-weight:700' : '') + '">' + s;
+      if (at) h += '<div class="a" style="left:-10px;top:38px;height:7px;border-radius:4px;background:#C21E3A;width:' + (st * 100) + '%"></div>';
+      h += '</div>';
+      if (at && t > at) h += '<div class="a" style="left:60px;top:' + (y + 6) + 'px;font:900 56px Unbounded;color:#C21E3A;opacity:' + st + '">✗</div>';
+    });
+    var cp = ease(k(t, 3.4, .8));
+    h += '<svg class="a" style="left:100px;top:740px" width="740" height="230" viewBox="0 0 740 230"><ellipse cx="370" cy="115" rx="350" ry="95" fill="none" stroke="#C21E3A" stroke-width="10" stroke-linecap="round" stroke-dasharray="1700" stroke-dashoffset="' + (1700 * (1 - cp)) + '" transform="rotate(-3 370 115)"/></svg>';
+    h += '</div>';
+    o.push(h);
+    if (t > 3.7) o.push(F.em("fire", t, 200, 900, 1300, "rotate(14deg) scale(" + pop(t, 3.7, .4) + ")"));
+    o.push('<div class="c big" style="top:150px;font-size:96px;opacity:' + a1 + ';transform:scale(' + pop(t, .3, .45) + ')">НОВЫЙ ГОД</div>');
+  }
+  // 2) 5.4–11.3: старый VPN отваливается; 9.0 — «осталось 20 дней»
+  if (t >= 5.2 && t < 11.6) {
+    var a2 = ease(k(t, 5.3, .3)) * (1 - ease(k(t, 11.3, .25))), sl2 = 1 - ease(k(t, 5.3, .5));
+    var shake = t > 6.5 && t < 7.2 ? Math.sin(t * 60) * 14 * (1 - k(t, 6.5, .7)) : 0;
+    o.push('<div style="opacity:' + a2 + '">' + oldPhone(t, 540 + sl2 * 700, 940, .94, { shake: shake, badge: t >= 9.0 ? pop(t, 9.0, .4) : 0, rot: -2 }) + '</div>');
+    o.push('<div class="c big" style="top:90px;font-size:84px;opacity:' + a2 + ';transform:scale(' + pop(t, 5.5, .4) + ')">ОПЯТЬ<br><span style="color:#8FB8FF">ЛЁГ?</span></div>');
+    o.push('<div style="opacity:' + a2 + '">' + (t < 9.0 ? F.em("sad", t, 280, 880, 1330, "rotate(10deg) scale(" + pop(t, 6.6, .4) + ")") : F.em("think", t, 280, 880, 1330, "rotate(10deg) scale(" + pop(t, 9.1, .4) + ")")) + '</div>');
+    if (t >= 9.2) for (var q = 0; q < 3; q++) { var qa = ease(k(t, 9.2 + q * .18, .3)); o.push('<div class="a" style="left:' + (140 + q * 90) + 'px;top:' + (1240 - q * 60 - qa * 30) + 'px;font:900 ' + (80 + q * 20) + 'px Unbounded;color:#FFD447;-webkit-text-stroke:6px #14082E;paint-order:stroke fill;opacity:' + qa * a2 + ';transform:rotate(' + (q * 12 - 12) + 'deg)">?</div>'); }
+  }
+  // 3) 11.3–17.9: переезд — коробка с днями летит на санях из старого в Mognu
+  if (t >= 11.2 && t < 18.1) {
+    var a3 = ease(k(t, 11.3, .3)) * (1 - ease(k(t, 17.75, .25)));
+    var snap = t >= 12.9 && t < 13.4 ? 1 - k(t, 12.9, .4) : 0;
+    var land = 16.2, days = t < land + .1 ? 30 : Math.round(30 + 20 * ease(k(t, land + .1, .6)));
+    o.push('<div style="opacity:' + a3 + '">');
+    o.push('<div class="c big" style="top:80px;font-size:92px;transform:scale(' + pop(t, 11.4, .4) + ')">ПЕРЕВЕЗИ<br><span style="color:#C8FF2E">ДНИ!</span></div>');
+    o.push(oldPhone(t, 290, 880, .62, { badge: 1, snap: snap, rot: -4 }));
+    o.push(mognuPhone(t, 790, 880, .62 * ease(k(t, 11.55, .4)) + .001, days, t > land ? Math.max(0, 1 - (t - land) / 1.2) : 0));
+    // коробка выпрыгивает из старого телефона, потом её везут сани
+    var boxUp = ease(k(t, 11.9, .45));
+    var fly = k(t, 15.0, 1.2), fe = ease(fly);
+    var bx = 290 + (790 - 290) * fe, by = 720 - 220 * boxUp - Math.sin(Math.PI * fly) * 70 + (fly >= 1 ? 0 : 0);
+    if (t >= 11.9 && t < land) {
+      o.push(giftBox(t, bx, by, .72 * boxUp, Math.sin(t * 4) * 6));
+      if (t >= 14.6) { var sa = ease(k(t, 14.6, .4));
+        o.push(F.em("santa", t, 210, bx - 150 + (1 - sa) * -500, by - 30, "rotate(-12deg)"));
+        for (var tr = 0; tr < 14; tr++) { var u = fe - tr * .03; if (u < 0) break; var tx = 290 + 500 * u - 170, ty = 500 - Math.sin(Math.PI * u) * 70 + 50;
+          o.push('<div class="a" style="left:' + tx + 'px;top:' + ty + 'px;width:16px;height:16px;border-radius:50%;background:' + ["#C8FF2E", "#FFE27A", "#5EF2FF"][tr % 3] + ';box-shadow:0 0 18px #fff;opacity:' + (1 - tr / 14) + '"></div>'); } }
+    }
+    if (t >= land) { o.push(confetti(t, land, 790, 760, 70, 900));
+      o.push('<div class="c" style="top:1190px"><span class="chip" style="position:relative;left:auto;transform:rotate(-2deg) scale(' + pop(t, land + .2, .35) + ');display:inline-block;background:#FFD447;font-size:54px">+20 ДНЕЙ 🎁</span></div>'); }
+    // условия
+    if (t >= 12.9) o.push('<div class="c" style="top:1330px;opacity:' + ease(k(t, 12.9, .3)) + '"><span class="chip" style="position:relative;left:auto;transform:none;display:inline-block;background:#fff;font-size:38px">📸 скрин старой подписки</span></div>');
+    if (t >= 16.9) o.push('<div class="c" style="top:1450px;opacity:' + ease(k(t, 16.9, .3)) + '"><span class="chip" style="position:relative;left:auto;transform:none;display:inline-block;background:#C8FF2E;font-size:38px">до 30 дней бесплатно</span></div>');
+    o.push('</div>');
+  }
+  // 4) 17.9–21.2: почему Могну
+  if (t >= 17.8 && t < 21.4) {
+    var a4 = ease(k(t, 17.9, .25)) * (1 - ease(k(t, 21.1, .25)));
+    o.push('<div style="opacity:' + a4 + '">');
+    o.push('<div class="c big" style="top:170px;font-size:96px;transform:scale(' + pop(t, 17.95, .4) + ')">А ЕЩЁ<br><span style="color:#C8FF2E">МОГНУ…</span></div>');
+    [["bolt", "работает при<br>белых списках", "#FFE27A", 18.0], ["rocket", "подключение<br>в один клик", "#5EF2FF", 18.9], ["shield", "быстрые<br>серверы", "#FF8FC4", 19.8]].forEach(function (c, i) {
+      var p = ease(k(t, c[3], .35));
+      o.push('<div class="card" style="top:' + (560 + i * 250) + 'px;background:' + c[2] + ';opacity:' + p + ';transform:translateX(' + (1 - p) * (i % 2 ? 900 : -900) + 'px) rotate(' + (i - 1) * 1.5 + 'deg)">' +
+        '<div style="position:relative;width:150px;height:150px;flex:none">' + F.em(c[0], t, 170, 75, 75) + '</div><div>' + c[1] + '</div></div>');
+    });
+    o.push(F.em("cool", t, 300, 880, 1390, "rotate(8deg) scale(" + pop(t, 20.0, .4) + ")"));
+    o.push('</div>');
+  }
+  // 5) 21.2–24.7: «Новый год — новый VPN», «Переезжай к Могну!»
+  if (t >= 21.2 && t < 24.9) {
+    var a5 = ease(k(t, 21.3, .25)) * (1 - ease(k(t, 24.6, .25)));
+    o.push('<div style="opacity:' + a5 + '">');
+    o.push('<div class="c big" style="top:330px;font-size:98px;transform:scale(' + pop(t, 21.35, .4) + ') rotate(-3deg)">НОВЫЙ ГОД —</div>');
+    o.push('<div class="c big" style="top:470px;font-size:98px;color:#C8FF2E;transform:scale(' + pop(t, 22.1, .4) + ') rotate(2deg)">НОВЫЙ VPN 🎄</div>');
+    o.push(F.em("santa", t, 460, 540, 960, "scale(" + pop(t, 21.5, .5) + ") rotate(" + Math.sin(t * 5) * 6 + "deg)"));
+    if (t >= 23.5) o.push('<div class="c" style="top:1230px"><span class="chip" style="position:relative;left:auto;display:inline-block;background:#FF4FA3;color:#fff;font-size:60px;transform:rotate(-2deg) scale(' + pop(t, 23.5, .35) + ')">ПЕРЕЕЗЖАЙ К МОГНУ!</span></div>');
+    o.push(fireworks(t, [[21.5, 200, 300, "#FFE27A"], [21.8, 880, 260, "#5EF2FF"], [22.4, 540, 180, "#FF4FA3"], [23.6, 250, 700, "#C8FF2E"], [23.9, 860, 680, "#FFE27A"]]));
+    o.push('</div>');
+  }
+  // 6) 24.7–27.5: финал
+  if (t >= 24.6) {
+    var e = ease(k(t, 24.7, .3));
+    o.push('<div style="opacity:' + e + '">');
+    o.push(F.em("laugh", t, 320, 540, 380, "scale(" + pop(t, 24.75, .45) + ")"));
+    o.push('<div class="c big" style="top:590px;font-size:84px">Переезжай<br>к <span style="color:#C8FF2E">Могну</span></div>');
+    o.push('<div class="c" style="top:880px;transform:scale(' + pop(t, 25.0, .4) + ')"><span class="btn" style="background:#2AABEE;color:#fff">@pamirlink_bot</span></div>');
+    o.push('<div class="c" style="top:1060px;transform:scale(' + pop(t, 25.35, .4) + ')"><span class="btn" style="font-size:52px;padding:22px 46px;background:#C8FF2E;color:#14082E">mognu.app</span></div>');
+    o.push('<div class="c" style="top:1240px;font:800 36px/1.45 Onest;color:#fff;opacity:' + ease(k(t, 25.6, .4)) + '">при покупке любого тарифа · до 30 дней<br>скрин старой подписки — в поддержку</div>');
+    o.push(confetti(t, 24.75, 540, 1700, 90, 1300));
+    o.push('</div>');
+  }
+  if (t < 24.5) o.push(F.captions(t, WORDS, { y: 1620, size: 64, upper: true, hi: "#FFE14D", stroke: "13px #14082E", shadow: "0 9px 0 #14082E" }));
+
+  var st = document.getElementById("st");
+  st.innerHTML = o.join("");
+  var dx = (rnd(Math.floor(t * 60)) - .5) * 30 * sh, dy = (rnd(Math.floor(t * 60) + 9) - .5) * 30 * sh;
+  st.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) scale(" + (1 + .045 * Math.min(sh, 1.2)) + ")";
+  document.getElementById("ov").innerHTML =
+    '<div class="a" style="inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 58%,rgba(10,0,30,.45) 100%)"></div>' +
+    '<div class="a" style="inset:0;background:#fff;opacity:' + Math.min(.8, fl * .75) + '"></div>';
+  F.grain(t, .09);
+};
+window.render(0);
+</script></body></html>

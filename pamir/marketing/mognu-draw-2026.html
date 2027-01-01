@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8">
-<!-- Анимация розыгрыша для поста: игровой автомат, три кода билетов по 6 букв (1920×1080, window.render(t), 11 с). -->
+<!-- Итоги новогоднего сезона для поста: игровой автомат с кодами победителей розыгрыша, чемпион «Сугроба», пьедестал по снежинкам (1920×1080, window.render(t), 22,5 с). -->
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;800;900&family=Onest:wght@700;800&display=swap" rel="stylesheet">
 <style>
 *{margin:0;box-sizing:border-box}html,body{width:1920px;height:1080px;overflow:hidden;background:#12002E}
@@ -15,7 +15,7 @@
 .conf{position:absolute;border-radius:3px}
 </style></head><body><div id="st"></div>
 <script>
-window.DURATION = 11;
+window.DURATION = 22.5;
 var CODES = ["VVGFNW", "UQKVQC", "CFQBVB"], AB = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 var STOP = [[2.0, .22], [4.3, .2], [6.6, .18]];   // начало остановки ряда и шаг между буквами
 function cl(x, a, b) { return Math.max(a, Math.min(b, x)); }
@@ -41,7 +41,7 @@ function reel(t, r, c) {
   if (t < start) html = '<div class="strip" style="top:0;color:#9A8CC8">?</div>';
   return html + (t < start ? "" : "</div>");
 }
-window.render = function (t) {
+function slotRender(t) {
   var o = [];
   // фон: сцена, лучи прожекторов, глиттер
   o.push('<div class="a" style="inset:0;background:radial-gradient(ellipse at 50% 40%,#6A1BC2 0%,#3A0A86 40%,#12002E 80%)"></div>');
@@ -89,6 +89,93 @@ window.render = function (t) {
   } else {
     o.push('<div class="a" style="left:0;right:0;top:960px;text-align:center;font:800 34px Onest;color:rgba(255,255,255,.85)">3 подписки Mognu VPN по 30 дней · 25 участников</div>');
   }
+  return o;
+}
+
+// ── вторая часть: чемпион «Сугроба» и пьедестал по снежинкам ─────────────────
+var TROPHY = '<svg viewBox="0 0 200 220" width="360" height="396"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF6C8"/><stop offset=".35" stop-color="#FFD447"/><stop offset=".7" stop-color="#E09A1E"/><stop offset="1" stop-color="#FFE27A"/></linearGradient></defs>' +
+  '<path d="M45 20h110v40c0 38-25 62-55 62S45 98 45 60z" fill="url(#tg)" stroke="#8A4B00" stroke-width="6"/>' +
+  '<path d="M45 35H18c0 30 14 46 34 48M155 35h27c0 30-14 46-34 48" fill="none" stroke="url(#tg)" stroke-width="12" stroke-linecap="round"/>' +
+  '<rect x="88" y="120" width="24" height="40" fill="url(#tg)" stroke="#8A4B00" stroke-width="5"/><rect x="55" y="158" width="90" height="26" rx="8" fill="url(#tg)" stroke="#8A4B00" stroke-width="5"/>' +
+  '<rect x="40" y="184" width="120" height="30" rx="10" fill="#3A1A6E" stroke="#8A4B00" stroke-width="5"/><path d="M70 40q10 40 30 50" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".6" fill="none"/></svg>';
+function stage(t, o) {
+  o.push('<div class="a" style="inset:0;background:radial-gradient(ellipse at 50% 45%,#7A22D6 0%,#3A0A86 45%,#12002E 85%)"></div>');
+  for (var s = 0; s < 120; s++) { var tw = .3 + .7 * Math.abs(Math.sin(t * 3 + s)); o.push('<div class="a" style="left:' + rnd(s) * 1920 + 'px;top:' + rnd(s + 300) * 1080 + 'px;width:3px;height:3px;border-radius:50%;background:#fff;opacity:' + tw + '"></div>'); }
+}
+function sunburst(t, o, cx, cy, al) {
+  var rays = ""; for (var i = 0; i < 24; i++) rays += '<div style="position:absolute;left:50%;top:50%;width:1400px;height:70px;margin-top:-35px;transform-origin:0 50%;transform:rotate(' + (i * 15 + t * 12) + 'deg);background:linear-gradient(90deg,rgba(255,214,107,.55),transparent 70%);clip-path:polygon(0 50%,100% 0,100% 100%)"></div>';
+  o.push('<div class="a" style="left:' + cx + 'px;top:' + cy + 'px;width:0;height:0;opacity:' + al + '">' + rays + '</div>');
+}
+function fireworks(t, o, list) {
+  list.forEach(function (f, j) { var dt = t - f[0]; if (dt < 0 || dt > 1.8) return;
+    var al = Math.pow(1 - dt / 1.8, 1.4), n = 44;
+    for (var i = 0; i < n; i++) { var ang = i / n * 6.283, sp = 520 + rnd(j * 100 + i) * 260, d = (1 - Math.exp(-dt * 2.4)) / 2.4;
+      var x = f[1] + Math.cos(ang) * sp * d, y = f[2] + Math.sin(ang) * sp * d + 90 * dt * dt;
+      o.push('<div class="a" style="left:' + x + 'px;top:' + y + 'px;width:9px;height:9px;border-radius:50%;background:' + f[3] + ';box-shadow:0 0 16px ' + f[3] + ',0 0 30px ' + f[3] + ';opacity:' + al + '"></div>'); } });
+}
+function confetti(t, o, at, cx, cy, cnt, pw) {
+  var dt = t - at; if (dt < 0 || dt > 3) return;
+  for (var i = 0; i < cnt; i++) { var id = Math.round(at * 100) * 7 + i, ang = -Math.PI / 2 + (rnd(id) - .5) * 2.6, sp = pw * (.45 + rnd(id + 1) * .8);
+    var px = cx + Math.cos(ang) * sp * dt, py = cy + Math.sin(ang) * sp * dt + 900 * dt * dt, al = 1 - dt / 3, w = 14 + rnd(id + 2) * 16;
+    o.push('<div class="conf" style="left:' + px + 'px;top:' + py + 'px;width:' + w + 'px;height:' + w * .45 + 'px;background:' + ["#FF4FA3", "#FFE27A", "#5EF2FF", "#C8FF2E", "#FFFFFF", "#B79CFF"][i % 6] + ';opacity:' + al + ';transform:rotate(' + (dt * 720 + id * 30) + 'deg)"></div>'); }
+}
+function champRender(t) {
+  var o = []; stage(t, o);
+  var a = ease(k(t, 10.9, .35)) * (1 - ease(k(t, 15.1, .35)));
+  o.push('<div style="opacity:' + a + '">');
+  sunburst(t, o, 960, 470, .9);
+  o.push('<div class="a" style="left:0;right:0;top:70px;text-align:center;font:800 40px Onest;letter-spacing:.3em;color:#FFD66B">ЧЕМПИОН ИГРЫ</div>');
+  o.push('<div class="a" style="left:0;right:0;top:120px;text-align:center;font:900 92px Unbounded;letter-spacing:-.03em;color:#fff;text-shadow:0 6px 0 #5B12B0,0 0 40px rgba(255,120,220,.8);transform:scale(' + back(k(t, 11.0, .45)) + ')">«СУГРОБ»</div>');
+  o.push('<div class="a" style="left:780px;top:280px;transform:scale(' + back(k(t, 11.2, .5)) + ') rotate(' + Math.sin(t * 3) * 3 + 'deg)">' + TROPHY + '</div>');
+  var sc = Math.round(43713 * ease(k(t, 11.6, 1.3)));
+  o.push('<div class="a" style="left:0;right:0;top:700px;text-align:center;font:900 150px Unbounded;letter-spacing:-.05em;background:linear-gradient(180deg,#FFF6C8,#FFD447 50%,#F0A21E);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 30px rgba(255,200,60,.7))">' + String(sc).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + '</div>');
+  o.push('<div class="a" style="left:0;right:0;top:870px;text-align:center;font:800 34px Onest;color:rgba(255,255,255,.85);opacity:' + ease(k(t, 12.6, .4)) + '">очков — рекорд сезона, его так никто и не побил</div>');
+  if (t >= 13.0) o.push('<div class="a" style="left:0;right:0;top:940px;text-align:center;transform:scale(' + back(k(t, 13.0, .4)) + ')"><span style="display:inline-block;padding:16px 46px;border-radius:999px;background:#C8FF2E;color:#1A0B2E;font:900 46px Unbounded;box-shadow:0 0 50px rgba(200,255,46,.7)">ГОД MOGNU VPN 🎁</span></div>');
+  fireworks(t, o, [[13.1, 380, 300, "#FF4FA3"], [13.4, 1540, 280, "#5EF2FF"], [13.8, 300, 620, "#C8FF2E"], [14.1, 1620, 600, "#FFE27A"]]);
+  confetti(t, o, 13.0, 960, 980, 90, 1100);
+  o.push('</div>');
+  return o;
+}
+var POD = [["@tsunoki", "2 МЕСЯЦА", "#E8EEF8", "#A9B4C8", 2, 560, 310, 16.1], ["@SSpes33", "ПОЛГОДА", "#FFE27A", "#E09A1E", 1, 960, 400, 16.6], ["@Ner_Nazar", "−50% + 30 ДНЕЙ", "#FFB27A", "#C0672A", 3, 1360, 230, 17.1]];
+function podRender(t) {
+  var o = []; stage(t, o);
+  var a = ease(k(t, 15.2, .35)) * (1 - ease(k(t, 20.7, .35)));
+  o.push('<div style="opacity:' + a + '">');
+  o.push('<div class="a" style="left:0;right:0;top:70px;text-align:center;font:800 40px Onest;letter-spacing:.3em;color:#5EF2FF">ЛУЧШИЕ ПО</div>');
+  o.push('<div class="a" style="left:0;right:0;top:120px;text-align:center;font:900 92px Unbounded;letter-spacing:-.03em;color:#fff;text-shadow:0 6px 0 #5B12B0,0 0 40px rgba(94,242,255,.7);transform:scale(' + back(k(t, 15.3, .45)) + ')">СНЕЖИНКАМ ❄️</div>');
+  POD.forEach(function (p, i) {
+    var rise = back(k(t, p[7], .55)), hgt = p[6] * Math.min(1, rise), x = p[5], base = 1080;
+    o.push('<div class="a" style="left:' + (x - 170) + 'px;top:' + (base - hgt) + 'px;width:340px;height:' + hgt + 'px;border-radius:26px 26px 0 0;background:linear-gradient(180deg,' + p[2] + ',' + p[3] + ');box-shadow:0 0 60px ' + p[3] + ',inset 0 10px 0 rgba(255,255,255,.5)">' +
+      '<div style="text-align:center;padding-top:26px;font:900 110px/1 Unbounded;color:rgba(40,20,70,.55)">' + p[4] + '</div></div>');
+    var sh = ease(k(t, p[7] + .35, .4)), topY = base - p[6] - 330;
+    o.push('<div class="a" style="left:' + (x - 220) + 'px;width:440px;top:' + topY + 'px;text-align:center;opacity:' + sh + ';transform:translateY(' + (1 - sh) * 40 + 'px)">' +
+      '<div style="width:120px;height:120px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,' + p[2] + ' 40%,' + p[3] + ');border:6px solid #fff;box-shadow:0 0 40px ' + p[2] + ';display:grid;place-items:center;font:900 60px Unbounded;color:#3A1A6E">' + p[4] + '</div>' +
+      '<div style="margin-top:16px;font:900 48px Unbounded;letter-spacing:-.03em;color:#fff;text-shadow:0 0 24px rgba(255,255,255,.5)">' + p[0] + '</div>' +
+      '<div style="display:inline-block;margin-top:14px;padding:10px 24px;border-radius:999px;background:' + (i === 1 ? "#C8FF2E" : "#FF3F9A") + ';color:' + (i === 1 ? "#1A0B2E" : "#fff") + ';font:900 ' + (p[1].length > 10 ? 26 : 32) + 'px Unbounded;box-shadow:0 0 30px ' + (i === 1 ? "#C8FF2E" : "#FF3F9A") + '">' + p[1] + '</div></div>');
+    confetti(t, o, p[7] + .35, x, base - p[6], 50, 900);
+  });
+  fireworks(t, o, [[17.6, 300, 330, "#FFE27A"], [17.9, 1620, 300, "#FF4FA3"], [18.4, 960, 250, "#5EF2FF"]]);
+  o.push('</div>');
+  return o;
+}
+function outroRender(t) {
+  var o = []; stage(t, o); var a = ease(k(t, 20.8, .4));
+  sunburst(t, o, 960, 540, .5 * a);
+  o.push('<div class="a" style="left:0;right:0;top:360px;text-align:center;opacity:' + a + ';transform:scale(' + back(k(t, 20.8, .5)) + ')">' +
+    '<div style="font:900 110px Unbounded;letter-spacing:-.04em;color:#fff;text-shadow:0 8px 0 #5B12B0,0 0 50px rgba(255,120,220,.8)">СПАСИБО ВСЕМ! 💚</div>' +
+    '<div style="margin-top:30px;font:800 44px Onest;color:#FFD66B">до встречи в следующем сезоне</div>' +
+    '<div style="margin-top:50px;display:inline-block;padding:16px 40px;border-radius:999px;background:#C8FF2E;color:#1A0B2E;font:900 40px Unbounded">Mognu VPN</div></div>');
+  confetti(t, o, 20.9, 960, 1100, 120, 1300);
+  return o;
+}
+window.render = function (t) {
+  var o;
+  if (t < 10.9) { o = slotRender(t); var out = ease(k(t, 10.5, .4)); if (out > 0) o.push('<div class="a" style="inset:0;background:#12002E;opacity:' + out + '"></div>'); }
+  else if (t < 15.5) o = champRender(t);
+  else if (t < 20.8) o = podRender(t);
+  else o = outroRender(t);
+  var fl = Math.max(0, 1 - Math.abs(t - 10.9) / .18) * .8 + Math.max(0, 1 - Math.abs(t - 15.5) / .18) * .6 + Math.max(0, 1 - Math.abs(t - 20.8) / .18) * .6;
+  if (fl > 0) o.push('<div class="a" style="inset:0;background:#fff;opacity:' + fl + '"></div>');
   document.getElementById("st").innerHTML = o.join("");
 };
 window.render(0);

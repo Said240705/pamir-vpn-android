@@ -1,0 +1,95 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Анимация розыгрыша для поста: игровой автомат, три кода билетов по 6 букв (1920×1080, window.render(t), 11 с). -->
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;800;900&family=Onest:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}html,body{width:1920px;height:1080px;overflow:hidden;background:#12002E}
+#st{position:absolute;inset:0}.a{position:absolute}
+.mach{position:absolute;left:330px;top:190px;width:1260px;height:720px;border-radius:64px;
+ background:linear-gradient(160deg,#FFE27A 0%,#F5A623 30%,#C86B00 55%,#FFD66B 75%,#B85C00 100%);box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 160px rgba(255,180,60,.35)}
+.inner{position:absolute;left:34px;top:34px;right:34px;bottom:34px;border-radius:40px;background:linear-gradient(180deg,#2A0A5E,#15043A);box-shadow:inset 0 0 60px rgba(0,0,0,.7)}
+.row{position:absolute;left:70px;right:70px;height:150px;display:flex;gap:18px;align-items:center}
+.lab{position:absolute;left:0;width:120px;font:900 30px Unbounded;color:#FFD66B;text-align:center}
+.win{position:relative;flex:1;height:150px;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,#F2F0FF 0%,#FFFFFF 45%,#DCD6F5 100%);box-shadow:inset 0 10px 18px rgba(0,0,0,.25),inset 0 -10px 18px rgba(0,0,0,.25)}
+.strip{position:absolute;left:0;right:0;text-align:center;font:900 112px/150px Unbounded;color:#24104F}
+.bulb{position:absolute;width:26px;height:26px;border-radius:50%}
+.conf{position:absolute;border-radius:3px}
+</style></head><body><div id="st"></div>
+<script>
+window.DURATION = 11;
+var CODES = ["VVGFNW", "UQKVQC", "CFQBVB"], AB = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+var STOP = [[2.0, .22], [4.3, .2], [6.6, .18]];   // начало остановки ряда и шаг между буквами
+function cl(x, a, b) { return Math.max(a, Math.min(b, x)); }
+function k(t, a, d) { return cl((t - a) / d, 0, 1); }
+function ease(x) { x = cl(x, 0, 1); return 1 - Math.pow(1 - x, 3); }
+function back(x) { x = cl(x, 0, 1); var c1 = 2.2, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+function rnd(i) { var x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function letters(seed, n) { var s = ""; for (var i = 0; i < n; i++) s += AB[Math.floor(rnd(seed * 97 + i) * AB.length)]; return s; }
+// одна буква барабана: позиция (в буквах), скорость → размытие
+function reel(t, r, c) {
+  var stopAt = STOP[r][0] + c * STOP[r][1], start = .35 + r * .12 + c * .04, N = 40;
+  var seq = letters(r * 10 + c, N - 1) + CODES[r][c];        // последняя буква — настоящая
+  var spinStart = ease(k(t, start, .5));
+  var pos, blur;
+  if (t < stopAt) { pos = (t - start) * 22 * spinStart; blur = 7 * spinStart; }
+  else { var u = k(t, stopAt, .55); var from = (stopAt - start) * 22; pos = from + ((N - 1) - from % 1 - (from - Math.floor(from)) + (Math.floor(from) - from)) * 0; pos = null; blur = 0; }
+  var h = 150, y;
+  if (t < stopAt) y = -((pos % (N - 1)) * h);
+  else { var u2 = back(k(t, stopAt, .5)); y = -((N - 1) * h) + (1 - u2) * 2.2 * h; }
+  if (t < start) y = -((N - 1) * h) + 0;
+  var html = '<div class="strip" style="top:' + y + 'px;filter:blur(' + (t < start || t >= stopAt ? 0 : blur) + 'px)">';
+  for (var i = 0; i < N; i++) html += '<div>' + (t < start && i < N - 1 ? "?" : seq[i]) + '</div>';
+  if (t < start) html = '<div class="strip" style="top:0;color:#9A8CC8">?</div>';
+  return html + (t < start ? "" : "</div>");
+}
+window.render = function (t) {
+  var o = [];
+  // фон: сцена, лучи прожекторов, глиттер
+  o.push('<div class="a" style="inset:0;background:radial-gradient(ellipse at 50% 40%,#6A1BC2 0%,#3A0A86 40%,#12002E 80%)"></div>');
+  for (var b = 0; b < 6; b++) { var ang = -40 + b * 16 + Math.sin(t * 1.2 + b) * 8;
+    o.push('<div class="a" style="left:' + (160 + b * 320) + 'px;top:-200px;width:260px;height:1500px;transform-origin:50% 0;transform:rotate(' + ang + 'deg);background:linear-gradient(180deg,rgba(255,' + (120 + b * 20) + ',220,.22),transparent 70%);filter:blur(12px)"></div>'); }
+  for (var s = 0; s < 120; s++) { var tw = .3 + .7 * Math.abs(Math.sin(t * 3 + s)); o.push('<div class="a" style="left:' + rnd(s) * 1920 + 'px;top:' + rnd(s + 300) * 1080 + 'px;width:3px;height:3px;border-radius:50%;background:#fff;opacity:' + tw + '"></div>'); }
+  // заголовок
+  o.push('<div class="a" style="left:0;right:0;top:56px;text-align:center;font:900 76px Unbounded;letter-spacing:-.03em;color:#fff;text-shadow:0 6px 0 #5B12B0,0 0 40px rgba(255,120,220,.8)">РОЗЫГРЫШ <span style="color:#C8FF2E">MOGNU</span></div>');
+  // автомат
+  o.push('<div class="mach"><div class="inner"></div></div>');
+  // лампочки по рамке
+  var per = [], W = 1260, H = 720, L = 330, T = 190, n = 0;
+  for (var x = 50; x <= W - 50; x += 64) { per.push([L + x, T + 17]); per.push([L + x, T + H - 17]); }
+  for (var y = 80; y <= H - 80; y += 64) { per.push([L + 17, T + y]); per.push([L + W - 17, T + y]); }
+  per.forEach(function (p, i) { var on = (Math.floor(t * 8) + i) % 3 === 0; var col = ["#FF4FA3", "#FFE27A", "#5EF2FF", "#C8FF2E"][i % 4];
+    o.push('<div class="bulb" style="left:' + (p[0] - 13) + 'px;top:' + (p[1] - 13) + 'px;background:' + (on ? col : "#7A4A10") + ';box-shadow:' + (on ? "0 0 24px " + col + ",0 0 50px " + col : "none") + '"></div>'); });
+  // ряды
+  CODES.forEach(function (code, r) {
+    var top = 190 + 80 + r * 200, done = STOP[r][0] + 5 * STOP[r][1] + .45, won = t >= done, g = won ? ease(k(t, done, .4)) : 0;
+    var h = '<div class="row" style="left:' + (330 + 190) + 'px;right:' + (1920 - 330 - 1260 + 250) + 'px;top:' + top + 'px">';
+    for (var c = 0; c < 6; c++) {
+      var sc = won ? 1 + .08 * Math.sin(Math.min(1, (t - done) / .35) * Math.PI) : 1;
+      h += '<div class="win" style="transform:scale(' + sc.toFixed(3) + ');' + (won ? 'background:linear-gradient(180deg,#FFF6C8,#FFD447 55%,#F0A21E);box-shadow:0 0 ' + (30 + 40 * g) + 'px rgba(255,200,60,' + (.9 * g) + '),inset 0 -8px 14px rgba(150,70,0,.35)' : '') + '">' + reel(t, r, c) + '</div>';
+    }
+    h += '</div>';
+    o.push(h);
+    o.push('<div class="a" style="left:' + (330 + 70) + 'px;top:' + (top + 45) + 'px;width:110px;height:60px;border-radius:16px;display:grid;place-items:center;font:900 34px Unbounded;color:' + (won ? '#2A1800' : '#FFD66B') + ';background:' + (won ? '#C8FF2E' : 'rgba(255,214,107,.12)') + ';box-shadow:' + (won ? '0 0 30px #C8FF2E' : 'none') + '">#' + (r + 1) + '</div>');
+    if (won) { var p = ease(k(t, done, .5));
+      o.push('<div class="a" style="left:' + (330 + 1260 - 225) + 'px;top:' + (top + 50) + 'px;opacity:' + p + ';transform:scale(' + back(k(t, done, .45)) + ');font:900 30px Unbounded;color:#fff;background:#FF3F9A;padding:10px 18px;border-radius:999px;box-shadow:0 0 30px #FF3F9A;white-space:nowrap">+30 ДНЕЙ</div>'); }
+  });
+  // конфетти на каждом выигрыше и финальный залп
+  [STOP[0][0] + 1.45, STOP[1][0] + 1.45, STOP[2][0] + 1.35, 8.6].forEach(function (at, j) {
+    var dt = t - at; if (dt < 0 || dt > 2.6) return;
+    var cx = j === 3 ? 960 : 960, cy = j === 3 ? 560 : 190 + 80 + j * 200 + 75, cnt = j === 3 ? 140 : 70;
+    for (var i = 0; i < cnt; i++) { var id = j * 500 + i, ang = rnd(id) * 6.283, sp = (j === 3 ? 900 : 650) * (.4 + rnd(id + 1) * .8);
+      var px = cx + Math.cos(ang) * sp * dt, py = cy + Math.sin(ang) * sp * dt * .8 + 700 * dt * dt, al = 1 - dt / 2.6;
+      var w = 14 + rnd(id + 2) * 14, col = ["#FF4FA3", "#FFE27A", "#5EF2FF", "#C8FF2E", "#FFFFFF", "#B79CFF"][i % 6];
+      o.push('<div class="conf" style="left:' + px + 'px;top:' + py + 'px;width:' + w + 'px;height:' + w * .45 + 'px;background:' + col + ';opacity:' + al + ';transform:rotate(' + (dt * 720 + id * 30) + 'deg) rotateX(' + (dt * 540 + id) + 'deg)"></div>'); }
+  });
+  // финал
+  var fa = ease(k(t, 8.5, .5));
+  if (fa > 0) {
+    o.push('<div class="a" style="left:0;right:0;top:930px;text-align:center;opacity:' + fa + ';transform:translateY(' + (1 - fa) * 30 + 'px)"><span style="display:inline-block;padding:18px 44px;border-radius:999px;background:#C8FF2E;color:#1A0B2E;font:900 46px Unbounded;box-shadow:0 0 50px rgba(200,255,46,.6)">ПОЗДРАВЛЯЕМ! 🎉</span></div>');
+    o.push('<div class="a" style="left:0;right:0;top:1030px;text-align:center;opacity:' + fa * .85 + ';font:800 26px Onest;color:#fff">drand · раунд № 6778766 · проверить: api.drand.sh/public/6778766</div>');
+  } else {
+    o.push('<div class="a" style="left:0;right:0;top:960px;text-align:center;font:800 34px Onest;color:rgba(255,255,255,.85)">3 подписки Mognu VPN по 30 дней · 25 участников</div>');
+  }
+  document.getElementById("st").innerHTML = o.join("");
+};
+window.render(0);
+</script></body></html>
